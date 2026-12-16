@@ -1,0 +1,11 @@
+{
+  "name": "estudo-guitarra-tools",
+  "private": true,
+  "description": "Ferramentas para gerar o pacote do Firebase (docs/fb.js) e testar o app",
+  "scripts": {
+    "fb": "esbuild fb-entry.js --bundle --minify --format=iife --target=es2020 --legal-comments=external --outfile=../docs/fb.js && mv ../docs/fb.js.LEGAL.txt ../docs/fb.LICENSES.txt",
+    "build": "python3 build.py",
+    "verify": "node verify.js"
+  },
+  "devDependencies": { "firebase": "13.5.1", "esbuild": "0.28.2" }
+}

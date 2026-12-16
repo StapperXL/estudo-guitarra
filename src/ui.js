@@ -1,0 +1,610 @@
+// ===== Interface =====
+const PLAN = buildPlan();
+const DAYS = PLAN.days;
+const $ = (s, el = document) => el.querySelector(s);
+const esc = (s) => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const todayStr = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
+const fmtDate = (s) => { if (!s) return ''; const [y, m, d] = s.split('-'); return `${d}/${m}/${y}`; };
+
+// ---------- Armazenamento (local + nuvem por usuário) ----------
+const LS = 'gstudo.v1';
+let store = { settings: { min: 40, afin: 'std', rot: 'nota', v: 0 }, days: {} };
+try { const s = JSON.parse(localStorage.getItem(LS) || 'null'); if (s && s.days) store = { settings: Object.assign(store.settings, s.settings), days: s.days }; } catch (e) { }
+const cloud = { col: null, queue: {}, busy: {}, status: 'local' };
+function saveLocal() { try { localStorage.setItem(LS, JSON.stringify(store)); } catch (e) { } }
+function persist(key) {
+  saveLocal();
+  if (!cloud.col) return;
+  cloud.queue[key] = true; pump(key);
+}
+async function pump(key) {
+  if (cloud.busy[key] || !cloud.queue[key]) return;
+  cloud.busy[key] = true; cloud.queue[key] = false;
+  const v = key === 'settings' ? store.settings : store.days[key];
+  try { await cloud.col.doc(key === 'settings' ? 'settings' : 'd_' + key).set({ k: key, v: JSON.stringify(v || null), ts: Date.now() }); setCloud('nuvem'); }
+  catch (e) { setCloud('erro'); }
+  cloud.busy[key] = false; if (cloud.queue[key]) pump(key);
+}
+function setCloud(s) { cloud.status = s; const el = $('#cloud'); if (el) el.textContent = s === 'nuvem' ? 'Progresso salvo na sua conta e sincronizado entre aparelhos' : s === 'erro' ? 'Falha ao salvar na nuvem; salvo neste aparelho' : 'Progresso salvo neste aparelho'; if (typeof renderAuth === 'function') renderAuth(); }
+// Junta um documento da nuvem com o que está no aparelho (o mais recente vence)
+function mergeDoc(x) {
+  if (!x || !x.k) return false;
+  let val; try { val = JSON.parse(x.v); } catch (e) { return false; }
+  if (!val) return false;
+  if (x.k === 'settings') { if ((val.v || 0) > (store.settings.v || 0)) { store.settings = Object.assign(store.settings, val); return true; } return false; }
+  if (!store.days[x.k] || (val.ts || 0) > (store.days[x.k].ts || 0)) { store.days[x.k] = val; return true; }
+  return false;
+}
+async function attachCloud(col, label) {
+  const snap = await Promise.race([col.get(), new Promise((_, rej) => setTimeout(() => rej(new Error('tempo')), 15000))]);
+  const local = JSON.parse(JSON.stringify(store)), remote = new Set();
+  for (const doc of snap.docs) { const x = doc.data(); if (x && x.k) { remote.add(x.k); mergeDoc(x); } }
+  cloud.col = col; cloud.label = label || 'nuvem'; setCloud('nuvem'); saveLocal();
+  // envia o que só existia neste aparelho
+  for (const k of Object.keys(local.days)) if (!remote.has(k)) persist(k);
+  if (!remote.has('settings') && (local.settings.v || 0) > 0) persist('settings');
+  route();
+}
+async function initCloud() {
+  try {
+    if (typeof WEB_BUILD !== 'undefined') return initCloudWeb();
+    if (!window.claude || !window.claude.use) return;
+    const db = await window.claude.use('db'); const user = await window.claude.use('user');
+    if (!db || !user) return;
+    const uid = await user.id(); if (!uid) return;
+    await attachCloud(db.collection('data/users/' + uid));
+  } catch (e) { setCloud('local'); }
+}
+
+// ---------- Exercícios e progresso ----------
+const level = (sem) => 1 + Math.floor((sem - 1) / 12);
+function warmEx(id, sem) { const w = WARM[id], L = level(sem); return { id: `W:${id}:n${L}`, nome: `${w.nome}${L > 1 ? ' (nível ' + L + ')' : ''}`, bpm: [w.bpm[0] + (L - 1) * 6, w.bpm[1] + (L - 1) * 8], sub: w.sub }; }
+function dayWarm(d) { if (d.main.kind === 'tech' && d.warm === d.main.warm) { const i = WARM_ROT.indexOf(d.warm); return WARM_ROT[(i + 1) % WARM_ROT.length]; } return d.warm; }
+function scaleEx(d) { const g = d.main.diag; if (!d.main.seq || g.type === 'map') return null; const s = SEQ_INFO[d.main.seq]; return { id: `S:${g.root}:${g.esc}:${shapeKey(g)}:${d.main.seq}`, nome: `${nomeNota(g.root).split(' ')[0]} ${escNome(g.esc)}, ${s.nome}`, bpm: s.bpm, sub: s.sub }; }
+function lickEx(id) { const l = LICKS[id]; return { id: `L:${id}`, nome: l.nome, bpm: l.bpm, sub: l.sub }; }
+function chordEx(d) { return { id: `CH:${d.main.afin}:${d.main.nomes.join(',')}`, nome: `Troca de acordes: ${d.main.nomes.join(' → ')}`, bpm: [60, 120], sub: 'semínimas (1 acorde por compasso, depois 2)' }; }
+function exercisesOf(d) {
+  const ex = [warmEx(dayWarm(d), d.sem)];
+  if (d.main.kind === 'scale') { const s = scaleEx(d); if (s) ex.push(s); }
+  if (d.main.kind === 'tech') ex.push(warmEx(d.main.warm, d.sem));
+  if (d.main.kind === 'chords') ex.push(chordEx(d));
+  if (d.apply) ex.push(lickEx(d.apply));
+  return ex;
+}
+const EXDEF = {}; DAYS.forEach(d => exercisesOf(d).forEach(e => { if (!EXDEF[e.id]) EXDEF[e.id] = Object.assign({ firstDay: d.id }, e); }));
+function lastRecord(exId) {
+  let best = null;
+  for (const [dayId, rec] of Object.entries(store.days)) {
+    const r = rec.bpm && rec.bpm[exId]; if (!r) continue;
+    if (!best || r.ts > best.ts) best = Object.assign({ dayId }, r);
+  }
+  return best;
+}
+function pendingReview(uptoIdx) {
+  const ids = new Set(); DAYS.slice(0, uptoIdx).forEach(d => exercisesOf(d).forEach(e => ids.add(e.id)));
+  const out = [];
+  for (const id of ids) { const r = lastRecord(id); if (r && r.v < EXDEF[id].bpm[1]) out.push({ ex: EXDEF[id], r }); }
+  return out.sort((a, b) => (a.r.v / a.ex.bpm[1]) - (b.r.v / b.ex.bpm[1]));
+}
+function recordBpm(dayId, exId, v) {
+  const rec = store.days[dayId] || (store.days[dayId] = {});
+  rec.bpm = rec.bpm || {}; rec.bpm[exId] = { v, at: todayStr(), ts: Date.now() }; rec.ts = Date.now();
+  persist(dayId);
+}
+function setDone(dayId, done) {
+  const rec = store.days[dayId] || (store.days[dayId] = {});
+  rec.done = done; rec.at = done ? todayStr() : null; rec.ts = Date.now(); persist(dayId);
+}
+const nextIdx = () => { const i = DAYS.findIndex(d => !(store.days[d.id] && store.days[d.id].done)); return i < 0 ? DAYS.length - 1 : i; };
+
+// ---------- Áudio ----------
+const A = { ctx: null };
+function ac() { if (!A.ctx) { A.ctx = new (window.AudioContext || window.webkitAudioContext)(); A.out = A.ctx.createGain(); A.out.gain.value = 0.8; A.out.connect(A.ctx.destination); } if (A.ctx.state === 'suspended') A.ctx.resume(); return A.ctx; }
+const hz = (m) => 440 * Math.pow(2, (m - 69) / 12);
+function blip(t, f, g, d = 0.05) { const c = A.ctx, o = c.createOscillator(), e = c.createGain(); o.frequency.value = f; o.type = 'square'; e.gain.setValueAtTime(g, t); e.gain.exponentialRampToValueAtTime(0.0001, t + d); o.connect(e).connect(A.out); o.start(t); o.stop(t + d + 0.02); }
+function noise(t, d, g, hp) { const c = A.ctx, b = c.createBuffer(1, c.sampleRate * d, c.sampleRate), x = b.getChannelData(0); for (let i = 0; i < x.length; i++) x[i] = Math.random() * 2 - 1; const s = c.createBufferSource(); s.buffer = b; const f = c.createBiquadFilter(); f.type = 'highpass'; f.frequency.value = hp; const e = c.createGain(); e.gain.setValueAtTime(g, t); e.gain.exponentialRampToValueAtTime(0.0001, t + d); s.connect(f).connect(e).connect(A.out); s.start(t); }
+function kick(t) { const c = A.ctx, o = c.createOscillator(), e = c.createGain(); o.frequency.setValueAtTime(140, t); o.frequency.exponentialRampToValueAtTime(45, t + 0.15); e.gain.setValueAtTime(0.9, t); e.gain.exponentialRampToValueAtTime(0.0001, t + 0.3); o.connect(e).connect(A.out); o.start(t); o.stop(t + 0.32); }
+function pluck(t, m, dur, glide) {
+  const c = A.ctx, o = c.createOscillator(), f = c.createBiquadFilter(), e = c.createGain();
+  o.type = 'sawtooth'; o.frequency.setValueAtTime(hz(m), t);
+  if (glide) for (const g of glide) o.frequency.linearRampToValueAtTime(hz(g.m), t + g.at);
+  f.type = 'lowpass'; f.frequency.setValueAtTime(3200, t); f.frequency.exponentialRampToValueAtTime(700, t + Math.max(0.2, dur));
+  e.gain.setValueAtTime(0.0001, t); e.gain.linearRampToValueAtTime(0.28, t + 0.005); e.gain.exponentialRampToValueAtTime(0.0001, t + dur + 0.25);
+  o.connect(f).connect(e).connect(A.out); o.start(t); o.stop(t + dur + 0.3);
+}
+function pad(t, ms, dur) {
+  const c = A.ctx;
+  ms.forEach((m, i) => { for (const det of [-6, 6]) { const o = c.createOscillator(), f = c.createBiquadFilter(), e = c.createGain(); o.type = i === 0 ? 'triangle' : 'sawtooth'; o.frequency.value = hz(m); o.detune.value = det; f.type = 'lowpass'; f.frequency.value = i === 0 ? 400 : 1400; e.gain.setValueAtTime(0.0001, t); e.gain.linearRampToValueAtTime(i === 0 ? 0.12 : 0.035, t + 0.03); e.gain.setValueAtTime(i === 0 ? 0.1 : 0.03, t + dur - 0.08); e.gain.linearRampToValueAtTime(0.0001, t + dur); o.connect(f).connect(e).connect(A.out); o.start(t); o.stop(t + dur + 0.05); } });
+}
+const SUBN = (sub) => /sextina/.test(sub) ? 6 : /semicolcheia/.test(sub) ? 4 : /tercina/.test(sub) ? 3 : /semínima/.test(sub) ? 1 : 2;
+
+// Metrônomo / acompanhamento: um agendador único
+const MET = { on: false, bpm: 80, sub: 1, beats: 4, acc: true, vol: 80, next: 0, timer: null, mode: 'click', prog: null, bar: 0, b: 0, s: 0,
+  tr: { on: false, ini: 60, alvo: 100, passo: 2, cada: 8 }, mute: { on: false, toca: 2, mudo: 2 }, burst: { on: false, norm: 2, rap: 2, mais: 15 }, countIn: true, pre: 0 };
+try { const m = store.settings.met; if (m) { ['sub', 'beats', 'acc', 'vol', 'countIn'].forEach(k => { if (m[k] !== undefined) MET[k] = m[k]; }); if (m.tr) Object.assign(MET.tr, m.tr); if (m.mute) Object.assign(MET.mute, m.mute); if (m.burst) Object.assign(MET.burst, m.burst); if (m.bpm) MET.bpm = m.bpm; } } catch (e) { }
+function saveMet() { store.settings.met = { bpm: MET.bpm, sub: MET.sub, beats: MET.beats, acc: MET.acc, vol: MET.vol, countIn: MET.countIn, tr: Object.assign({}, MET.tr), mute: Object.assign({}, MET.mute), burst: Object.assign({}, MET.burst) }; saveLocal(); clearTimeout(saveMet.t); saveMet.t = setTimeout(() => { store.settings.v = Date.now(); persist('settings'); }, 1500); }
+const clampBpm = (v) => Math.max(30, Math.min(300, Math.round(+v) || 80));
+function schedStart(mode, prog) {
+  ac(); schedStop(); MET.mode = mode; MET.prog = prog || null; MET.on = true; MET.bar = 0; MET.b = 0; MET.s = 0; MET.pre = MET.countIn ? (mode === 'click' ? MET.beats : 4) : 0; MET.preN = MET.pre;
+  if (mode === 'click' && MET.tr.on) MET.bpm = clampBpm(MET.tr.ini);
+  A.out.gain.value = MET.vol / 100 * 1.2;
+  MET.next = A.ctx.currentTime + 0.08; MET.timer = setInterval(sched, 25); renderMet();
+}
+function schedStop() { if (MET.timer) clearInterval(MET.timer); MET.timer = null; MET.on = false; lightBeat(-1, false); renderMet(); document.querySelectorAll('[data-bt]').forEach(b => b.textContent = 'Tocar acompanhamento'); document.querySelectorAll('.prog').forEach(p => p.classList.remove('playing')); }
+// Explosão de velocidade: alguns compassos mais rápidos alternados com compassos no andamento normal
+const inBurst = () => MET.mode === 'click' && MET.burst.on && (MET.bar % (MET.burst.norm + MET.burst.rap)) >= MET.burst.norm;
+const curBpm = () => Math.min(300, MET.bpm + (inBurst() ? MET.burst.mais : 0));
+const isMuted = () => MET.mode === 'click' && MET.mute.on && (MET.bar % (MET.mute.toca + MET.mute.mudo)) >= MET.mute.toca;
+function onBar() {
+  if (MET.mode !== 'click' || !MET.tr.on) return;
+  if (MET.bpm < MET.tr.alvo && MET.bar % MET.tr.cada === 0) {
+    MET.bpm = Math.min(MET.tr.alvo, MET.bpm + MET.tr.passo);
+    if (MET.bpm >= MET.tr.alvo) { const t = MET.next; blip(t + 0.001, 2093, 0.25, 0.08); }
+    requestAnimationFrame(renderMet);
+  }
+}
+function sched() {
+  const c = A.ctx;
+  while (MET.next < c.currentTime + 0.12) {
+    if (MET.pre > 0) {
+      const t = MET.next, n = MET.preN - MET.pre + 1, delay = Math.max(0, (t - c.currentTime) * 1000);
+      blip(t, n === 1 ? 2349 : 1976, 0.42, 0.06); setTimeout(() => showCount(n, MET.preN), delay);
+      MET.pre--; MET.next += 60 / MET.bpm; continue;
+    }
+    const click = MET.mode === 'click', beats = click ? MET.beats : 4, subs = click ? MET.sub : 2;
+    if (MET.s >= subs) { MET.s = 0; MET.b++; }
+    if (MET.b >= beats) { MET.b = 0; MET.bar++; onBar(); }
+    const b = MET.b, s = MET.s, t = MET.next, stepDur = 60 / curBpm() / subs, muted = isMuted();
+    if (click) {
+      if (!muted) { if (s === 0) blip(t, b === 0 && MET.acc ? 1760 : 1175, b === 0 && MET.acc ? 0.5 : 0.32); else blip(t, 880, 0.12, 0.03); }
+    } else {
+      const spb = 60 / MET.bpm;
+      if (s === 0 && b === 0) { const ch = MET.prog[MET.bar % MET.prog.length]; try { pad(t, chordMidis(ch, 52), spb * 4); } catch (e) { } markChord(MET.bar % MET.prog.length); }
+      if (s === 0 && (b === 0 || b === 2)) kick(t);
+      if (s === 0 && (b === 1 || b === 3)) noise(t, 0.18, 0.35, 1200);
+      noise(t, 0.04, 0.08, 7000);
+    }
+    if (s === 0) { const bb = b, mm = muted, delay = Math.max(0, (t - c.currentTime) * 1000); setTimeout(() => lightBeat(bb, mm), delay); }
+    MET.next += stepDur; MET.s++;
+  }
+}
+function showCount(n, metTotal) {
+  const ov = $('#countov'); if (!ov) return;
+  ov.textContent = n; ov.classList.remove('go'); void ov.offsetWidth; ov.classList.add('go');
+  if (metTotal) { const st = $('#metstat'); if (st) st.textContent = `Contagem ${n} de ${metTotal}`; }
+}
+function lightBeat(b, muted) {
+  const box = $('#beats'); if (!box) return;
+  const n = MET.mode === 'click' ? MET.beats : 4;
+  if (box.children.length !== n) box.innerHTML = '<i></i>'.repeat(n);
+  [...box.children].forEach((el, i) => { el.classList.toggle('on', i === b); el.classList.toggle('mu', !!muted && i === b); });
+  renderStat();
+}
+function markChord(i) { requestAnimationFrame(() => document.querySelectorAll('.prog.playing span').forEach((el, j) => el.classList.toggle('on', j === i))); }
+
+// Tocar tab com timbre de guitarra sintetizado
+let tabStopAt = 0;
+function playTab(evs, tuning, bpm, sub) {
+  ac(); const t0 = A.ctx.currentTime + 0.08, slot = 60 / bpm / SUBN(sub), tm = TUNINGS[tuning].midi; let t = t0;
+  for (const e of evs) {
+    if (e.bar) continue;
+    const parts = e.chord.map(n => ({ s: n.s, toks: n.f.match(/\d+|[hpbr\/~t]/g) || [] }));
+    if (e.chord.length > 1) { e.chord.forEach(n => { const f = parseInt(n.f, 10); if (!isNaN(f)) pluck(t + 0.012 * (5 - n.s), tm[n.s] + f, slot * 1.8); }); t += slot; continue; }
+    const { s, toks } = parts[0]; let i = 0;
+    while (i < toks.length) {
+      const f = +toks[i]; if (isNaN(f)) { i++; continue; }
+      const glide = []; let j = i + 1, extra = 0;
+      while (j < toks.length && /[br\/]/.test(toks[j]) && !isNaN(+toks[j + 1])) { glide.push({ m: tm[s] + (+toks[j + 1]), at: slot * (0.5 + extra) }); extra++; j += 2; }
+      const vib = toks[j] === '~';
+      pluck(t, tm[s] + f, slot * (1 + extra) + (vib ? slot * 2 : 0), glide);
+      t += slot * (1 + extra) + (vib ? slot * 2 : 0);
+      i = j; if (toks[i] === '~' || toks[i] === 't') i++;
+      if (toks[i] === 'h' || toks[i] === 'p') i++;
+    }
+  }
+  tabStopAt = t;
+}
+function drone(root, on) {
+  ac();
+  if (A.drone) { A.drone.forEach(o => { try { o.stop(); } catch (e) { } }); A.drone = null; }
+  if (!on) return;
+  const m = 40 + ((notePc(root) - 4 + 12) % 12), c = A.ctx;
+  A.drone = [m, m + 7, m + 12].map((x, i) => { const o = c.createOscillator(), f = c.createBiquadFilter(), e = c.createGain(); o.type = 'sawtooth'; o.frequency.value = hz(x); f.type = 'lowpass'; f.frequency.value = 600; e.gain.value = i === 0 ? 0.08 : 0.04; o.connect(f).connect(e).connect(A.out); o.start(); return o; });
+}
+
+// ---------- Braço da guitarra (SVG) ----------
+function fretboard(notes, opts) {
+  const { tuning, map, rootName, label = 'nota', fingers, voicing } = opts;
+  const tm = TUNINGS[tuning].midi, rp = notePc(rootName);
+  const fr = notes.map(n => n.f);
+  const minF = voicing ? Math.min(...fr.filter(f => f > 0), 99) : Math.min(...fr), maxF = Math.max(...fr, 0);
+  let start = voicing ? (maxF <= 4 ? 0 : Math.max(0, (minF === 99 ? 1 : minF) - 1)) : (minF === 0 ? 0 : minF - 1);
+  const hi = Math.max(maxF, start + 4);
+  const FW = 58, SH = 30, X0 = start === 0 ? 58 : 40, Y0 = 26, n = hi - start, W = X0 + n * FW + 16, H = Y0 + SH * 5 + 44;
+  const lx = (k) => X0 + (k - start) * FW, sy = (s) => Y0 + (5 - s) * SH;
+  let g = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Diagrama do braço" class="fb" style="max-width:${Math.round(W * 1.15)}px">`;
+  g += `<rect x="${X0}" y="${Y0 - 12}" width="${n * FW}" height="${SH * 5 + 24}" rx="3" class="wood"/>`;
+  for (let k = start + 1; k <= hi; k++) {
+    const cx = (lx(k - 1) + lx(k)) / 2, my = Y0 + SH * 2.5;
+    if ([3, 5, 7, 9, 15, 17, 19, 21].includes(k)) g += `<circle cx="${cx}" cy="${my}" r="6" class="inlay"/>`;
+    if (k === 12 || k === 24) g += `<circle cx="${cx}" cy="${Y0 + SH * 1.5}" r="6" class="inlay"/><circle cx="${cx}" cy="${Y0 + SH * 3.5}" r="6" class="inlay"/>`;
+    if ([1, 3, 5, 7, 9, 12, 15, 17, 19, 21, 24].includes(k) || k === start + 1) g += `<text x="${cx}" y="${H - 8}" class="fnum">${k}</text>`;
+  }
+  for (let k = start; k <= hi; k++) g += `<line x1="${lx(k)}" x2="${lx(k)}" y1="${Y0 - 12}" y2="${Y0 + SH * 5 + 12}" class="${k === 0 ? 'nut' : 'fret'}"/>`;
+  for (let s = 0; s < 6; s++) {
+    g += `<line x1="${X0 - (start === 0 ? 30 : 0)}" x2="${lx(hi)}" y1="${sy(s)}" y2="${sy(s)}" class="str" stroke-width="${(0.8 + (5 - s) * 0.32).toFixed(2)}"/>`;
+    g += `<text x="${start === 0 ? 12 : X0 - 22}" y="${sy(s) + 5}" class="sname">${SHARP[tm[s] % 12]}</text>`;
+  }
+  if (voicing) voicing.forEach((f, s) => { if (f === 'x') g += `<text x="${X0 - 18}" y="${sy(s) + 5}" class="mute">×</text>`; });
+  for (const nt of notes) {
+    const cx = nt.f === 0 ? X0 - 18 : (lx(nt.f - 1) + lx(nt.f)) / 2, cy = sy(nt.s);
+    const pc = nt.midi % 12, info = map[pc] || { nome: SHARP[pc], grau: '?' };
+    const isRoot = pc === rp;
+    const txt = label === 'grau' ? info.grau : label === 'dedo' ? (fingers && fingers.get(nt) !== undefined ? (fingers.get(nt) === 0 ? 'o' : fingers.get(nt)) : '') : info.nome;
+    g += `<g class="dot${isRoot ? ' root' : ''}"><circle cx="${cx}" cy="${cy}" r="12.5"/><text x="${cx}" y="${cy + 4.5}">${esc(txt)}</text></g>`;
+  }
+  return g + '</svg>';
+}
+
+// ---------- Componentes ----------
+function tabBlock(evs, tuning, bpm, sub, alvo, opt) {
+  opt = opt || {};
+  const id = 'p' + Math.random().toString(36).slice(2, 8);
+  const ctx = opt.root ? { root: opt.root, map: degreeMap(opt.root, degsFor(opt.esc)) } : null;
+  return playerHtml(id, evs, tuning, { bpm, alvo: alvo || bpm, sub, pick: opt.pick, ctx, ex: opt.ex, day: opt.day });
+}
+const TABS = {};
+function bpmRow(ex, dayId) {
+  const r = lastRecord(ex.id), mine = store.days[dayId] && store.days[dayId].bpm && store.days[dayId].bpm[ex.id];
+  const st = r ? (r.v >= ex.bpm[1] ? `<span class="ok">Alvo atingido: ${r.v} BPM (${fmtDate(r.at)})</span>` : `<span class="below">Último: ${r.v} BPM em ${fmtDate(r.at)}, faltam ${ex.bpm[1] - r.v}</span>`) : '<span class="muted">Sem registro ainda</span>';
+  return `<div class="bpm" data-ex="${esc(ex.id)}"><div class="bpmnums"><span class="bpmrange"><b>${ex.bpm[0]}</b> → <b>${ex.bpm[1]}</b> BPM · ${esc(ex.sub)}</span><button class="chip" data-met="${ex.bpm[0]}" data-sub="${SUBN(ex.sub)}" data-alvo="${ex.bpm[1]}">Treinar ${ex.bpm[0]} → ${ex.bpm[1]}</button><button class="chip" data-met="${ex.bpm[1]}" data-sub="${SUBN(ex.sub)}">Tocar no alvo</button></div>
+  <form class="rec" data-rec="${esc(ex.id)}" data-day="${dayId}"><label>BPM alcançado <input type="number" inputmode="numeric" min="20" max="320" value="${mine ? mine.v : ''}" required></label><button type="button" class="ghost" data-usebpm="1">Usar BPM do metrônomo</button><button>Registrar</button></form><div class="st">${st}</div></div>`;
+}
+function srcLinks(keys) { return keys.filter(k => SRC[k]).map(k => `<a href="${SRC[k][1]}" target="_blank" rel="noopener">${esc(SRC[k][0])}</a>`).join(' · '); }
+function scaleOf(e) { return degsFor(e); }
+
+// ---------- Páginas ----------
+function blockMinutes(rev) { const base = rev ? { warm: 6, main: 8, apply: 6, rev: 7, teoria: 4, impro: 9 } : { warm: 7, main: 10, apply: 8, teoria: 5, impro: 10 }; const f = store.settings.min / 40; return Object.fromEntries(Object.entries(base).map(([k, v]) => [k, Math.max(2, Math.round(v * f))])); }
+
+function viewDay(idx) {
+  const d = DAYS[idx], m = MODS[d.mod - 1], rec = store.days[d.id] || {}, afin = store.settings.afin, mins = blockMinutes(d.revisao);
+  const exs = exercisesOf(d); const ex = Object.fromEntries(exs.map(e => [e.id, e]));
+  let h = `<section class="dayhead band"><div class="crumbs"><a href="#plano">Módulo ${m.n}: ${esc(m.nome)}</a><span>Semana ${d.sem} de ${PLAN.weeks.length} · Dia ${d.dia} de 5</span></div>
+  <h1>${esc(d.titulo)}</h1><p class="sub">${esc(d.semTitulo)} · ${Object.values(mins).reduce((a, b) => a + b, 0)} min${d.revisao ? ' · dia de revisão' : ''}</p>
+  <div class="daynav"><button class="primary" data-ses="">Iniciar sessão guiada</button><button class="ghost" data-go="${idx - 1}" ${idx === 0 ? 'disabled' : ''}>Dia anterior</button><button class="ghost" data-go="${nextIdx()}">Estudo de hoje</button><button class="ghost" data-go="${idx + 1}" ${idx === DAYS.length - 1 ? 'disabled' : ''}>Próximo dia</button>
+  <button class="done ${rec.done ? 'is' : ''}" data-done="${d.id}">${rec.done ? 'Feito em ' + fmtDate(rec.at) + ' (desfazer)' : 'Marcar dia como feito'}</button></div></section>`;
+
+  // Bloco principal (desenho) primeiro na tela como figura
+  const blocks = [];
+  // 1 aquecimento
+  const wid = dayWarm(d), w = WARM[wid], wex = warmEx(wid, d.sem);
+  blocks.push(['warm', 'Aquecimento e técnica', mins.warm, `<h3>${esc(wex.nome)}</h3><p>${linkTec(esc(w.dica))}</p>${tabBlock(parseTab(w.tab), 'std', wex.bpm[0], wex.sub, wex.bpm[1], { pick: w.pick, root: w.esc && w.esc[0], esc: w.esc && w.esc[1], ex: wex.id, day: d.id })}${bpmRow(wex, d.id)}<p class="src">Fonte: ${srcLinks(w.src)}</p>`]);
+  // 2 principal
+  blocks.push(['main', mainTitle(d), mins.main, mainBody(d, afin)]);
+  // 3 aplicação
+  if (d.apply) { const l = LICKS[d.apply], lex = lickEx(d.apply); blocks.push(['apply', 'Aplicação musical', mins.apply, `<h3>${esc(l.nome)}</h3><p class="muted">${esc(nomeNota(l.tom))}, ${esc(escNome(l.esc))}${l.acordes ? ' · acordes ' + l.acordes.join(' – ') : ''}</p><p>${linkTec(esc(l.dica))}</p>${tabBlock(parseTab(l.tab), l.afin || 'std', l.bpm[0], l.sub, l.bpm[1], { root: l.tom, esc: l.esc, ex: lex.id, day: d.id })}${bpmRow(lex, d.id)}<p class="legend">h = hammer-on · p = pull-off · b = bend até a casa indicada · r = solta o bend · / = slide · ~ = vibrato · t = tapping · PM = palm mute · [ ] = notas juntas. <a href="#tecnicas">Ver todas as técnicas animadas</a></p>`]); }
+  else blocks.push(['apply', 'Aplicação musical', mins.apply, `<p>Hoje a aplicação é o próprio treino de ouvido acima: depois de acertar, toque cada intervalo/riff na guitarra a partir de 3 notas diferentes.</p>`]);
+  // revisão automática
+  if (d.revisao) {
+    const pend = pendingReview(idx).slice(0, 6);
+    blocks.push(['rev', 'Revisão automática da semana', mins.rev, pend.length ? `<p>Exercícios das semanas anteriores que ficaram abaixo do BPM alvo no último registro (os mais distantes do alvo primeiro):</p>${pend.map(p => `<div class="revitem"><h3>${esc(p.ex.nome)}</h3><p class="muted">Visto pela primeira vez em <a href="#${p.ex.firstDay}">${p.ex.firstDay.replace('s', 'semana ').replace('d', ', dia ')}</a></p>${bpmRow(p.ex, d.id)}</div>`).join('')}` : `<p>Nada abaixo do alvo até aqui. Use este tempo para tocar o lick da semana no BPM alvo 3 vezes seguidas sem erro.</p>`]);
+  }
+  // 4 teoria
+  const th = T[d.teoria];
+  blocks.push(['teoria', 'Teoria rápida', mins.teoria, `<h3>${esc(th[0])}</h3><p>${linkTec(esc(th[1]))}</p><p class="src">Fonte: ${srcLinks(th[2])}</p>`]);
+  // 5 improviso
+  const im = d.impro, q = encodeURIComponent(`${im.estilo} backing track ${im.tom} ${im.bpm} bpm`);
+  blocks.push(['impro', 'Improviso sobre base', mins.impro, `<div class="impro"><div class="kv"><span>Tom</span><b>${esc(im.tom)}</b></div><div class="kv"><span>Escala</span><b>${esc(escNome(im.esc))}</b></div><div class="kv"><span>BPM</span><b>${im.bpm}</b></div><div class="kv"><span>Estilo</span><b>${esc(im.estilo)}</b></div></div>
+    <div class="prog" data-prog="${esc(im.prog.join(','))}">${im.prog.map(c => `<span>${esc(c)}</span>`).join('')}</div>
+    ${d.tarefa ? `<p class="task"><b>Tarefa:</b> ${esc(d.tarefa)}</p>` : `<p>Um acorde por compasso, em loop. Use a escala do dia; termine frases em notas do acorde que está soando.</p>`}
+    <div class="row"><button data-bt="${esc(im.prog.join(','))}" data-bpm="${im.bpm}">Tocar acompanhamento</button><a class="btnlink" href="https://www.youtube.com/results?search_query=${q}" target="_blank" rel="noopener">Buscar backing track no YouTube</a></div>
+    <p class="muted small">O acompanhamento embutido é simples (bateria, baixo e acordes sintetizados). A busca no YouTube não aponta para um vídeo específico: escolha uma faixa no mesmo tom e BPM.</p>`]);
+
+  h += `<section class="blocks band">${blocks.map(([k, t, mn, body], i) => `<article class="block" id="b-${k}"><header><span class="bn">${i + 1}</span><h2>${esc(t)}</h2><span class="mins">${mn} min</span><button class="timer" data-timer="${mn}" data-bk="${k}">Iniciar ${mn}:00</button></header><div class="body">${body}</div></article>`).join('')}</section>`;
+  return h;
+}
+function mainTitle(d) { return { scale: 'Escala do dia', tech: 'Técnica principal', chords: 'Acordes e ritmo', quiz: 'Teoria aplicada', ear: 'Treino de ouvido' }[d.main.kind]; }
+function diagHtml(g, afin, extraEx) {
+  const r = resolveDiag(g, afin);
+  const fingers = fingering(r.notes, r.kind === 'nps' ? 'nps' : 'pos');
+  const id = 'f' + Math.random().toString(36).slice(2, 8);
+  FBS[id] = { notes: r.notes, opts: { tuning: r.tuning, map: r.map, rootName: g.root, fingers } };
+  const legend = r.degs.map(dg => `${r.map[(notePc(g.root) + parseDeg(dg).semi) % 12].nome} <small>${dg}</small>`).join(' · ');
+  return `<div class="fig"><div class="fighead"><h3>${esc(r.titulo)}</h3><p class="muted">${esc(r.label || '')} · afinação ${esc(TUNINGS[r.tuning].nome)}</p></div>
+  ${r.aviso ? `<p class="aviso">${esc(r.aviso)}</p>` : ''}
+  <div class="fbwrap" data-fb="${id}">${fretboard(r.notes, Object.assign({ label: store.settings.rot }, FBS[id].opts))}</div>
+  <div class="lblrow" role="group" aria-label="Rótulo das notas">${['nota', 'grau', 'dedo'].map(x => `<button class="seg ${store.settings.rot === x ? 'on' : ''}" data-rot="${x}">${x === 'nota' ? 'Notas' : x === 'grau' ? 'Graus' : 'Dedos'}</button>`).join('')}<button class="seg" data-drone="${esc(g.root)}">Drone na tônica</button></div>
+  <p class="legend">Notas: ${legend}. Tônica em vermelho.${r.kind === 'map' ? ' Mapa completo da região: sem digitação fixa; os dedos indicam a posição mais próxima.' : ''}</p></div>`;
+}
+const FBS = {};
+function mainBody(d, afin) {
+  const mm = d.main;
+  if (mm.kind === 'scale') {
+    let h = diagHtml(mm.diag, afin);
+    const ex = scaleEx(d);
+    if (ex) {
+      const r = resolveDiag(mm.diag, afin);
+      if (r.kind !== 'map' || r.seqNotes) {
+        const ns = seqExercise(r.seqNotes || r.notes, mm.seq);
+        h += `<h3>Exercício: ${esc(SEQ_INFO[mm.seq].nome)}</h3><p>${mm.seq === 'ascdesc' ? 'Suba e desça o desenho inteiro.' : mm.seq === 'six' ? 'Grupos de 6 notas subindo de 2 em 2 (ideia de agrupamento usada por Tremonti); comece cada grupo com palhetada para baixo.' : 'Mostrado subindo; depois faça descendo, espelhado.'} Palhetada alternada, notas iguais em volume.</p>${tabBlock(tabFromNotes(ns), r.tuning, ex.bpm[0], ex.sub, ex.bpm[1], { root: mm.diag.root, esc: mm.diag.esc, ex: ex.id, day: d.id })}${bpmRow(ex, d.id)}`;
+      }
+    } else h += `<p>Toque todas as notas da região devagar, falando o nome (ou grau) de cada uma. Depois improvise só com elas sobre o drone.</p>`;
+    return h;
+  }
+  if (mm.kind === 'tech') {
+    const w = WARM[mm.warm], ex = warmEx(mm.warm, d.sem);
+    const g = w.esc ? { type: 'map', root: w.esc[0], esc: w.esc[1], lo: 0, hi: 0 } : null;
+    let h = `<h3>${esc(ex.nome)}</h3><p>${linkTec(esc(w.dica))}</p>${tabBlock(parseTab(w.tab), 'std', ex.bpm[0], ex.sub, ex.bpm[1], { pick: w.pick, root: w.esc && w.esc[0], esc: w.esc && w.esc[1], ex: ex.id, day: d.id })}${bpmRow(ex, d.id)}`;
+    if (w.esc) { const ns = []; const tm = TUNINGS.std.midi; tabNotes(parseTab(w.tab)).forEach(n => (n.f.match(/\d+/g) || []).forEach(f => { const k = n.s + ':' + f; if (!ns.find(x => x.k === k)) ns.push({ k, s: n.s, f: +f, midi: tm[n.s] + (+f) }); }));
+      const id = 'f' + Math.random().toString(36).slice(2, 8); FBS[id] = { notes: ns, opts: { tuning: 'std', map: degreeMap(w.esc[0], degsFor(w.esc[1])), rootName: w.esc[0], fingers: fingering(ns, 'pos') } };
+      h = `<div class="fig"><div class="fighead"><h3>Notas usadas no exercício</h3><p class="muted">${esc(nomeNota(w.esc[0]))}, ${esc(escNome(w.esc[1]))}</p></div><div class="fbwrap" data-fb="${id}">${fretboard(ns, Object.assign({ label: store.settings.rot }, FBS[id].opts))}</div><div class="lblrow">${['nota', 'grau', 'dedo'].map(x => `<button class="seg ${store.settings.rot === x ? 'on' : ''}" data-rot="${x}">${x === 'nota' ? 'Notas' : x === 'grau' ? 'Graus' : 'Dedos'}</button>`).join('')}</div></div>` + h;
+    }
+    return h + `<p class="src">Fonte: ${srcLinks(w.src)}</p>`;
+  }
+  if (mm.kind === 'chords') {
+    const cards = mm.nomes.map(n => {
+      const fr = findVoicing(mm.afin, n), ns = voicingNotes(fr, mm.afin), c = parseChord(n);
+      const id = 'f' + Math.random().toString(36).slice(2, 8); FBS[id] = { notes: ns, opts: { tuning: mm.afin, map: degreeMap(c.root, c.degs), rootName: c.root, voicing: fr, fingers: fingering(ns, 'pos') } };
+      return `<div class="chord"><h3>${esc(n)}</h3><p class="muted">${esc(CHORDS[c.q].nome)} · ${fr.map(x => x).join(' ')}</p><div class="fbwrap" data-fb="${id}">${fretboard(ns, Object.assign({ label: store.settings.rot }, FBS[id].opts))}</div></div>`;
+    }).join('');
+    return `<p class="muted">Afinação: ${esc(TUNINGS[mm.afin].nome)}. Casas da 6ª para a 1ª corda; x = corda abafada.</p><div class="chords">${cards}</div><div class="lblrow">${['nota', 'grau', 'dedo'].map(x => `<button class="seg ${store.settings.rot === x ? 'on' : ''}" data-rot="${x}">${x === 'nota' ? 'Notas' : x === 'grau' ? 'Graus' : 'Dedos'}</button>`).join('')}</div><h3>Exercício</h3><p>Troque entre os acordes no metrônomo: primeiro 1 acorde por compasso (4 palhetadas), depois 2 por compasso. Mão da palhetada nunca para.</p>${bpmRow(chordEx(d), d.id)}<p class="src">Fontes: ${srcLinks(['power', 'sus', 'add', mm.afin === 'dropD' ? 'dropD' : mm.afin === 'openD5' ? 'mrTunings' : 'palm'])}</p>`;
+  }
+  if (mm.kind === 'quiz') {
+    const qs = quiz(mm.quiz, d.sem * 10 + d.dia);
+    QUIZ[d.id] = qs;
+    let h = mm.diag ? diagHtml(mm.diag, afin) : '';
+    h += `<h3>Teste rápido (${qs.length} perguntas)</h3><p class="muted">Gerado e conferido pelo próprio app a partir do campo harmônico.</p><ol class="quiz">${qs.map((q, i) => `<li><p>${esc(q.q)}</p><div class="opts">${q.opts.map(o => `<button class="opt" data-q="${d.id}:${i}" data-o="${esc(o)}">${esc(o)}</button>`).join('')}</div><p class="fb-q" id="qf-${d.id}-${i}"></p></li>`).join('')}</ol>`;
+    if (mm.quiz.tipo === 'campo' || mm.quiz.tipo === 'grau' || mm.quiz.tipo === 'funcao') h += `<div class="tablewrap scroll"><table><thead><tr><th>Grau</th>${ROMAN.map(r => `<th>${r}</th>`).join('')}</tr></thead><tbody>${mm.quiz.tons.slice(0, 3).map(k => `<tr><td>${k} maior</td>${field(k).map(c => `<td>${esc(c)}</td>`).join('')}</tr>`).join('')}<tr><td>Função</td>${FUNC.map(f => `<td>${f}</td>`).join('')}</tr></tbody></table></div>`;
+    return h;
+  }
+  if (mm.kind === 'ear') {
+    if (mm.ear.mode === 'int') {
+      return `<div class="ear" data-set="${mm.ear.set.join(',')}"><p>Ouça e responda. Cante o intervalo antes de clicar. A nota grave muda a cada pergunta.</p>
+      <div class="row"><button data-ear="novo">Novo intervalo</button><button class="ghost" data-ear="repete">Repetir</button><label class="inline"><input type="checkbox" id="harm"> Tocar também juntas</label></div>
+      <div class="opts">${mm.ear.set.map(s => `<button class="opt" data-int="${s}">${INTERVALS.find(x => x[0] === s)[1]}</button>`).join('')}</div><p class="score" id="earscore">0 de 0</p><p class="fb-q" id="earfb"></p>
+      <p class="src">Fontes: ${srcLinks(['interval', 'intRec'])}</p></div>`;
+    }
+    const r = EAR_RIFFS[mm.ear.id];
+    const tid = 't' + Math.random().toString(36).slice(2, 8); TABS[tid] = { evs: parseTab(r.tab), tuning: r.afin, bpm: r.bpm, sub: 'colcheias' };
+    return `<p>${esc(r.nome)}. Ouça quantas vezes quiser, ache as notas na guitarra e escreva a tab no papel. Só depois revele.</p><div class="row"><button data-play="${tid}" data-tempo="0">Ouvir em ${r.bpm} BPM</button><button class="ghost" data-play="${tid}" data-tempo="h">Ouvir devagar</button><button class="ghost" data-reveal="${tid}">Revelar tab</button></div><div class="reveal" id="rv-${tid}" hidden>${tabBlock(TABS[tid].evs, r.afin, r.bpm, 'colcheias')}</div><p class="src">Fonte: ${srcLinks(['ear'])}</p>`;
+  }
+  return '';
+}
+const QUIZ = {};
+
+function viewPlan() {
+  const ni = nextIdx(); let wi = 0;
+  const done = DAYS.filter(d => store.days[d.id] && store.days[d.id].done).length;
+  const exIds = Object.keys(EXDEF), atT = exIds.filter(id => { const r = lastRecord(id); return r && r.v >= EXDEF[id].bpm[1]; }).length;
+  let h = `<section class="band"><h1>Plano completo</h1><p class="sub">${PLAN.weeks.length} semanas · ${DAYS.length} sessões · ${done} feitas · ${atT} de ${exIds.length} exercícios no alvo</p>
+  <div class="meter"><i style="width:${(done / DAYS.length * 100).toFixed(1)}%"></i></div>`;
+  for (const m of MODS) {
+    const ws = PLAN.weeks.filter(w => w.mod === m.n);
+    h += `<div class="mod"><h2>Módulo ${m.n}: ${esc(m.nome)}</h2><p class="muted">${m.sem} semana${m.sem > 1 ? 's' : ''}</p><div class="weeks">`;
+    for (const w of ws) {
+      wi = PLAN.weeks.indexOf(w);
+      h += `<div class="week"><p><b>Semana ${wi + 1}</b> ${esc(w.titulo)}</p><div class="dots">${w.days.map(d => { const i = DAYS.indexOf(d), ok = store.days[d.id] && store.days[d.id].done; return `<a href="#${d.id}" class="dd ${ok ? 'ok' : ''} ${i === ni ? 'now' : ''} ${d.revisao ? 'rv' : ''}" title="${esc(d.titulo)}">${d.dia}</a>`; }).join('')}</div></div>`;
+    }
+    h += '</div></div>';
+  }
+  h += `<p class="muted small">Quadrado preenchido = feito · contorno grosso = estudo de hoje · canto marcado = dia de revisão.</p></section>`;
+  return h;
+}
+function viewReview() {
+  const p = pendingReview(DAYS.length);
+  return `<section class="band"><h1>Revisão</h1><p class="sub">Tudo o que está abaixo do BPM alvo no último registro. No 5º dia de cada semana, os 6 mais distantes do alvo entram automaticamente na sessão.</p>
+  ${p.length ? p.map(x => `<div class="revitem"><h3>${esc(x.ex.nome)}</h3><p class="muted">Último registro: <a href="#${x.r.dayId}">${x.r.dayId.replace('s', 'semana ').replace('d', ', dia ')}</a></p>${bpmRow(x.ex, x.r.dayId)}</div>`).join('') : '<p>Nada pendente. Os exercícios aparecem aqui depois que você registra um BPM abaixo do alvo.</p>'}</section>`;
+}
+function viewSources() {
+  return `<section class="band"><h1>Fontes e método</h1>
+  <p>Todo o material (licks, riffs, exercícios, textos) é próprio. Diagramas, tabs e testes são gerados a partir das fórmulas das escalas e da afinação de cada corda; o código confere que toda nota mostrada pertence à escala indicada. Os números de BPM (início e alvo) são parâmetros de treino definidos para este plano, não valores tirados de uma fonte.</p>
+  <h2>Por que esta ordem</h2><p>A ordem segue o currículo que você propôs. Duas escolhas de método: (1) técnica aparece todo dia no aquecimento, não só no módulo 6, e (2) revisão intercalada no 5º dia de cada semana, apoiada em estudo com músicos avançados que achou a prática intercalada tão boa ou melhor que a prática em bloco (amostra pequena, resultado não conclusivo).</p>
+  <ul class="srcs">${Object.values(SRC).map(s => `<li><a href="${s[1]}" target="_blank" rel="noopener">${esc(s[0])}</a></li>`).join('')}</ul></section>`;
+}
+function viewSettings() {
+  const s = store.settings;
+  return `<section class="band"><h1>Ajustes</h1>
+  <form id="setf" class="settings">
+   <label>Minutos por sessão <select name="min">${[30, 35, 40, 45, 60].map(v => `<option ${v === s.min ? 'selected' : ''}>${v}</option>`).join('')}</select></label>
+   <label>Afinação dos diagramas de escala <select name="afin">${Object.entries(TUNINGS).map(([k, t]) => `<option value="${k}" ${k === s.afin ? 'selected' : ''}>${esc(t.nome)}</option>`).join('')}</select></label>
+   <label>Rótulo das notas <select name="rot">${[['nota', 'Nome da nota'], ['grau', 'Grau'], ['dedo', 'Dedo sugerido']].map(([k, n]) => `<option value="${k}" ${k === s.rot ? 'selected' : ''}>${n}</option>`).join('')}</select></label>
+  </form>
+  <p class="muted">Licks e aquecimentos ficam escritos em afinação padrão. Em D padrão as mesmas casas soam 1 tom abaixo. Riffs de Drop D e Open D5 trazem a própria afinação.</p>
+  <h2>Cópia de segurança</h2><p id="cloud" class="muted"></p><div class="row"><button id="bk-copy" class="ghost">Copiar meus dados</button><button id="bk-show" class="ghost">Colar dados de backup</button></div>
+  <div id="bk-area" hidden><textarea id="bk-text" rows="5" aria-label="Dados de backup"></textarea><button id="bk-load">Carregar backup</button></div><p id="bk-msg" class="muted"></p>${viewShortcuts()}</section>`;
+}
+
+// ---------- Roteamento ----------
+function route() {
+  const hsh = location.hash.slice(1) || 'hoje';
+  const main = $('#main');
+  document.querySelectorAll('nav a').forEach(a => a.classList.toggle('on', a.getAttribute('href') === '#' + hsh || (hsh.startsWith('tec-') && a.getAttribute('href') === '#tecnicas') || (hsh.startsWith('s') && /^s\d+d\d$/.test(hsh) && a.getAttribute('href') === '#hoje')));
+  drone(null, false); document.querySelectorAll('[data-drone]').forEach(b => b.classList.remove('on')); if (TN.refStop) TN.refStop(); cloud.dirty = false;
+  if (PL_CUR) plStop(PL_CUR); for (const k of Object.keys(PL)) delete PL[k];
+  if (hsh === 'plano') main.innerHTML = viewPlan();
+  else if (hsh === 'revisao') main.innerHTML = viewReview();
+  else if (hsh === 'fontes') main.innerHTML = viewSources();
+  else if (hsh === 'tecnicas' || hsh.startsWith('tec-')) { main.innerHTML = viewTecnicas(); if (hsh.startsWith('tec-')) { const el = document.getElementById(hsh); if (el) setTimeout(() => el.scrollIntoView({ block: 'start' }), 30); } }
+  else if (hsh === 'ajustes') { main.innerHTML = viewSettings(); setCloud(cloud.status); }
+  else if (hsh === 'entrada') { main.innerHTML = viewEntrada(); inUiLoop(); }
+  else if (hsh === 'progresso') { main.innerHTML = viewProgresso(); renderRecList(); }
+  else if (hsh === 'afinador') { main.innerHTML = viewAfinador(); inUiLoop(); }
+  else { const i = DAYS.findIndex(d => d.id === hsh); main.innerHTML = viewDay(i >= 0 ? i : nextIdx()); }
+  if (SES.on) endSession(false); stopTimer();
+}
+window.addEventListener('hashchange', () => { route(); if (!location.hash.startsWith('#tec-')) window.scrollTo(0, 0); });
+
+// ---------- Timer dos blocos e sessão guiada ----------
+const TM = { id: null, left: 0, btn: null };
+const SES = { on: false, i: 0 };
+const fmtT = (x) => `${Math.floor(x / 60)}:${String(x % 60).padStart(2, '0')}`;
+function stopTimer() { if (TM.id) clearInterval(TM.id); TM.id = null; if (TM.btn && document.body.contains(TM.btn)) { TM.btn.textContent = `Iniciar ${TM.btn.dataset.timer}:00`; TM.btn.classList.remove('run'); } TM.btn = null; renderStat(); }
+function startTimer(btn) {
+  const same = TM.btn === btn; stopTimer(); if (same) { if (SES.on) endSession(false); return; }
+  TM.btn = btn; TM.left = +btn.dataset.timer * 60; btn.classList.add('run');
+  document.querySelectorAll('.block').forEach(b => b.classList.toggle('active', b === btn.closest('.block')));
+  const tick = () => {
+    btn.textContent = `${fmtT(TM.left)} · parar`; renderStat();
+    if (TM.left-- <= 0) {
+      stopTimer(); btn.textContent = 'Tempo esgotado'; ac(); const t = A.ctx.currentTime; blip(t, 880, 0.4, 0.2); blip(t + 0.25, 1320, 0.4, 0.3);
+      if (SES.on) { if (MET.on) schedStop(); runBlock(SES.i + 1); }
+      else { const nx = btn.closest('.block').nextElementSibling; if (nx) nx.scrollIntoView({ behavior: 'smooth', block: 'start' }); }
+    }
+  };
+  tick(); TM.id = setInterval(tick, 1000);
+}
+function startSession() { SES.on = true; runBlock(0); }
+function runBlock(i) {
+  const bl = [...document.querySelectorAll('.block')][i];
+  if (!bl) { endSession(true); return; }
+  SES.i = i; bl.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  const chip = bl.querySelector('[data-met][data-alvo]'); if (chip) loadChip(chip, false);
+  startTimer(bl.querySelector('[data-timer]'));
+  renderSesBtn();
+}
+function endSession(done) {
+  SES.on = false; stopTimer(); renderSesBtn();
+  const st = $('#sesstat'); if (st && done) st.textContent = 'Sessão concluída. Registre os BPM e marque o dia como feito.';
+}
+function renderSesBtn() { const b = $('[data-ses]'); if (b) { b.textContent = SES.on ? 'Parar sessão guiada' : 'Iniciar sessão guiada'; b.classList.toggle('run', SES.on); } }
+function loadChip(chip, start) {
+  MET.sub = +chip.dataset.sub;
+  if (chip.dataset.alvo) { MET.tr.on = true; MET.tr.ini = +chip.dataset.met; MET.tr.alvo = +chip.dataset.alvo; MET.bpm = MET.tr.ini; }
+  else { MET.tr.on = false; MET.bpm = +chip.dataset.met; }
+  saveMet(); if (start) schedStart('click'); else renderMet();
+}
+
+// ---------- Metrônomo (painel fixo) ----------
+function renderStat() {
+  const el = $('#metstat'); if (!el) return;
+  const tr = MET.tr;
+  let txt;
+  if (MET.on && MET.pre > 0) return;
+  if (MET.on && MET.mode === 'click') {
+    txt = `Compasso ${MET.bar + 1}`;
+    if (tr.on) txt += MET.bpm >= tr.alvo ? ` · alvo ${tr.alvo} atingido` : ` · +${tr.passo} BPM em ${tr.cada - (MET.bar % tr.cada)} compasso${tr.cada - (MET.bar % tr.cada) > 1 ? 's' : ''} (vai para ${Math.min(tr.alvo, MET.bpm + tr.passo)})`;
+    if (MET.mute.on) txt += isMuted() ? ' · compasso mudo' : '';
+    if (MET.burst.on) { const cyc = MET.burst.norm + MET.burst.rap, pos = MET.bar % cyc; txt += inBurst() ? ` · RÁPIDO ${curBpm()} BPM` : ` · rápido (+${MET.burst.mais}) em ${MET.burst.norm - pos} compasso${MET.burst.norm - pos > 1 ? 's' : ''}`; }
+    const bx = $('#beats'); if (bx) bx.classList.toggle('fast', inBurst());
+  } else if (MET.on) txt = `Acompanhamento · compasso ${MET.bar + 1}`;
+  else txt = tr.on ? `Treinador: ${tr.ini} → ${tr.alvo} BPM, +${tr.passo} a cada ${tr.cada} compassos` : 'Metrônomo parado';
+  el.textContent = txt;
+  const ss = $('#sesstat');
+  if (ss && SES.on && TM.btn) ss.textContent = `Sessão guiada · faixa ${SES.i + 1} de ${document.querySelectorAll('.block').length} · ${fmtT(Math.max(0, TM.left + 1))}`;
+  else if (ss && !SES.on && TM.btn) ss.textContent = `Faixa em andamento · ${fmtT(Math.max(0, TM.left + 1))}`;
+  else if (ss && !/concluída/.test(ss.textContent)) ss.textContent = '';
+}
+function renderMet() {
+  const b = $('#metbpm'); if (!b) return;
+  if (document.activeElement !== b) b.value = MET.bpm;
+  const play = $('#metplay'); play.textContent = MET.on && MET.mode === 'click' ? 'Parar' : 'Iniciar'; play.classList.toggle('run', MET.on && MET.mode === 'click');
+  $('#metsub').value = MET.sub; $('#metbeats').value = MET.beats;
+  $('#mettrbtn').classList.toggle('on', MET.tr.on); $('#mettrbtn').setAttribute('aria-pressed', MET.tr.on);
+  const set = (id, v) => { const x = $('#' + id); if (x && document.activeElement !== x) { if (x.type === 'checkbox') x.checked = v; else x.value = v; } };
+  set('tr_on', MET.tr.on); set('tr_ini', MET.tr.ini); set('tr_alvo', MET.tr.alvo); set('tr_passo', MET.tr.passo); set('tr_cada', MET.tr.cada);
+  set('mu_on', MET.mute.on); set('mu_toca', MET.mute.toca); set('mu_mudo', MET.mute.mudo); set('m_acc', MET.acc); set('m_cnt', MET.countIn); set('m_vol', MET.vol);
+  set('b_on', MET.burst.on); set('b_norm', MET.burst.norm); set('b_rap', MET.burst.rap); set('b_mais', MET.burst.mais);
+  lightBeat(-1, false);
+}
+
+
+// ---------- Eventos ----------
+document.addEventListener('click', (e) => {
+  const t = e.target.closest('button, a'); if (!t) return;
+  const ds = t.dataset;
+  if (ds.go !== undefined) { location.hash = DAYS[+ds.go].id; return; }
+  if (ds.done) { const r = store.days[ds.done]; setDone(ds.done, !(r && r.done)); route(); return; }
+  if (ds.timer) { startTimer(t); return; }
+  if (ds.met) { loadChip(t, true); return; }
+  if (ds.ses !== undefined) { if (SES.on) endSession(false); else startSession(); return; }
+  if (ds.usebpm) { const f = t.closest('form'); f.querySelector('input').value = MET.bpm; f.querySelector('input').focus(); return; }
+  if (ds.play) { const x = TABS[ds.play]; if (!x) return; schedStop(); playTab(x.evs, x.tuning, ds.tempo === 'h' ? Math.round(x.bpm * 0.6) : ds.tempo === '1' ? x.alvo : x.bpm, x.sub); return; }
+  if (ds.copy) { const x = TABS[ds.copy] || PL[ds.copy]; navigator.clipboard && navigator.clipboard.writeText(renderTabText(x.evs, x.tuning)).then(() => { t.textContent = 'Copiado'; }, () => { t.textContent = 'Não foi possível copiar'; }); return; }
+  if (ds.reveal) { const el = $('#rv-' + ds.reveal); el.hidden = !el.hidden; t.textContent = el.hidden ? 'Revelar tab' : 'Esconder tab'; return; }
+  if (ds.rot) { store.settings.rot = ds.rot; store.settings.v = Date.now(); persist('settings'); const y = window.scrollY; route(); window.scrollTo(0, y); return; }
+  if (ds.drone) { const on = !t.classList.contains('on'); drone(ds.drone, on); t.classList.toggle('on', on); return; }
+  if (ds.bt) { if (MET.on && MET.mode === 'band' && MET.prog.join(',') === ds.bt) { schedStop(); return; } MET.bpm = +ds.bpm; schedStart('band', ds.bt.split(',')); document.querySelectorAll('.prog').forEach(p => p.classList.toggle('playing', p.dataset.prog === ds.bt)); t.textContent = 'Parar acompanhamento'; return; }
+  if (ds.q) { const [dayId, i] = ds.q.split(':'), q = QUIZ[dayId][+i], fb = $(`#qf-${dayId}-${i}`); const right = ds.o === q.ans; t.classList.add(right ? 'right' : 'wrong'); fb.textContent = right ? 'Certo.' : `Resposta: ${q.ans}.`; return; }
+  if (ds.ear) { earQ(ds.ear === 'novo'); return; }
+  if (ds.int) { earA(+ds.int, t); return; }
+  if (t.id === 'metplay') { if (MET.on && MET.mode === 'click') schedStop(); else schedStart('click'); return; }
+  if (ds.step) { MET.bpm = clampBpm(MET.bpm + +ds.step); if (MET.on && MET.tr.on && MET.bpm >= MET.tr.alvo) MET.tr.on = false; saveMet(); renderMet(); return; }
+  if (t.id === 'mettap') { const n = performance.now(); taps = taps.filter(x => n - x < 3000); taps.push(n); if (taps.length > 1) { const iv = (taps[taps.length - 1] - taps[0]) / (taps.length - 1); MET.bpm = clampBpm(60000 / iv); saveMet(); renderMet(); } return; }
+  if (t.id === 'mettrbtn') { MET.tr.on = !MET.tr.on; if (MET.tr.on) { $('#metmore').hidden = false; $('#metmorebtn').setAttribute('aria-expanded', 'true'); } saveMet(); renderMet(); return; }
+  if (t.id === 'metmorebtn') { const m = $('#metmore'); m.hidden = !m.hidden; t.setAttribute('aria-expanded', String(!m.hidden)); return; }
+  if (t.id === 'bk-copy') { navigator.clipboard && navigator.clipboard.writeText(JSON.stringify(store)).then(() => { $('#bk-msg').textContent = 'Dados copiados. Guarde num arquivo de texto.'; }, () => { $('#bk-msg').textContent = 'O navegador não permitiu copiar.'; }); return; }
+  if (t.id === 'bk-show') { $('#bk-area').hidden = false; return; }
+  if (t.id === 'bk-load') { try { const x = JSON.parse($('#bk-text').value); if (!x.days) throw 0; store.days = Object.assign(store.days, x.days); if (x.settings) store.settings = Object.assign(store.settings, x.settings); Object.keys(x.days).forEach(persist); persist('settings'); $('#bk-msg').textContent = 'Backup carregado.'; } catch (err) { $('#bk-msg').textContent = 'Texto inválido: cole exatamente o que foi copiado.'; } return; }
+});
+document.addEventListener('input', (e) => { if (e.target.id === 'm_vol') { MET.vol = +e.target.value; if (A.out) A.out.gain.value = MET.vol / 100 * 1.2; saveMet(); } });
+document.addEventListener('submit', (e) => {
+  const f = e.target; e.preventDefault();
+  if (f.dataset.rec) { const v = parseInt(f.querySelector('input').value, 10); if (!v) return; recordBpm(f.dataset.day, f.dataset.rec, v); const y = window.scrollY; route(); window.scrollTo(0, y); }
+});
+document.addEventListener('change', (e) => {
+  const t = e.target;
+  if (t.closest('#setf')) { const fd = new FormData($('#setf')); store.settings.min = +fd.get('min'); store.settings.afin = fd.get('afin'); store.settings.rot = fd.get('rot'); store.settings.v = Date.now(); persist('settings'); setCloud(cloud.status); }
+  if (t.id === 'metbpm') { MET.bpm = clampBpm(t.value); saveMet(); renderMet(); }
+  if (t.id === 'metsub') { MET.sub = +t.value; saveMet(); }
+  if (t.id === 'metbeats') { MET.beats = +t.value; saveMet(); renderMet(); }
+  const num = (v, lo, hi, d) => { v = Math.round(+v); return isNaN(v) ? d : Math.max(lo, Math.min(hi, v)); };
+  if (t.id === 'tr_on') MET.tr.on = t.checked;
+  if (t.id === 'tr_ini') MET.tr.ini = num(t.value, 30, 300, 60);
+  if (t.id === 'tr_alvo') MET.tr.alvo = num(t.value, 30, 300, 100);
+  if (t.id === 'tr_passo') MET.tr.passo = num(t.value, 1, 20, 2);
+  if (t.id === 'tr_cada') MET.tr.cada = num(t.value, 1, 64, 8);
+  if (t.id === 'mu_on') MET.mute.on = t.checked;
+  if (t.id === 'mu_toca') MET.mute.toca = num(t.value, 1, 16, 2);
+  if (t.id === 'mu_mudo') MET.mute.mudo = num(t.value, 1, 16, 2);
+  if (t.id === 'm_acc') MET.acc = t.checked;
+  if (t.id === 'm_cnt') MET.countIn = t.checked;
+  if (t.id === 'b_on') MET.burst.on = t.checked;
+  if (t.id === 'b_norm') MET.burst.norm = num(t.value, 1, 16, 2);
+  if (t.id === 'b_rap') MET.burst.rap = num(t.value, 1, 16, 2);
+  if (t.id === 'b_mais') MET.burst.mais = num(t.value, 2, 60, 15);
+  if (/^(tr_|mu_|m_acc|m_cnt|b_)/.test(t.id)) { if (MET.tr.alvo < MET.tr.ini) MET.tr.alvo = MET.tr.ini; saveMet(); renderMet(); }
+});
+
+// Ouvido: intervalos
+const EAR = { cur: null, ok: 0, n: 0 };
+function earQ(nova) {
+  ac(); const box = $('.ear'); if (!box) return;
+  if (nova || !EAR.cur) { const set = box.dataset.set.split(',').map(Number); EAR.cur = { i: set[Math.floor(Math.random() * set.length)], r: 45 + Math.floor(Math.random() * 12) }; $('#earfb').textContent = ''; box.querySelectorAll('.opt').forEach(b => b.classList.remove('right', 'wrong')); EAR.answered = false; }
+  const t = A.ctx.currentTime + 0.05, { i, r } = EAR.cur;
+  pluck(t, r, 0.7); pluck(t + 0.8, r + i, 0.7);
+  if ($('#harm') && $('#harm').checked) { pluck(t + 1.8, r, 1); pluck(t + 1.8, r + i, 1); }
+}
+function earA(i, btn) {
+  if (!EAR.cur) { $('#earfb').textContent = 'Clique em "Novo intervalo" primeiro.'; return; }
+  if (!EAR.answered) { EAR.n++; if (i === EAR.cur.i) EAR.ok++; EAR.answered = true; }
+  btn.classList.add(i === EAR.cur.i ? 'right' : 'wrong');
+  $('#earfb').textContent = i === EAR.cur.i ? 'Certo.' : `Era ${INTERVALS.find(x => x[0] === EAR.cur.i)[1]}.`;
+  $('#earscore').textContent = `${EAR.ok} de ${EAR.n}`;
+}
+
+// ---------- Início ----------
+document.body.insertAdjacentHTML('beforeend', '<div id="countov" aria-hidden="true"></div>');
+$('#metbar').innerHTML = `<div class="mrow">
+<div class="beats" id="beats" aria-hidden="true"></div>
+<div class="bpmgroup"><button class="ghost sq" data-step="-5" aria-label="Menos 5 BPM">−5</button><button class="ghost sq" data-step="-1" aria-label="Menos 1 BPM">−1</button>
+<label class="bpmlab"><input id="metbpm" type="number" min="30" max="300" value="80" aria-label="BPM"><span>BPM</span></label>
+<button class="ghost sq" data-step="1" aria-label="Mais 1 BPM">+1</button><button class="ghost sq" data-step="5" aria-label="Mais 5 BPM">+5</button></div>
+<select id="metbeats" aria-label="Fórmula de compasso">${[2, 3, 4, 5, 6, 7].map(n => `<option value="${n}">${n}/4</option>`).join('')}</select>
+<select id="metsub" aria-label="Subdivisão"><option value="1">Semínima</option><option value="2">Colcheia</option><option value="3">Tercina</option><option value="4">Semicolcheia</option><option value="6">Sextina</option></select>
+<button id="mettap" class="ghost">Tap</button>
+<button id="mettrbtn" class="ghost tog" aria-pressed="false">Treinador</button>
+<button id="metmorebtn" class="ghost" aria-expanded="false" aria-controls="metmore">Ajustes</button>
+<button id="recbtn" class="ghost rec" ${MIC_OK ? '' : 'hidden'} aria-pressed="false" title="Grava só quando você aperta (tecla R)">Gravar</button>
+<button id="metplay">Iniciar</button></div>
+<div class="mstat"><span id="metstat" aria-live="polite"></span><span id="sesstat"></span></div>
+<div id="metmore" hidden>
+<fieldset><legend>Treinador de velocidade</legend><label class="ck"><input type="checkbox" id="tr_on"> Ligado</label>
+<label>Início <input id="tr_ini" type="number" min="30" max="300"></label><label>Alvo <input id="tr_alvo" type="number" min="30" max="300"></label>
+<label>Passo (+BPM) <input id="tr_passo" type="number" min="1" max="20"></label><label>A cada <input id="tr_cada" type="number" min="1" max="64"> compassos</label></fieldset>
+<fieldset><legend>Compassos mudos (tempo interno)</legend><label class="ck"><input type="checkbox" id="mu_on"> Ligado</label>
+<label>Tocar <input id="mu_toca" type="number" min="1" max="16"> compassos</label><label>Mudo <input id="mu_mudo" type="number" min="1" max="16"> compassos</label></fieldset>
+<fieldset><legend>Explosão de velocidade</legend><label class="ck"><input type="checkbox" id="b_on"> Ligado</label>
+<label>Normal <input id="b_norm" type="number" min="1" max="16"> compassos</label><label>Rápido <input id="b_rap" type="number" min="1" max="16"> compassos</label><label>Mais <input id="b_mais" type="number" min="2" max="60"> BPM no rápido</label></fieldset>
+<fieldset><legend>Som</legend><label class="ck"><input type="checkbox" id="m_cnt"> Contagem de 1 compasso ao iniciar</label><label class="ck"><input type="checkbox" id="m_acc"> Acento no tempo 1</label><label>Volume <input id="m_vol" type="range" min="0" max="100"></label></fieldset>
+</div>`;
+renderMet(); route(); initCloud();

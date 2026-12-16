@@ -1,0 +1,352 @@
+// ===== Player animado: braço + tab sincronizados com o som =====
+const TECH_NOME = { pick: 'Palhetada', tap: 'Tapping', h: 'Hammer-on', p: 'Pull-off', b: 'Bend', r: 'Release (soltar o bend)', slide: 'Slide', chord: 'Acorde' };
+const CORDA = (s) => `${6 - s}ª corda`;
+const bendTxt = (n) => ({ 1: '½ tom', 2: '1 tom', 3: '1 tom e ½', 4: '2 tons' }[n] || n + ' semitons');
+
+// Linha do tempo: cada passo = uma ação da mão
+function buildTimeline(evs, pickMode) {
+  const steps = []; let dir = 'down', lastS = null, at = 0;
+  const pickDir = (s) => {
+    let d = dir;
+    if ((pickMode === 'sweep' || pickMode === 'economy') && lastS !== null && s !== lastS) d = s > lastS ? 'down' : 'up';
+    dir = d === 'down' ? 'up' : 'down'; lastS = s; return d;
+  };
+  evs.forEach((e, c) => {
+    if (e.bar) return;
+    if (e.chord.length > 1) {
+      steps.push({ kind: 'chord', notes: e.chord.map(n => ({ s: n.s, f: parseInt(n.f, 10) })), slots: 1, col: c, pick: 'down', pm: e.chord.some(n => /m/.test(n.f)), at });
+      at += 1; dir = 'up'; lastS = null; return;
+    }
+    const n = e.chord[0], pm = /m/.test(n.f);
+    const toks = String(n.f).replace(/m/g, '').match(/\d+|[hpbr\/~t]/g) || [];
+    let prev = null;
+    for (let i = 0; i < toks.length; i++) {
+      const tk = toks[i];
+      if (/^\d+$/.test(tk)) {
+        const tap = toks[i + 1] === 't';
+        prev = { kind: tap ? 'tap' : 'pick', s: n.s, f: +tk, slots: 1, col: c, pm, at };
+        if (!tap) prev.pick = pickDir(n.s); else { i++; lastS = n.s; }
+        steps.push(prev); at += 1;
+      } else if (tk === '~') { if (prev) { prev.vib = true; prev.slots += 2; at += 2; } }
+      else if (tk === 't') { /* já tratado */ }
+      else {
+        const f = +toks[i + 1]; i++;
+        if (isNaN(f) || !prev) continue;
+        const base = prev.kind === 'b' ? prev.f : prev.f;
+        let st;
+        if (tk === 'h' || tk === 'p') st = { kind: tk, s: n.s, f, from: base };
+        else if (tk === 'b') st = { kind: 'b', s: n.s, f: base, amt: f - base, target: f };
+        else if (tk === 'r') st = { kind: 'r', s: n.s, f, amt: (prev.amt || 0), from: prev.target || base };
+        else if (tk === '/') st = { kind: 'slide', s: n.s, f, from: base };
+        Object.assign(st, { slots: 1, col: c, pm, at });
+        steps.push(st); prev = st; at += 1;
+      }
+    }
+  });
+  return { steps, total: at };
+}
+
+// Som a partir da linha do tempo (mesmos tempos da animação)
+function makeDrive(dest) {
+  const c = A.ctx, ws = c.createWaveShaper(), k = 2.2, n = 1024, cv = new Float32Array(n);
+  for (let i = 0; i < n; i++) { const x = i / (n - 1) * 2 - 1; cv[i] = Math.tanh(k * x) / Math.tanh(k); }
+  ws.curve = cv; const g = c.createGain(); g.gain.value = 0.55; ws.connect(g).connect(dest); return ws;
+}
+function voice(t, midi, endT, soft, out) {
+  const c = A.ctx, o1 = c.createOscillator(), o2 = c.createOscillator(), f = c.createBiquadFilter(), e = c.createGain();
+  o1.type = 'sawtooth'; o2.type = 'square'; o2.detune.value = 7;
+  [o1, o2].forEach(o => o.frequency.setValueAtTime(hz(midi), t));
+  f.type = 'lowpass'; f.Q.value = 1.2; f.frequency.setValueAtTime(soft ? 2200 : 3600, t); f.frequency.exponentialRampToValueAtTime(900, t + 0.5);
+  const g0 = soft ? 0.16 : 0.24;
+  e.gain.setValueAtTime(0.0001, t); e.gain.linearRampToValueAtTime(g0, t + 0.004); e.gain.exponentialRampToValueAtTime(g0 * 0.45, t + 0.35);
+  e.gain.setValueAtTime(g0 * 0.45, Math.max(t + 0.36, endT - 0.03)); e.gain.linearRampToValueAtTime(0.0001, endT + 0.06);
+  const mix = c.createGain(); mix.gain.value = 0.5;
+  o1.connect(mix); o2.connect(mix); mix.connect(f).connect(e).connect(out);
+  [o1, o2].forEach(o => { o.start(t); o.stop(endT + 0.1); });
+  return { o: [o1, o2], e };
+}
+function scheduleSteps(tl, tuning, t0, slot, out) {
+  ac(); const tm = TUNINGS[tuning].midi, st = tl.steps;
+  const endOf = (i) => { for (let j = i + 1; j < st.length; j++) if (['pick', 'tap', 'h', 'p', 'chord'].includes(st[j].kind)) return t0 + st[j].at * slot; return t0 + tl.total * slot + slot; };
+  let cur = null;
+  st.forEach((x, i) => {
+    const t = t0 + x.at * slot;
+    if (x.kind === 'chord') { const end = endOf(i) + slot * 0.6; x.notes.forEach((n, k) => voice(t + k * 0.014, tm[n.s] + n.f, x.pm ? t + slot * 0.6 : end, false, out)); cur = null; return; }
+    if (['pick', 'tap', 'h', 'p'].includes(x.kind)) {
+      const end = x.pm ? t + Math.min(slot * 0.7, 0.16) : endOf(i);
+      cur = voice(t, tm[x.s] + x.f, end, x.kind === 'h' || x.kind === 'p', out); cur.m = tm[x.s] + x.f;
+    } else if (cur) {
+      const target = x.kind === 'b' ? tm[x.s] + x.target : tm[x.s] + x.f, m0 = cur.m;
+      if (x.kind === 'slide') {
+        const n = Math.abs(target - m0), d = Math.sign(target - m0), dt = Math.min(slot * 0.8, 0.05 * n) / Math.max(1, n);
+        cur.o.forEach(o => { o.frequency.setValueAtTime(hz(m0), t); for (let k = 1; k <= n; k++) o.frequency.setTargetAtTime(hz(m0 + d * k), t + (k - 1) * dt, 0.004); });
+      } else {
+        const tb = slot * (x.kind === 'b' ? 0.6 : 0.5);
+        cur.o.forEach(o => { o.frequency.setValueAtTime(hz(m0), t); o.frequency.linearRampToValueAtTime(hz(target), t + tb); });
+      }
+      cur.m = target;
+    }
+    if (x.vib && cur) {
+      const c = A.ctx, l = c.createOscillator(), lg = c.createGain(); l.frequency.value = 5.5; lg.gain.value = hz(tm[x.s] + (x.target || x.f)) * 0.012;
+      l.connect(lg); cur.o.forEach(o => lg.connect(o.frequency)); l.start(t + slot * 0.8); l.stop(t + x.slots * slot);
+    }
+  });
+}
+
+// Geometria do braço (igual ao diagrama estático)
+function geom(fr) {
+  const minF = Math.min(...fr), maxF = Math.max(...fr, 0);
+  let start = minF === 0 ? 0 : Math.max(0, minF - 1); const hi = Math.max(maxF, start + 6);
+  const FW = 62, SH = 30, X0 = start === 0 ? 58 : 40, Y0 = 34, n = hi - start;
+  const g = { start, hi, FW, SH, X0, Y0, W: X0 + n * FW + 30, H: Y0 + SH * 5 + 46 };
+  g.lx = (k) => X0 + (k - start) * FW; g.sy = (s) => Y0 + (5 - s) * SH;
+  g.fx = (f) => f === 0 ? X0 - 18 : (g.lx(f - 1) + g.lx(f)) / 2;
+  g.xL = start === 0 ? X0 - 30 : X0; g.xR = g.lx(hi);
+  return g;
+}
+function animBoard(tl, tuning, ctx) {
+  const pos = new Map();
+  tl.steps.forEach(x => { if (x.kind === 'chord') x.notes.forEach(n => pos.set(n.s + ':' + n.f, n)); else { pos.set(x.s + ':' + x.f, { s: x.s, f: x.f }); if (x.from !== undefined && x.kind !== 'r') pos.set(x.s + ':' + x.from, { s: x.s, f: x.from }); } });
+  const P = [...pos.values()], g = geom(P.map(p => p.f)), tm = TUNINGS[tuning].midi;
+  let h = `<svg viewBox="0 0 ${g.W} ${g.H}" class="fb anim" style="max-width:${Math.round(g.W * 1.45)}px" role="img" aria-label="Braço animado">`;
+  h += `<rect x="${g.X0}" y="${g.Y0 - 12}" width="${g.lx(g.hi) - g.X0}" height="${g.SH * 5 + 24}" rx="3" class="wood"/>`;
+  for (let k = g.start + 1; k <= g.hi; k++) {
+    const cx = (g.lx(k - 1) + g.lx(k)) / 2, my = g.Y0 + g.SH * 2.5;
+    if ([3, 5, 7, 9, 15, 17, 19, 21].includes(k)) h += `<circle cx="${cx}" cy="${my}" r="5" class="inlay"/>`;
+    if (k === 12 || k === 24) h += `<circle cx="${cx}" cy="${g.Y0 + g.SH * 1.5}" r="5" class="inlay"/><circle cx="${cx}" cy="${g.Y0 + g.SH * 3.5}" r="5" class="inlay"/>`;
+    h += `<text x="${cx}" y="${g.H - 8}" class="fnum">${k}</text>`;
+  }
+  for (let k = g.start; k <= g.hi; k++) h += `<line x1="${g.lx(k)}" x2="${g.lx(k)}" y1="${g.Y0 - 12}" y2="${g.Y0 + g.SH * 5 + 12}" class="${k === 0 ? 'nut' : 'fret'}"/>`;
+  for (let s = 0; s < 6; s++) {
+    h += `<path data-str="${s}" d="M${g.xL} ${g.sy(s)} L${g.xR + 24} ${g.sy(s)}" class="str" fill="none" stroke-width="${(0.8 + (5 - s) * 0.32).toFixed(2)}"/>`;
+    h += `<text x="${g.start === 0 ? 12 : g.X0 - 22}" y="${g.sy(s) + 5}" class="sname">${SHARP[tm[s] % 12]}</text>`;
+  }
+  const rp = ctx && ctx.root ? notePc(ctx.root) : null;
+  P.forEach(p => { const pc = (tm[p.s] + p.f) % 12; h += `<circle cx="${g.fx(p.f)}" cy="${g.sy(p.s)}" r="11" class="gdot${pc === rp ? ' groot' : ''}"/>`; });
+  h += `<g class="fxl"></g></svg>`;
+  return { svg: h, g };
+}
+
+// Desenho de cada quadro
+const ease = (x) => 1 - Math.pow(1 - Math.min(1, Math.max(0, x)), 3);
+function noteLabel(P, s, f) {
+  const tm = TUNINGS[P.tuning].midi, pc = (tm[s] + f) % 12, rot = store.settings.rot;
+  if (rot === 'grau' && P.ctx && P.ctx.map && P.ctx.map[pc]) return P.ctx.map[pc].grau;
+  if (rot === 'nota' || rot === 'grau') return (P.ctx && P.ctx.map && P.ctx.map[pc] ? P.ctx.map[pc].nome : SHARP[pc]);
+  return String(f);
+}
+function dotSvg(P, x, y, s, f, cls, scale) {
+  const tm = TUNINGS[P.tuning].midi, pc = (tm[s] + f) % 12, root = P.ctx && P.ctx.root && notePc(P.ctx.root) === pc;
+  return `<g class="adot ${cls}${root ? ' root' : ''}" transform="translate(${x.toFixed(1)} ${y.toFixed(1)}) scale(${(scale || 1).toFixed(3)})"><circle r="13"/><text y="4.5">${esc(cls.includes('tapd') ? 'T' : noteLabel(P, s, f))}</text></g>`;
+}
+function drawFrame(P, idx, prog, el) {
+  const g = P.g, st = P.tl.steps[idx], fx = P.fxl, strs = P.strs;
+  strs.forEach((p, s) => p.setAttribute('d', `M${g.xL} ${g.sy(s)} L${g.xR + 24} ${g.sy(s)}`));
+  if (!st) { fx.innerHTML = ''; return; }
+  let h = '';
+  const nx = P.tl.steps[idx + 1];
+  if (nx && nx.kind !== 'b' && nx.kind !== 'r') { (nx.kind === 'chord' ? nx.notes : [nx]).forEach(n => { h += `<circle cx="${g.fx(n.f)}" cy="${g.sy(n.s)}" r="15" class="nextring"/>`; }); }
+  const vibY = (x) => x.vib && prog > 1 / x.slots ? Math.sin(el * 2 * Math.PI * 5.5) * 3.2 : 0;
+  const vibrate = (s, x, amp) => { const y = g.sy(s); strs[s].setAttribute('d', `M${g.xL} ${y} Q${x} ${(y + amp).toFixed(2)} ${g.xR + 24} ${y}`); };
+  const pulse = 1 + 0.38 * Math.exp(-el * 9);
+  const ring = (x, y) => el < 0.45 ? `<circle cx="${x}" cy="${y}" r="${(13 + el * 60).toFixed(1)}" class="ripple" style="opacity:${(1 - el / 0.45).toFixed(2)}"/>` : '';
+  const pmMark = st.pm ? `<g class="pmk"><rect x="${g.xR + 2}" y="${g.Y0 - 14}" width="20" height="${g.SH * 5 + 28}" rx="4"/><text x="${g.xR + 12}" y="${g.Y0 - 20}">PM</text></g>` : '';
+  if (st.kind === 'chord') {
+    const ss = st.notes.map(n => n.s), y1 = g.sy(Math.min(...ss)), y2 = g.sy(Math.max(...ss)), xs = Math.max(...st.notes.map(n => g.fx(n.f))) + 26;
+    const yy = y1 + (y2 - y1) * ease(el / 0.12);
+    h += `<line x1="${xs}" y1="${y1}" x2="${xs}" y2="${yy.toFixed(1)}" class="strum"/><path d="M${xs - 6} ${(yy - 8).toFixed(1)} L${xs} ${yy.toFixed(1)} L${xs + 6} ${(yy - 8).toFixed(1)}" class="strum" fill="none"/>`;
+    st.notes.forEach(n => { vibrate(n.s, g.fx(n.f) + 40, (st.pm ? 1 : 2.5) * Math.exp(-el * 5) * Math.sin(el * 110)); h += ring(g.fx(n.f), g.sy(n.s)) + dotSvg(P, g.fx(n.f), g.sy(n.s), n.s, n.f, 'on', pulse); });
+    fx.innerHTML = h + pmMark; return;
+  }
+  const y = g.sy(st.s), x = g.fx(st.f);
+  if (st.kind === 'pick' || st.kind === 'tap') {
+    const vy = vibY(st);
+    vibrate(st.s, x + 30, (st.pm ? 0.8 : 3) * Math.exp(-el * 5) * Math.sin(el * 110) + vy);
+    h += ring(x, y) + dotSvg(P, x, y + vy, st.s, st.f, st.kind === 'tap' ? 'on tapd' : 'on', pulse);
+    if (st.kind === 'tap') h += `<text x="${x}" y="${y - 22}" class="tlab">mão direita</text>`;
+  } else if (st.kind === 'h' || st.kind === 'p') {
+    const x0 = g.fx(st.from), up = y - g.SH * 0.85, d = `M${x0} ${y - 13} Q${(x0 + x) / 2} ${up} ${x} ${y - 13}`;
+    const len = Math.abs(x - x0) + 40, drawn = ease(el / 0.18);
+    h += `<path d="${d}" class="arc" style="stroke-dasharray:${len};stroke-dashoffset:${(len * (1 - drawn)).toFixed(1)}"/><text x="${(x0 + x) / 2}" y="${up + 6}" class="arclab">${st.kind === 'h' ? 'H' : 'P'}</text>`;
+    if (st.kind === 'p') { const fo = Math.min(1, el / 0.25); h += `<g style="opacity:${(1 - fo).toFixed(2)}">${dotSvg(P, x0, y + fo * 8, st.s, st.from, 'off', 1)}</g>`; }
+    const drop = st.kind === 'h' ? (1 - ease(el / 0.1)) * -10 : 0, vy = vibY(st);
+    vibrate(st.s, x + 30, 1.6 * Math.exp(-el * 6) * Math.sin(el * 110) + vy);
+    h += dotSvg(P, x, y + drop + vy, st.s, st.f, 'on', st.kind === 'h' ? 1 + 0.25 * Math.exp(-el * 10) : 1);
+  } else if (st.kind === 'b' || st.kind === 'r') {
+    const sign = st.s >= 2 ? 1 : -1, full = Math.min(st.amt * g.SH * 0.34, g.SH * 0.9) * sign;
+    const sl = P.slot || 0.3, k = st.kind === 'b' ? ease(el / sl / 0.7) : 1 - ease(el / sl / 0.7);
+    const vy = vibY(st), dy = full * k + vy;
+    const xn = g.lx(0) - 30, xb = g.lx(25), yl = y + dy * (g.xL - xn) / (x - xn), yr = y + dy * (xb - (g.xR + 24)) / (xb - x);
+    strs[st.s].setAttribute('d', `M${g.xL} ${yl.toFixed(1)} L${x} ${(y + dy).toFixed(1)} L${g.xR + 24} ${yr.toFixed(1)}`);
+    h += `<line x1="${x}" y1="${y}" x2="${x}" y2="${(y + full).toFixed(1)}" class="bendguide"/><circle cx="${x}" cy="${(y + full).toFixed(1)}" r="14" class="bendtarget"/>`;
+    h += `<text x="${x + 20}" y="${(y + full / 2 + 4).toFixed(1)}" class="bendlab">${st.kind === 'b' ? 'BEND +' + bendTxt(st.amt) : 'SOLTA → casa ' + st.f}</text>`;
+    h += dotSvg(P, x, y + dy, st.s, st.f, 'on', 1);
+  } else if (st.kind === 'slide') {
+    const x0 = g.fx(st.from), xx = x0 + (x - x0) * ease(prog / 0.8), vy = vibY(st);
+    h += `<line x1="${x0}" y1="${y}" x2="${xx.toFixed(1)}" y2="${y}" class="trail"/><text x="${(x0 + x) / 2}" y="${y - 18}" class="arclab">slide</text>`;
+    vibrate(st.s, xx + 30, 1.2 * Math.sin(el * 90) * Math.exp(-el * 4) + vy);
+    h += dotSvg(P, xx, y + vy, st.s, st.f, 'on', 1);
+  }
+  fx.innerHTML = h + pmMark;
+}
+function stepInfo(P, st) {
+  if (!st) return { t: 'Pronto', s: 'Aperte Play ou use os botões de passo.' , pick: null };
+  const tm = TUNINGS[P.tuning].midi;
+  const nome = (s, f) => (P.ctx && P.ctx.map && P.ctx.map[(tm[s] + f) % 12] ? P.ctx.map[(tm[s] + f) % 12].nome : SHARP[(tm[s] + f) % 12]);
+  const pm = st.pm ? ' · palm mute' : '', vib = st.vib ? ' · segure com vibrato' : '';
+  switch (st.kind) {
+    case 'pick': return { t: `Palhetada para ${st.pick === 'down' ? 'baixo' : 'cima'}${pm}`, s: `${CORDA(st.s)}, casa ${st.f} (${nome(st.s, st.f)})${vib}`, pick: st.pick };
+    case 'tap': return { t: 'Tapping', s: `Mão direita martela a casa ${st.f} da ${CORDA(st.s)} (${nome(st.s, st.f)}); depois puxa a corda para soar a nota de baixo.`, pick: null };
+    case 'h': return { t: 'Hammer-on', s: `Sem palhetar: martele a casa ${st.f} (${nome(st.s, st.f)}) com força, saindo da casa ${st.from}${vib}.`, pick: null };
+    case 'p': return { t: 'Pull-off', s: `Sem palhetar: puxe o dedo da casa ${st.from} para o lado, fazendo soar a casa ${st.f} (${nome(st.s, st.f)})${vib}.`, pick: null };
+    case 'b': return { t: `Bend de ${bendTxt(st.amt)}`, s: `Casa ${st.f}: ${st.s >= 2 ? 'empurre a corda em direção às cordas graves' : 'puxe a corda em direção às cordas agudas'} até soar como a casa ${st.target} (${nome(st.s, st.target)}). Use 2 ou 3 dedos${vib}.`, pick: null };
+    case 'r': return { t: 'Release', s: `Sem palhetar: volte a corda devagar até a altura da casa ${st.f} (${nome(st.s, st.f)}).`, pick: null };
+    case 'slide': return { t: 'Slide', s: `Sem tirar a pressão do dedo, deslize da casa ${st.from} até a casa ${st.f} (${nome(st.s, st.f)})${vib}.`, pick: null };
+    case 'chord': return { t: `Acorde: palhetada para baixo${pm}`, s: `Cordas ${st.notes.map(n => 6 - n.s).sort().join('-')}: casas ${st.notes.slice().sort((a, b) => a.s - b.s).map(n => n.f).join('-')}`, pick: 'down' };
+  }
+  return { t: '', s: '', pick: null };
+}
+const PICKSVG = { down: '<svg viewBox="0 0 40 48" aria-hidden="true"><path d="M8 6h24v8H8z"/><path d="M20 14v18" stroke-width="5"/><path d="M8 28l12 14 12-14z"/></svg>', up: '<svg viewBox="0 0 40 48" aria-hidden="true"><path d="M8 34v8h24v-8"/><path d="M20 34V16" stroke-width="5"/><path d="M8 20L20 6l12 14z"/></svg>' };
+function setInfo(P, idx) {
+  if (P.lastIdx === idx) return; P.lastIdx = idx;
+  const st = P.tl.steps[idx], inf = stepInfo(P, st), root = P.root;
+  root.querySelector('.ptech').textContent = inf.t; root.querySelector('.psub').textContent = inf.s;
+  const pk = root.querySelector('.ppick'); pk.innerHTML = inf.pick ? PICKSVG[inf.pick] + `<span>${inf.pick === 'down' ? 'para baixo' : 'para cima'}</span>` : `<span class="nopick">${st && (st.kind === 'h' || st.kind === 'p' || st.kind === 'b' || st.kind === 'r' || st.kind === 'slide') ? 'sem palhetar' : st && st.kind === 'tap' ? 'mão direita' : ''}</span>`;
+  pk.className = 'ppick' + (inf.pick ? ' ' + inf.pick : '');
+  root.querySelectorAll('.tabhl .on').forEach(x => x.classList.remove('on'));
+  if (st) root.querySelectorAll(`.tabhl [data-c="${st.col}"]`).forEach(x => x.classList.add('on'));
+  root.querySelector('.pcount').textContent = st ? `${idx + 1} / ${P.tl.steps.length}` : `0 / ${P.tl.steps.length}`;
+}
+
+// Registro de players
+const PL = {}; let PL_CUR = null, PL_LAST = null;
+function playerHtml(id, evs, tuning, o) {
+  const tl = buildTimeline(evs, o.pick);
+  const b = animBoard(tl, tuning, o.ctx);
+  PL[id] = { id, evs, tuning, tl, g: b.g, ctx: o.ctx, bpm0: o.bpm, alvo: o.alvo || o.bpm, sub: o.sub, idx: -1, playing: false, ex: o.ex, day: o.day };
+  const { blocks, names } = tabBlocks(evs, tuning);
+  const tabh = blocks.map(bl => {
+    const pm = bl.pm.some(x => x.t.trim()) ? `    ${bl.pm.map(x => `<span data-c="${x.c}">${esc(x.t)}</span>`).join('')}\n` : '';
+    return pm + [5, 4, 3, 2, 1, 0].map(i => `${esc((names[i] + '   ').slice(0, 3))}|${bl.rows[i].map(x => `<span data-c="${x.c}" data-s="${i}">${esc(x.t)}</span>`).join('')}|`).join('\n');
+  }).join('\n\n');
+  const sp = o.bpm === o.alvo ? [[o.bpm, `${o.bpm} BPM`]] : [[Math.round(o.bpm * 0.75), `${Math.round(o.bpm * 0.75)} BPM (devagar)`], [o.bpm, `${o.bpm} BPM (início)`], [o.alvo, `${o.alvo} BPM (alvo)`]];
+  return `<div class="player" data-pl="${id}">
+  <div class="pstage"><div class="pboard">${b.svg}</div>
+  <div class="pside"><div class="ppick"></div><p class="ptech">Pronto</p><p class="psub">Aperte Play ou use os botões de passo.</p><p class="pcount mono">0 / ${tl.steps.length}</p><p class="pfb"></p></div></div>
+  <div class="pctl"><button class="primary" data-pplay="${id}">Play</button><button class="ghost sq" data-pstep="${id}" data-d="-1" aria-label="Passo anterior">◀</button><button class="ghost sq" data-pstep="${id}" data-d="1" aria-label="Próximo passo">▶</button>
+  <select data-pbpm="${id}" aria-label="Andamento">${sp.map(([v, l], i) => `<option value="${v}" ${i === (sp.length > 1 ? 1 : 0) ? 'selected' : ''}>${l}</option>`).join('')}</select>
+  <label class="inline small"><input type="checkbox" data-ploop="${id}" checked> Repetir</label><label class="inline small"><input type="checkbox" data-pcnt="${id}" checked> Contagem</label><label class="inline small"><input type="checkbox" data-pclk="${id}"> Clique junto</label><label class="inline small"><input type="checkbox" data-psyn="${id}" checked> Som do exemplo</label>${MIC_OK ? `<label class="inline small sclab"><input type="checkbox" data-pscore="${id}"> Placar (guitarra ligada)</label>` : ''}
+  <button class="ghost" data-copy="${id}">Copiar tab</button></div>
+  <div class="pscore" hidden></div>
+  <pre class="tab tabhl">${tabh}</pre>
+  <p class="tabmeta muted small">Afinação: ${esc(TUNINGS[tuning].nome)} · ${esc(o.sub)}</p></div>`;
+}
+async function plToggle(P) {
+  if (!P) return; PL_LAST = P.id;
+  if (P.playing) { plStopSound(P); plStop(P, true); return; }
+  if (!plBind(P)) return;
+  if (scoreOn(P) && !IN.on) {
+    const fb = P.root.querySelector('.pfb'); if (fb) fb.textContent = 'Ligando a entrada de som...';
+    const ok = await inStart(IN.dev);
+    if (!ok) { if (fb) fb.textContent = inErrTxt(IN.err); return; }
+    if (fb) fb.textContent = 'Ouvindo: ' + IN.label;
+  }
+  plPlay(P);
+}
+document.addEventListener('change', (e) => {
+  const t = e.target; if (!t.dataset || !t.dataset.pscore) return;
+  const r = plRoot(t.dataset.pscore); if (!r || !t.checked) return;
+  // tocando junto: o app só dá o clique, para não confundir o placar com o som do exemplo
+  const syn = r.querySelector('[data-psyn]'), clk = r.querySelector('[data-pclk]'); if (syn) syn.checked = false; if (clk) clk.checked = true;
+});
+function plRoot(id) { return document.querySelector(`[data-pl="${id}"]`); }
+function plBind(P) { P.root = plRoot(P.id); if (!P.root) return false; P.fxl = P.root.querySelector('.fxl'); P.strs = [...P.root.querySelectorAll('[data-str]')].sort((a, b) => a.dataset.str - b.dataset.str); return true; }
+function plStop(P, keep) {
+  if (!P) return; if (P.sc && typeof SC !== 'undefined' && SC.P === P) scEnd(P, true); P.playing = false; cancelAnimationFrame(P.raf);
+  if (A.out && P.bus) { try { P.bus.gain.setTargetAtTime(0, A.ctx.currentTime, 0.02); } catch (e) { } }
+  if (P.root) { const b = P.root.querySelector('[data-pplay]'); if (b) b.textContent = 'Play'; }
+  if (!keep && P.root && P.fxl) { P.idx = -1; P.lastIdx = null; drawFrame(P, -1, 0, 0); setInfo(P, -1); }
+  if (PL_CUR === P) PL_CUR = null;
+}
+function plPlay(P, again) {
+  ac(); if (PL_CUR && PL_CUR !== P) plStop(PL_CUR); if (MET.on) schedStop(); if (!plBind(P)) return;
+  const bpm = +P.root.querySelector('[data-pbpm]').value, slot = 60 / bpm / SUBN(P.sub);
+  const cnt = !again && P.root.querySelector('[data-pcnt]').checked, clk = P.root.querySelector('[data-pclk]').checked;
+  const beat = 60 / bpm, now = A.ctx.currentTime + 0.08, t0 = now + (cnt ? beat * 4 : 0);
+  // barramento próprio para poder parar o som na hora
+  P.bus = A.ctx.createGain(); P.bus.gain.value = 1; P.bus.connect(A.out);
+  if (cnt) for (let i = 0; i < 4; i++) clickTo(P.bus, now + i * beat, i === 0);
+  const syn = P.root.querySelector('[data-psyn]'); if (!syn || syn.checked) scheduleSteps(P.tl, P.tuning, t0, slot, makeDrive(P.bus));
+  const dur = P.tl.total * slot;
+  if (clk) for (let t = 0; t < dur - 0.001; t += beat) clickTo(P.bus, t0 + t, Math.round(t / beat) % 4 === 0);
+  Object.assign(P, { t0, slot, dur, playing: true }); PL_CUR = P; PL_LAST = P.id;
+  if (typeof scBegin === 'function' && IN.on && scoreOn(P)) scBegin(P);
+  P.root.querySelector('[data-pplay]').textContent = 'Pausar';
+  const loop = () => {
+    if (!P.playing) return;
+    const tt = A.ctx.currentTime - P.t0;
+    if (tt < 0) { const n = Math.min(4, Math.floor((tt + beat * 4) / beat) + 1); if (P.lastCnt !== n) { P.lastCnt = n; P.root.querySelector('.ptech').textContent = `Contagem ${n} de 4`; showCount(n); } P.raf = requestAnimationFrame(loop); return; }
+    P.lastCnt = 0;
+    if (tt >= P.dur + slot * 0.5) {
+      if (P.sc && SC.P === P) scEnd(P, true);
+      if (P.root.querySelector('[data-ploop]').checked) { P.playing = false; plStopSound(P); plPlay(P, true); return; }
+      plStop(P); return;
+    }
+    const u = tt / slot; let i = P.tl.steps.findIndex(x => u >= x.at && u < x.at + x.slots); if (i < 0) i = P.tl.steps.length - 1;
+    const st = P.tl.steps[i], prog = (u - st.at) / st.slots, el = tt - st.at * slot;
+    setInfo(P, i); drawFrame(P, i, prog, el); P.idx = i; if (P.sc && SC.P === P) scTick(P);
+    P.raf = requestAnimationFrame(loop);
+  };
+  P.raf = requestAnimationFrame(loop);
+}
+function plStopSound(P) { if (P.bus) try { P.bus.gain.setTargetAtTime(0, A.ctx.currentTime, 0.015); } catch (e) { } }
+function clickTo(out, t, strong) { const c = A.ctx, o = c.createOscillator(), e = c.createGain(); o.type = 'square'; o.frequency.value = strong ? 1760 : 1175; e.gain.setValueAtTime(strong ? 0.35 : 0.22, t); e.gain.exponentialRampToValueAtTime(0.0001, t + 0.05); o.connect(e).connect(out); o.start(t); o.stop(t + 0.07); }
+function plStep(P, d) {
+  ac(); if (P.playing) { plStopSound(P); plStop(P, true); }
+  if (!plBind(P)) return;
+  const n = P.tl.steps.length; P.idx = Math.max(0, Math.min(n - 1, (P.idx < 0 && d < 0 ? 0 : P.idx + d)));
+  const st = P.tl.steps[P.idx], bpm = +P.root.querySelector('[data-pbpm]').value, slot = Math.max(0.35, 60 / bpm / SUBN(P.sub)) ;
+  setInfo(P, P.idx);
+  // toca só este passo e anima
+  P.bus = A.ctx.createGain(); P.bus.connect(A.out); P.slot = slot;
+  const t0 = A.ctx.currentTime + 0.03;
+  // contexto: inclui o passo anterior quando o atual é legato/bend/slide, para soar natural
+  const prev = P.tl.steps[P.idx - 1], solo = { steps: [], total: 0 };
+  if (['h', 'p', 'b', 'r', 'slide'].includes(st.kind) && prev) { solo.steps.push(Object.assign({}, prev, { at: -prev.slots, vib: false })); }
+  solo.steps.push(Object.assign({}, st, { at: 0 })); solo.total = st.slots;
+  scheduleSteps(solo, P.tuning, t0, slot, makeDrive(P.bus));
+  const startT = A.ctx.currentTime, dur = st.slots * slot;
+  cancelAnimationFrame(P.raf);
+  const loop = () => { const el = A.ctx.currentTime - startT; drawFrame(P, P.idx, Math.min(1, el / dur), el); if (el < dur + 0.6) P.raf = requestAnimationFrame(loop); };
+  P.raf = requestAnimationFrame(loop);
+}
+document.addEventListener('click', (e) => {
+  const t = e.target.closest('button'); if (!t) return;
+  if (t.dataset.pplay) plToggle(PL[t.dataset.pplay]);
+  if (t.dataset.pstep) { const P = PL[t.dataset.pstep]; if (P) { PL_LAST = P.id; plStep(P, +t.dataset.d); } }
+});
+
+// ---------- Página de técnicas (demonstrações próprias) ----------
+const TECNICAS = [
+  { id: 'palhetada', nome: 'Palhetada alternada', tab: '3:5 3:5 3:7 3:7 2:5 2:5 2:8 2:8', bpm: 70, sub: 'colcheias', txt: 'Para baixo e para cima, sempre alternando, mesmo ao trocar de corda. A seta mostra a direção de cada palhetada.', src: ['alt'], esc: ['A', 'minPent'] },
+  { id: 'economy', nome: 'Economy picking', tab: '6:3 6:5 6:7 5:3 5:5 5:7 4:4 4:5 4:7', bpm: 70, sub: 'tercinas', txt: 'Ao passar para a corda seguinte na mesma direção, a palheta continua o movimento. Repare nas duas setas iguais seguidas na troca de corda.', src: ['econ'], esc: ['G', 'ionian'], pick: 'economy' },
+  { id: 'sweep', nome: 'Sweep', tab: '3:14 2:13 1:12 2:13 3:14', bpm: 60, sub: 'tercinas', txt: 'Um único movimento atravessa as cordas, uma nota por corda; cada nota é abafada assim que a próxima soa.', src: ['sweep'], esc: ['A', 'aeolian'], pick: 'sweep' },
+  { id: 'hammer', nome: 'Hammer-on', tab: '3:5h7 2:5h8 1:5h8', bpm: 70, sub: 'colcheias', txt: 'Palhete a primeira nota e martele o dedo na casa seguinte com força, sem palhetar de novo. O arco marcado H mostra o movimento.', src: ['hammer'], esc: ['A', 'minPent'] },
+  { id: 'pulloff', nome: 'Pull-off', tab: '1:8p5 2:8p5 3:7p5', bpm: 70, sub: 'colcheias', txt: 'Com os dois dedos já apoiados, puxe o dedo de cima levemente para o lado (como uma palhetada com o dedo), fazendo soar a nota de baixo.', src: ['hammer'], esc: ['A', 'minPent'] },
+  { id: 'legato', nome: 'Trinado (legato)', tab: '3:5h7p5h7p5h7p5h7', bpm: 70, sub: 'semicolcheias', txt: 'Hammer-ons e pull-offs alternados, só a primeira nota palhetada. Volume igual em todas as notas.', src: ['hammer'], esc: ['A', 'minPent'] },
+  { id: 'bend', nome: 'Bend de 1 tom', tab: '3:9 3:7b9 3:9 3:7b9', bpm: 60, sub: 'semínimas', txt: 'Toque a nota-alvo (casa 9) e depois faça o bend da casa 7 até a mesma altura. Nas cordas 1 a 4 a corda é empurrada em direção às graves.', src: ['bend'], esc: ['A', 'minPent'] },
+  { id: 'meiotom', nome: 'Bend de ½ tom', tab: '2:6 2:5b6 2:6 2:5b6', bpm: 60, sub: 'semínimas', txt: 'Mesmo princípio, só que até a casa seguinte (½ tom). Exige menos força e mais controle de afinação.', src: ['bend'], esc: ['A', 'aeolian'] },
+  { id: 'release', nome: 'Bend e release', tab: '2:8b10r8 3:7b9r7', bpm: 60, sub: 'semínimas', txt: 'Faça o bend, segure no alvo e volte a corda devagar sem palhetar de novo. O ponto volta à posição original.', src: ['bend'], esc: ['A', 'minPent'] },
+  { id: 'slide', nome: 'Slide', tab: '3:5/7 3:7/9 2:8/10', bpm: 60, sub: 'colcheias', txt: 'Mantendo a pressão, deslize o dedo para a outra casa; só a primeira nota é palhetada.', src: ['hammer'], esc: ['A', 'minPent'] },
+  { id: 'vibrato', nome: 'Vibrato', tab: '3:7~ 2:8~', bpm: 60, sub: 'semínimas', txt: 'Oscile a altura da nota com bends pequenos e regulares, no tempo da música.', src: ['bend'], esc: ['A', 'minPent'] },
+  { id: 'tapping', nome: 'Tapping', tab: '1:12t 1:5 1:8 1:12t 1:5 1:8', bpm: 60, sub: 'tercinas', txt: 'A mão direita martela a casa 12 e puxa a corda (pull-off) para a casa 5 presa pela esquerda; depois hammer-on na 8.', src: ['tap'], esc: ['A', 'aeolian'] },
+  { id: 'palmmute', nome: 'Palm mute', tab: '6:0m 6:0m 6:0m 6:0m [6:3 5:5] [6:5 5:7]', bpm: 90, sub: 'colcheias', txt: 'A lateral da mão da palhetada encosta nas cordas junto à ponte (faixa marcada PM). Notas curtas e graves; os acordes no fim soam abertos.', src: ['palm'], esc: ['E', 'aeolian'] },
+  { id: 'acorde', nome: 'Power chord e palhetada para baixo', tab: '[6:0 5:2 4:2] [6:3 5:5 4:5] [6:5 5:7 4:7] [6:3 5:5 4:5]', bpm: 70, sub: 'semínimas', txt: 'Todas as notas soam juntas numa palhetada para baixo. A seta vertical mostra a varredura das cordas.', src: ['power'], esc: ['E', 'aeolian'] },
+  { id: 'skip', nome: 'Pular cordas', tab: '6:5 4:5 6:8 4:7 5:5 3:5 5:7 3:7', bpm: 60, sub: 'colcheias', txt: 'A palheta salta uma corda; a mão esquerda e a palma abafam a corda do meio.', src: ['alt'], esc: ['A', 'minPent'] }
+];
+const TEC_WORDS = [[/\b(bends?)\b/gi, 'bend'], [/\b(release)\b/gi, 'release'], [/\b(hammer-ons?)\b/gi, 'hammer'], [/\b(pull-offs?)\b/gi, 'pulloff'], [/\b(slides?)\b/gi, 'slide'], [/\b(vibrato)\b/gi, 'vibrato'], [/\b(tapping|tap)\b/gi, 'tapping'], [/\b(palm mute|PM)\b/g, 'palmmute'], [/\b(sweep)\b/gi, 'sweep'], [/\b(economy(?: picking)?)\b/gi, 'economy'], [/\b(legato)\b/gi, 'legato'], [/\b(palhetada alternada)\b/gi, 'palhetada'], [/\b(trinados?)\b/gi, 'legato']];
+function linkTec(escaped) { let s = escaped; const used = new Set(); for (const [re, id] of TEC_WORDS) s = s.replace(re, (m) => { if (used.has(id)) return m; used.add(id); return `<a href="#tec-${id}" class="teclink">${m}</a>`; }); return s; }
+function viewTecnicas() {
+  return `<section class="band"><h1>Técnicas</h1><p class="sub">Cada técnica com demonstração animada e som. Use Play, ou os botões de passo para ver um movimento de cada vez.</p>
+  ${TECNICAS.map(t => `<article class="block tec" id="tec-${t.id}"><header><h2>${esc(t.nome)}</h2></header><div class="body"><p>${esc(t.txt)}</p>${playerHtml('tec' + t.id, parseTab(t.tab), 'std', { bpm: t.bpm, alvo: t.bpm, sub: t.sub, pick: t.pick, ctx: { root: t.esc[0], map: degreeMap(t.esc[0], degsFor(t.esc[1])) } })}<p class="src">Fonte: ${srcLinks(t.src)}</p></div></article>`).join('')}</section>`;
+}
