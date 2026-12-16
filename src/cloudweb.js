@@ -2,7 +2,9 @@
 const AUTH = { user: null, auth: null, db: null, ready: false, err: '' };
 function fbReady() { return typeof window.FB !== 'undefined' && window.FIREBASE_CONFIG && window.FIREBASE_CONFIG.apiKey; }
 function initCloudWeb() {
-  renderAuth();
+  // o pacote do Firebase carrega depois da página (defer): espera por ele
+  if (window.FIREBASE_CONFIG && window.FIREBASE_CONFIG.apiKey && typeof window.FB === 'undefined') { window.__fbl = initCloudWeb; renderAuth(); return; }
+  window.__fbl = null; renderAuth();
   if (!fbReady()) { setCloud('local'); return; }
   try {
     const app = FB.initializeApp(window.FIREBASE_CONFIG);
@@ -48,7 +50,7 @@ async function login() {
 async function logout() { if (AUTH.auth) { await FB.signOut(AUTH.auth); } }
 function renderAuth() {
   const el = $('#authbox'); if (!el) return;
-  if (!fbReady()) { el.innerHTML = `<span class="pill" title="Sem conta configurada: o progresso fica só neste aparelho">Só neste aparelho</span>`; return; }
+  if (!(window.FIREBASE_CONFIG && window.FIREBASE_CONFIG.apiKey)) { el.innerHTML = `<span class="pill" title="Sem conta configurada: o progresso fica só neste aparelho">Só neste aparelho</span>`; return; }
   if (!AUTH.ready) { el.innerHTML = `<span class="pill">Conectando...</span>`; return; }
   if (!AUTH.user) { el.innerHTML = `<button class="primary small" id="btn-login">Entrar com Google</button>${AUTH.err ? `<span class="autherr">${esc(AUTH.err)}</span>` : ''}`; return; }
   const n = AUTH.user.displayName || AUTH.user.email || 'Conta';
