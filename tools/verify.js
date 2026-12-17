@@ -1,7 +1,7 @@
 const fs=require('fs'),vm=require('vm');
 const dir=require('path').join(__dirname,'..','src')+'/';
-const code=['core.js','content.js','resumos.js','plan.js','logic.js','transp.js'].map(f=>fs.readFileSync(dir+f,'utf8')).join('\n')+
-'\n;globalThis.__X={tabPitches,RESUMO,WARM_TEC,tabTecs,resumoEsc,bestRoot,rootFor,transChord,transNote,noteSwap,tabFrets,shiftTab,tabShiftOptions,shiftOptions,diagPositions,fretSpan,chordsCtx,shiftVoicing,chordMidis,MAX_FRET,C,SRC,T,LICKS,WARM,VOICINGS,EAR_RIFFS,buildPlan,MODS,SEQ_INFO,resolveDiag,parseTab,tabCheck,degsFor,parseChord,voicingNotes,quiz,field,seqExercise,degreeMap,spell,notePc,scaleSteps,CHORDS,SCALES,TUNINGS,npsShape,cagedShape,EXTRA_SCALES,findVoicing};';
+const code=['core.js','content.js','resumos.js','plan.js','logic.js','transp.js','afin.js'].map(f=>fs.readFileSync(dir+f,'utf8')).join('\n')+
+'\n;globalThis.__X={tabPitches,afinAuto,afinDelta,adaptTab,retab,genVoicing,voiRef,uniformDiff,upperStd,stdShape,afinOff,afinKeyFor,setCustomTuning,cordaLabels,AFIN_TREMONTI,AFIN_SRC,STD_MIDI,RESUMO,WARM_TEC,tabTecs,resumoEsc,bestRoot,rootFor,transChord,transNote,noteSwap,tabFrets,shiftTab,tabShiftOptions,shiftOptions,diagPositions,fretSpan,chordsCtx,shiftVoicing,chordMidis,MAX_FRET,C,SRC,T,LICKS,WARM,VOICINGS,EAR_RIFFS,buildPlan,MODS,SEQ_INFO,resolveDiag,parseTab,tabCheck,degsFor,parseChord,voicingNotes,quiz,field,seqExercise,degreeMap,spell,notePc,scaleSteps,CHORDS,SCALES,TUNINGS,npsShape,cagedShape,EXTRA_SCALES,findVoicing};';
 const ctx={console};vm.createContext(ctx);vm.runInContext(code,ctx);const X=ctx.__X;
 let fails=0,checks=0;const ok=(c,msg)=>{checks++;if(!c){fails++;console.log('FALHA:',msg);}};
 const by=(ns)=>{const b=[[],[],[],[],[],[]];ns.forEach(n=>b[n.s].push(n.f));return b.map(a=>a.join(','))};
@@ -119,5 +119,72 @@ for(const d of plan.days){ if(d.main.kind=='scale') ok(X.resumoEsc(d.main.diag.e
 Object.keys(X.WARM).forEach(id=>ok(X.WARM_TEC[id]&&X.RESUMO.tec[X.WARM_TEC[id]],'resumo warm '+id));
 const allR=[...Object.values(X.RESUMO.esc),...Object.values(X.RESUMO.arp),...Object.values(X.RESUMO.tec),...Object.values(X.RESUMO.acordes),...Object.values(X.RESUMO.quiz),...Object.values(X.RESUMO.ear),X.RESUMO.impro];
 allR.forEach(r=>{ok(r.t&&r.o&&r.a&&r.src.length,'resumo incompleto '+r.t);r.src.forEach(k=>ok(X.SRC[k],'fonte inexistente '+k+' em '+r.t));});
+// 9 afinações: toda afinação pronta (e personalizadas) como afinação da guitarra, e toda escolha manual por exercício
+const t9=Date.now();let naf=0;const mod=(x)=>((x%12)+12)%12;
+const TECS=vm.runInNewContext('('+fs.readFileSync(dir+'anim.js','utf8').match(/const TECNICAS = (\[[\s\S]*?\n\]);/)[1]+')');
+for(const [k,t] of Object.entries(X.TUNINGS)){ok(t.midi.length==6&&t.cordas.length==6,'preset '+k);t.cordas.forEach((c,i)=>ok(X.notePc(c)==mod(t.midi[i]),`preset ${k} corda ${6-i} ${c} != midi ${t.midi[i]}`));ok(t.nome.includes(t.cordas.join(' ')),'nome '+k);
+  ok(X.AFIN_SRC[k]&&X.AFIN_SRC[k].every(x=>X.SRC[x]),'fonte da afinação '+k);}
+X.AFIN_TREMONTI.forEach(x=>{ok(X.TUNINGS[x.k],'tremonti '+x.k);x.src.forEach(z=>ok(X.SRC[z],'fonte '+z));});
+ok(X.TUNINGS.ebStd.midi.join()=='39,44,49,54,58,63','Eb padrão');ok(X.TUNINGS.dropCs.midi.join()=='37,44,49,54,58,63','Drop Db');ok(X.TUNINGS.openDb5.midi.join()=='37,44,49,56,61,61','Open Db5');
+ok(X.afinAuto('dropD','ebStd')=='dropCs','Drop D numa guitarra em Eb = Drop Db');ok(X.afinAuto('openD5','ebStd')=='openDb5','Open D5 em Eb = Open Db5');ok(X.afinAuto('std','ebStd')=='ebStd','padrão em Eb');
+ok(X.afinDelta('std','ebStd')==-1&&X.afinDelta('std','dropD')==0&&X.afinDelta('dropD','dropC')==-2,'deltas');
+ok(X.setCustomTuning([35,44,49,54,58,63]),'personalizada');
+const presets=Object.keys(X.TUNINGS).filter(k=>X.TUNINGS[k].g!=='der');
+const allPitches=(evs,tn)=>{const t=X.TUNINGS[tn].midi,o=[];evs.forEach(e=>e.chord&&e.chord.forEach(n=>(String(n.f).match(/\d+/g)||[]).forEach(f=>o.push(t[n.s]+(+f)))));return o;};
+function chkTab(evs,k0,k1,ad,tag){
+  ok(ad,`${tag}: não cabe em ${k1}`); if(!ad) return;
+  const a=allPitches(evs,k0),b=allPitches(ad.evs,k1); ok(a.length==b.length&&a.every((x,i)=>b[i]==x+ad.d),`${tag} ${k1}: alturas não batem`);
+  ad.evs.forEach(e=>{if(!e.chord)return;const ss=e.chord.map(n=>n.s);ok(new Set(ss).size==ss.length,`${tag} ${k1}: duas notas na mesma corda`);
+    e.chord.forEach(n=>{const ph=(String(n.f).replace(/b\d+/g,'').match(/\d+/g)||[]).map(Number),al=(String(n.f).match(/\d+/g)||[]).map(Number);al.forEach(f=>ok(f>=0,`${tag} ${k1}: casa negativa`));ph.forEach(f=>ok(f<=X.MAX_FRET,`${tag} ${k1}: casa ${f} > 22`));});});
+  if(X.uniformDiff(X.TUNINGS[k0].midi,X.TUNINGS[k1].midi)!==null) ok(ad.moved==0&&JSON.stringify(ad.evs)==JSON.stringify(evs),`${tag} ${k1}: afinação só mudou de altura e as casas mudaram`);
+  naf++;
+}
+const tabSrc=[];
+for(const [id,l] of Object.entries(X.LICKS)) tabSrc.push({tag:'lick '+id,tab:l.tab,k0:l.afin||'std',root:l.tom,esc:l.esc});
+for(const [id,w] of Object.entries(X.WARM)) tabSrc.push({tag:'aquec '+id,tab:w.tab,k0:'std',root:w.esc&&w.esc[0],esc:w.esc&&w.esc[1]});
+for(const [id,r] of Object.entries(X.EAR_RIFFS)) tabSrc.push({tag:'ouvido '+id,tab:r.tab,k0:r.afin});
+TECS.forEach(t=>tabSrc.push({tag:'técnica '+t.id,tab:t.tab,k0:'std',root:t.esc[0],esc:t.esc[1]}));
+const users=[...presets];
+for(const U of users){
+  for(const x of tabSrc){const evs=X.parseTab(x.tab),k1=X.afinAuto(x.k0,U),ad=X.adaptTab(evs,x.k0,k1);chkTab(evs,x.k0,k1,ad,x.tag);
+    if(ad&&x.esc){const degs=X.degsFor(x.esc),opc=mod(X.notePc(x.root)+ad.d);for(let pc=0;pc<12;pc++){const o=X.tabShiftOptions(ad.evs,opc,pc);ok(o.length>0,`${x.tag} em ${U}: tom ${pc} sem região`);
+      for(const q of o){const r=X.rootFor(x.root,pc,degs),bad=X.tabCheck(X.shiftTab(ad.evs,q.k),k1,r,degs);ok(bad.length==0,`${x.tag} em ${U} tom ${r}: fora da escala ${bad}`);naf++;}}}}
+}
+// escolha manual: todo exercício de tab em toda afinação pronta
+for(const x of tabSrc) for(const k1 of presets){const evs=X.parseTab(x.tab);chkTab(evs,x.k0,k1,X.adaptTab(evs,x.k0,k1),x.tag+' (manual)');}
+// diagramas
+const plan9=X.buildPlan();
+for(const d of plan9.days){const g=d.main.diag;if(!g)continue;const k0=g.tuning||'std',degs=X.degsFor(g.esc);
+  for(const U of users){const k1=X.afinAuto(k0,U),dd=X.afinDelta(k0,k1),opc=mod(X.notePc(g.root)+dd),r0=X.rootFor(g.root,opc,degs),g0=Object.assign({},g,{root:r0,tuning:k1});
+    const r=X.resolveDiag(g0,k1),steps=X.scaleSteps(degs),rp=X.notePc(r0);
+    ok(r.notes.length>0,`${d.id} ${k1} vazio`);
+    for(const n of r.notes){ok(n.midi==X.TUNINGS[k1].midi[n.s]+n.f,`${d.id} ${k1} midi`);ok(steps.includes(mod(n.midi-rp)),`${d.id} ${k1} nota fora`);ok(n.f>=0&&n.f<=22,`${d.id} ${k1} casa ${n.f}`);}
+    if(!g.strings) ok(new Set(r.notes.map(n=>mod(n.midi))).size==steps.length,`${d.id} ${k1} faltam notas`);
+    if(X.uniformDiff(X.TUNINGS[k0].midi,X.TUNINGS[k1].midi)!==null){const r1=X.resolveDiag(g,k0);ok(JSON.stringify(r1.notes.map(n=>[n.s,n.f]))==JSON.stringify(r.notes.map(n=>[n.s,n.f])),`${d.id} ${k1}: desenho deveria ter as mesmas casas`);}
+    if(r.kind==='nps'){const fr=r.notes.map(n=>n.f);ok(Math.max(...fr)-Math.min(...fr)<=(g.nps==2?5:7),`${d.id} ${k1} desenho esticado`);}
+    if(g.type==='caged'&&r.kind!=='map'){for(let s=1;s<6;s++){const k=r.notes.filter(n=>n.s==s).length;ok(k<=4,`${d.id} ${k1} caged ${k} notas`);}const fr=r.notes.map(n=>n.f);ok(Math.max(...fr)-Math.min(...fr)<=4,`${d.id} ${k1} caged span`);}
+    for(let pc=0;pc<12;pc++){const root=X.rootFor(g.root,pc,degs),pos=X.diagPositions(g0,k1,root);
+      for(const p of pos){const rr=X.resolveDiag(p.diag,k1),sp=X.scaleSteps(degs),rq=X.notePc(root);rr.notes.forEach(n=>{ok(sp.includes(mod(n.midi-rq)),`${d.id} ${k1} tom ${root} nota fora`);ok(n.f>=0&&n.f<=22,`${d.id} ${k1} tom ${root} casa`);});naf++;}}
+    naf++;}}
+// acordes
+function chkVoi(fr,name,k,tag,capo=0){ok(fr,`${tag}: sem digitação para ${name} em ${k}`);if(!fr)return;const c=X.parseChord(name),t=X.TUNINGS[k].midi,rp=X.notePc(c.root);
+  const pcs=c.degs.map(g=>mod(rp+X.C.parseDeg(g).semi)),ms=fr.map((f,s)=>f==='x'?null:t[s]+f).filter(x=>x!=null);
+  ms.forEach(m=>ok(pcs.includes(mod(m)),`${tag} ${name} ${k}: nota fora`));
+  const need=pcs.filter(p=>!(c.degs.length>=4&&p==mod(rp+7)));ok(need.every(p=>ms.some(m=>mod(m)==p)),`${tag} ${name} ${k}: incompleto ${fr}`);
+  ok(mod(Math.min(...ms))==X.notePc(c.bass||c.root),`${tag} ${name} ${k}: baixo errado ${fr}`);
+  const pr=fr.filter(f=>f!=='x'&&f>capo);if(pr.length){ok(Math.max(...pr)-Math.min(...pr)<=4,`${tag} ${name} ${k}: abertura ${fr}`);ok(Math.max(...pr)<=22,`${tag} casa`);
+    const mn=Math.min(...pr),fing=pr.length>4?pr.filter(f=>f>mn).length+1:pr.length;ok(fing<=4,`${tag} ${name} ${k}: dedos ${fr}`);}
+  naf++;}
+for(const d of plan9.days){const mm=d.main;if(mm.kind!=='chords')continue;const k0=mm.afin,cx=X.chordsCtx(mm.nomes);
+  for(const k1 of new Set([...users.map(U=>X.afinAuto(k0,U)),...presets])){const dd=X.afinDelta(k0,k1),uni=X.uniformDiff(X.TUNINGS[k0].midi,X.TUNINGS[k1].midi)!==null,r0=X.rootFor(cx.root,mod(X.notePc(cx.root)+dd),cx.degs);
+    const names=mm.nomes.map(n=>dd?X.transChord(n,cx.root,r0):n),vs=mm.nomes.map((n,j)=>{const src=X.findVoicing(k0,n);return uni?src:X.genVoicing(names[j],k1,X.voiRef(src,k0,dd));});
+    vs.forEach((v,j)=>chkVoi(v,names[j],k1,d.id));if(vs.some(v=>!v))continue;
+    const all=vs.flat().filter(f=>f!=='x'),opc=mod(X.notePc(cx.root)+dd);
+    for(let pc=0;pc<12;pc++){const root=X.rootFor(cx.root,pc,cx.degs),pos=X.shiftOptions(Math.min(...all),Math.max(...all),opc,pc);
+      if(pos.length){pos.forEach(q=>vs.forEach((v,j)=>chkVoi(X.shiftVoicing(v,q.k),q.k?X.transChord(names[j],r0,root):names[j],k1,d.id+' tom '+pc,v.includes(0)?q.k:0)));}
+      else{const dk=mod(pc-opc)>6?mod(pc-opc)-12:mod(pc-opc);names.forEach((n,j)=>{const nn=X.transChord(n,r0,root);chkVoi(X.genVoicing(nn,k1,X.voiRef(vs[j],k1,dk)),nn,k1,d.id+' tom '+pc+' (refeito)');});}}}}
+// improviso: nomes transpostos válidos em toda afinação
+for(const d of plan9.days) for(const U of users){const c=X.parseChord(d.impro.tom),dd=X.afinDelta('std',U),r0=X.rootFor(c.root,mod(X.notePc(c.root)+dd),X.degsFor(d.impro.esc));d.impro.prog.forEach(x=>{try{X.parseChord(X.transChord(x,c.root,r0));}catch(e){ok(false,`${d.id} ${U} acorde ${x}`);}});}
+console.log(`afinações: ${presets.length} prontas (inclui 1 personalizada de teste), ${naf} combinações conferidas em ${((Date.now()-t9)/1000).toFixed(1)} s`);
 console.log(`transposição: ${ntr} combinações conferidas`);
 console.log(`${checks} verificações, ${fails} falhas, ${ndiag} diagramas (dias x 4 afinações)`);

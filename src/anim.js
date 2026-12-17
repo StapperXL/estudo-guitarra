@@ -119,7 +119,7 @@ function animBoard(tl, tuning, ctx) {
   for (let k = g.start; k <= g.hi; k++) h += `<line x1="${g.lx(k)}" x2="${g.lx(k)}" y1="${g.Y0 - 12}" y2="${g.Y0 + g.SH * 5 + 12}" class="${k === 0 ? 'nut' : 'fret'}"/>`;
   for (let s = 0; s < 6; s++) {
     h += `<path data-str="${s}" d="M${g.xL} ${g.sy(s)} L${g.xR + 24} ${g.sy(s)}" class="str" fill="none" stroke-width="${(0.8 + (5 - s) * 0.32).toFixed(2)}"/>`;
-    h += `<text x="${g.start === 0 ? 12 : g.X0 - 22}" y="${g.sy(s) + 5}" class="sname">${SHARP[tm[s] % 12]}</text>`;
+    h += `<text x="${g.start === 0 ? 12 : g.X0 - 22}" y="${g.sy(s) + 5}" class="sname">${cordaLabels(tuning)[s]}</text>`;
   }
   const rp = ctx && ctx.root ? notePc(ctx.root) : null;
   P.forEach(p => { const pc = (tm[p.s] + p.f) % 12; h += `<circle cx="${g.fx(p.f)}" cy="${g.sy(p.s)}" r="11" class="gdot${pc === rp ? ' groot' : ''}"/>`; });
@@ -349,5 +349,7 @@ const TEC_WORDS = [[/\b(bends?)\b/gi, 'bend'], [/\b(release)\b/gi, 'release'], [
 function linkTec(escaped) { let s = escaped; const used = new Set(); for (const [re, id] of TEC_WORDS) s = s.replace(re, (m) => { if (used.has(id)) return m; used.add(id); return `<a href="#tec-${id}" class="teclink">${m}</a>`; }); return s; }
 function viewTecnicas() {
   return `<section class="band"><h1>Técnicas</h1><p class="sub">Cada técnica com demonstração animada e som. Use Play, ou os botões de passo para ver um movimento de cada vez.</p>
-  ${TECNICAS.map(t => `<article class="block tec" id="tec-${t.id}"><header><h2>${esc(t.nome)}</h2></header><div class="body"><p>${esc(t.txt)}</p>${playerHtml('tec' + t.id, parseTab(t.tab), 'std', { bpm: t.bpm, alvo: t.bpm, sub: t.sub, pick: t.pick, ctx: { root: t.esc[0], map: degreeMap(t.esc[0], degsFor(t.esc[1])) } })}<p class="src">Fonte: ${srcLinks(t.src)}</p></div></article>`).join('')}</section>`;
+  <p class="muted small">Na afinação da sua guitarra: <a href="#ajustes">${esc(TUNINGS[userAfin()].nome)}</a>.</p>
+  ${TECNICAS.map(t => { const k1 = afinAuto('std', userAfin()), ad = adaptTab(parseTab(t.tab), 'std', k1), tn = ad ? k1 : 'std', dg = degsFor(t.esc[1]), root = rootFor(t.esc[0], mod12(notePc(t.esc[0]) + (ad ? ad.d : 0)), dg);
+    return `<article class="block tec" id="tec-${t.id}"><header><h2>${esc(t.nome)}</h2></header><div class="body"><p>${esc(t.txt)}</p>${playerHtml('tec' + t.id, ad ? ad.evs : parseTab(t.tab), tn, { bpm: t.bpm, alvo: t.bpm, sub: t.sub, pick: t.pick, ctx: { root, map: degreeMap(root, dg) } })}<p class="src">Fonte: ${srcLinks(t.src)}</p></div></article>`; }).join('')}</section>`;
 }

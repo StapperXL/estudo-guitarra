@@ -172,21 +172,16 @@ function inUiLoop() {
 }
 
 // ---------- Afinador ----------
-const TUNER_PRESETS = {
-  std: { nome: TUNINGS.std.nome, midi: TUNINGS.std.midi }, dropD: { nome: TUNINGS.dropD.nome, midi: TUNINGS.dropD.midi },
-  dStd: { nome: TUNINGS.dStd.nome, midi: TUNINGS.dStd.midi }, openD5: { nome: 'Open D5 (D A D A D D)', midi: TUNINGS.openD5.midi },
-  ebStd: { nome: 'Mi bemol, ½ tom abaixo (Eb Ab Db Gb Bb Eb)', midi: [39, 44, 49, 54, 58, 63] },
-  dropCs: { nome: 'Drop C# (C# G# C# F# A# D#)', midi: [37, 44, 49, 54, 58, 63] },
-  dropC: { nome: 'Drop C (C G C F A D)', midi: [36, 43, 48, 53, 57, 62] },
-  crom: { nome: 'Cromático (qualquer nota)', midi: [] }
-};
-const TN = { preset: lsGet('gstudo.tn.preset', 'std'), med: [], shown: 0, str: -1, refStop: null };
+// Afinador: todas as afinações prontas, a personalizada e o modo cromático; começa na afinação da guitarra (Ajustes)
+function tnKey() { return TN.preset === 'crom' || afinExiste(TN.preset) ? TN.preset : (typeof userAfin === 'function' ? userAfin() : 'std'); }
+function tnMidi() { const k = tnKey(); return k === 'crom' ? [] : TUNINGS[k].midi; }
+const TN = { preset: lsGet('gstudo.tn.preset', ''), med: [], shown: 0, str: -1, refStop: null };
 function viewAfinador() {
-  const P = TUNER_PRESETS[TN.preset] || TUNER_PRESETS.std;
-  const strs = P.midi.map((m, i) => `<button class="tstr" data-tref="${m}" data-ti="${i}" title="Tocar referência"><b>${6 - i}</b><span>${noteNm(m)}</span></button>`).join('');
+  const k = tnKey(), lab = k === 'crom' ? [] : cordaLabels(k);
+  const strs = tnMidi().map((m, i) => `<button class="tstr" data-tref="${m}" data-ti="${i}" title="Tocar referência"><b>${6 - i}</b><span>${lab[i]}${Math.floor(m / 12) - 1}</span></button>`).join('');
   return `<section class="band"><h1>Afinador</h1><p class="sub">${MIC_OK ? 'Toque uma corda solta de cada vez. Os botões das cordas tocam a nota de referência.' : 'Sem acesso à entrada de som aqui: afine pelo ouvido com as notas de referência, ou use a versão do app no navegador.'}</p>
   <div class="tuner">
-    <div class="row"><select id="tn-preset" aria-label="Afinação">${Object.entries(TUNER_PRESETS).map(([k, v]) => `<option value="${k}" ${k === TN.preset ? 'selected' : ''}>${esc(v.nome)}</option>`).join('')}</select>
+    <div class="row"><select id="tn-preset" aria-label="Afinação">${afinOpts(k === 'crom' ? '' : k, `<option value="crom"${k === 'crom' ? ' selected' : ''}>Cromático (qualquer nota)</option>`)}</select>
     <label class="inline small">Lá de referência <input type="number" id="tn-a4" min="415" max="466" step="1" value="${A4()}" class="mono" style="width:76px"> Hz</label>
     ${MIC_OK ? `<button class="${IN.on ? 'ghost' : 'primary'}" id="in-on">${IN.on ? 'Desligar entrada' : 'Ativar entrada'}</button>` : ''}</div>
     <svg viewBox="0 0 400 230" class="gauge" aria-hidden="true">
@@ -201,7 +196,7 @@ function viewAfinador() {
   </div></section>`;
 }
 function tunerFrame() {
-  const p = IN.pitch, P = TUNER_PRESETS[TN.preset] || TUNER_PRESETS.std;
+  const p = IN.pitch, P = { midi: tnMidi() };
   if (p && p.rms > -50) { TN.med.push(p.midi); if (TN.med.length > 5) TN.med.shift(); TN.last = performance.now(); }
   else if (performance.now() - (TN.last || 0) > 700) TN.med = [];
   const nd = $('#tn-needle');

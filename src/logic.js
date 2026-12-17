@@ -22,12 +22,13 @@ function resolveDiag(d, tuning) {
   if (d.type === 'nps') {
     const ns = npsShape(d.root, degs, tn, d.start, d.nps, d.minFret ?? 1);
     if (!ns) fallback('Nesta afinação o desenho não se forma; mostrando todas as notas da escala (casas 0 a 12).');
+    else if (npsTooWide(ns, d.nps)) fallback('Nesta afinação esse desenho fica esticado demais para a mão; mostrando todas as notas da escala (casas 0 a 12).');
     else { out.notes = ns; out.kind = 'nps'; }
     out.label = d.nps === 2 ? `desenho ${d.start + 1}` : `padrão 3NPS ${d.start + 1} (começa no grau ${degs[d.start]})`;
   } else if (d.type === 'link') {
     const base = d.base ? degsFor(d.base) : degs;
     const mf = d.minFret ?? 1, a = npsShape(d.root, base, tn, d.a, d.nps, mf), b = npsShape(d.root, base, tn, d.b, d.nps, mf);
-    if (!a || !b) fallback('Nesta afinação os desenhos não se formam; mostrando o mapa da escala.');
+    if (!a || !b || npsTooWide(a, d.nps) || npsTooWide(b, d.nps)) fallback('Nesta afinação os desenhos não se formam bem; mostrando o mapa da escala.');
     else {
       let bb = b; if (Math.min(...b.map(n => n.f)) < Math.min(...a.map(n => n.f))) bb = npsShape(d.root, base, tn, d.b, d.nps, Math.max(...a.map(n => n.f)) - 2) || b;
       const lo = Math.min(...a.map(n => n.f), ...bb.map(n => n.f)), hi = Math.max(...a.map(n => n.f), ...bb.map(n => n.f));
@@ -37,27 +38,35 @@ function resolveDiag(d, tuning) {
   } else if (d.type === 'box') {
     const base = degsFor(d.base || 'minPent');
     const ns = npsShape(d.root, base, tn, d.start, 2, d.minFret ?? 1);
-    if (!ns) fallback('Nesta afinação o desenho não se forma; mostrando o mapa da escala.');
+    if (!ns || npsTooWide(ns, 2)) fallback('Nesta afinação o desenho não se forma bem; mostrando o mapa da escala.');
     else {
       const lo = Math.min(...ns.map(n => n.f)), hi = Math.max(...ns.map(n => n.f));
       out.notes = mapShape(d.root, degs, tn, lo, hi); out.kind = 'pos';
     }
     out.label = `desenho ${d.start + 1} com as notas extras`;
-  } else if (d.type === 'caged' && tn === 'openD5') {
-    fallback('Formas CAGED não se aplicam a afinações abertas; mostrando todas as notas (casas 0 a 12).');
-    out.label = 'mapa (afinação aberta)';
+  } else if (d.type === 'caged' && !upperStd(TUNINGS[tn].midi)) {
+    fallback('As formas CAGED partem da afinação padrão e não se formam nesta afinação; mostrando todas as notas (casas 0 a 12).');
+    out.label = 'mapa (afinação sem formas CAGED)';
   } else if (d.type === 'caged') {
-    const r = cagedShape(d.root, degs, tn, d.form, d.minFret ?? 1);
+    // nas afinações drop a janela é a da padrão equivalente: cordas 5 a 1 iguais, a 6ª mostra as notas da escala na mesma janela
+    const m = TUNINGS[tn].midi, win = m[1] - m[0] === 5 ? tn : afinKeyFor([m[1] - 5, ...m.slice(1)], 'Padrão equivalente');
+    const r = cagedShape(d.root, degs, tn, d.form, d.minFret ?? 1, win);
     out.notes = r.notes; out.kind = 'pos'; out.label = CAGED[d.form].nome;
   } else if (d.type === 'map') {
-    let ns = mapShape(d.root, degs, tn, d.lo, d.hi);
+    let lo = d.lo, hi = d.hi, ns = mapShape(d.root, degs, tn, lo, hi);
+    // afinações abertas: uma janela estreita pode não ter todas as notas; alarga até ter (no máximo 3 casas)
+    const full = () => new Set(ns.map(n => n.midi % 12)).size === scaleSteps(degs).length;
+    for (let k = 0; k < 3 && !d.strings && !full(); k++) { if (hi < MAX_FRET) hi++; else if (lo > 0) lo--; ns = mapShape(d.root, degs, tn, lo, hi); }
     if (d.strings) ns = ns.filter(n => d.strings.includes(n.s));
-    out.notes = ns; out.kind = 'map'; out.label = `casas ${d.lo} a ${d.hi}` + (d.strings ? ` (cordas ${d.strings.map(s => 6 - s).join('-')})` : '');
+    out.notes = ns; out.kind = 'map'; out.label = `casas ${lo} a ${hi}` + (d.strings ? ` (cordas ${d.strings.map(s => 6 - s).join('-')})` : '');
   }
   out.map = degreeMap(d.root, degs);
   out.titulo = `${d.root === undefined ? '' : nomeNota(d.root)} ${escNome(d.esc)}`;
   return out;
 }
+// Maior distância (em casas) que um desenho de N notas por corda pode ter para continuar tocável
+const NPS_SPAN = { 2: 5, 3: 7 };
+function npsTooWide(ns, nps) { const fr = ns.map(n => n.f); return Math.max(...fr) - Math.min(...fr) > (NPS_SPAN[nps] || 7); }
 const PT = { C: 'Dó', D: 'Ré', E: 'Mi', F: 'Fá', G: 'Sol', A: 'Lá', B: 'Si' };
 function nomeNota(n) { return n + ' (' + PT[n[0]] + (n.length > 1 ? (n[1] === '#' ? ' sustenido' : ' bemol') : '') + ')'; }
 
@@ -74,7 +83,7 @@ function tabFromNotes(notes) { return notes.map(n => ({ chord: [{ s: n.s, f: Str
 function tabNotes(ev) { const out = []; ev.forEach(e => e.chord && e.chord.forEach(n => out.push(n))); return out; }
 // Tab em blocos de colunas (cada coluna tem índice c, igual ao da linha do tempo do player)
 function tabBlocks(ev, tuning, width = 64) {
-  const names = TUNINGS[tuning].midi.map(m => SHARP[m % 12]);
+  const names = cordaLabels(tuning);
   const blocks = []; let cur = null, len = 0;
   const open = () => { cur = { rows: [[], [], [], [], [], []], pm: [] }; len = 0; };
   const flush = () => { if (cur && len) blocks.push(cur); open(); };

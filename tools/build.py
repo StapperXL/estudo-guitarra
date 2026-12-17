@@ -3,7 +3,7 @@ import hashlib, json, os, re, sys
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 SRC = os.path.join(ROOT, 'src') + '/'
 WEB_URL = os.environ.get('WEB_URL', 'https://stapperxl.github.io/estudo-guitarra/')
-COMMON = ['core.js', 'content.js', 'resumos.js', 'plan.js', 'logic.js', 'transp.js', 'anim.js', 'input.js']
+COMMON = ['core.js', 'content.js', 'resumos.js', 'plan.js', 'logic.js', 'transp.js', 'afin.js', 'anim.js', 'input.js']
 EXTRA = [f for f in ['score.js', 'rec.js', 'extras.js'] if os.path.exists(SRC + f)]
 rd = lambda f: open(SRC + f, encoding='utf-8').read()
 shell = rd('shell.html')

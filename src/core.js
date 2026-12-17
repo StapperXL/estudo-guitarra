@@ -3,12 +3,31 @@ const LET = ['C','D','E','F','G','A','B'];
 const LETPC = [0,2,4,5,7,9,11];
 const MAJ_SEMI = [0,2,4,5,7,9,11]; // semitons dos graus 1..7 da escala maior
 
+// Afinações prontas (6ª → 1ª corda, MIDI: 40 = E2). g = grupo no menu; cordas = nomes reais das notas soltas.
 const TUNINGS = {
-  std:   { nome: 'Padrão (E A D G B E)', midi: [40,45,50,55,59,64] },
-  dropD: { nome: 'Drop D (D A D G B E)', midi: [38,45,50,55,59,64] },
-  dStd:  { nome: 'D padrão (D G C F A D)', midi: [38,43,48,53,57,62] },
-  openD5:{ nome: 'Open D5 (D A D A D D), usada por Tremonti', midi: [38,45,50,57,62,62] }
+  std:    { g: 'pad', curto: 'E padrão', cordas: ['E', 'A', 'D', 'G', 'B', 'E'], midi: [40, 45, 50, 55, 59, 64] },
+  ebStd:  { g: 'pad', curto: 'Eb padrão (½ tom abaixo)', cordas: ['Eb', 'Ab', 'Db', 'Gb', 'Bb', 'Eb'], midi: [39, 44, 49, 54, 58, 63] },
+  dStd:   { g: 'pad', curto: 'D padrão (1 tom abaixo)', cordas: ['D', 'G', 'C', 'F', 'A', 'D'], midi: [38, 43, 48, 53, 57, 62] },
+  csStd:  { g: 'pad', curto: 'C# padrão (1 tom e ½ abaixo)', cordas: ['C#', 'F#', 'B', 'E', 'G#', 'C#'], midi: [37, 42, 47, 52, 56, 61] },
+  cStd:   { g: 'pad', curto: 'C padrão (2 tons abaixo)', cordas: ['C', 'F', 'Bb', 'Eb', 'G', 'C'], midi: [36, 41, 46, 51, 55, 60] },
+  bStd:   { g: 'pad', curto: 'B padrão (2 tons e ½ abaixo)', cordas: ['B', 'E', 'A', 'D', 'F#', 'B'], midi: [35, 40, 45, 50, 54, 59] },
+  aStd:   { g: 'pad', curto: 'A padrão (barítono)', cordas: ['A', 'D', 'G', 'C', 'E', 'A'], midi: [33, 38, 43, 48, 52, 57] },
+  dropD:  { g: 'drop', curto: 'Drop D', cordas: ['D', 'A', 'D', 'G', 'B', 'E'], midi: [38, 45, 50, 55, 59, 64] },
+  dropCs: { g: 'drop', curto: 'Drop Db (Drop C#)', cordas: ['Db', 'Ab', 'Db', 'Gb', 'Bb', 'Eb'], midi: [37, 44, 49, 54, 58, 63] },
+  dropC:  { g: 'drop', curto: 'Drop C', cordas: ['C', 'G', 'C', 'F', 'A', 'D'], midi: [36, 43, 48, 53, 57, 62] },
+  dropB:  { g: 'drop', curto: 'Drop B', cordas: ['B', 'F#', 'B', 'E', 'G#', 'C#'], midi: [35, 42, 47, 52, 56, 61] },
+  dropA:  { g: 'drop', curto: 'Drop A', cordas: ['A', 'E', 'A', 'D', 'F#', 'B'], midi: [33, 40, 45, 50, 54, 59] },
+  dropDD: { g: 'drop', curto: 'Double drop D', cordas: ['D', 'A', 'D', 'G', 'B', 'D'], midi: [38, 45, 50, 55, 59, 62] },
+  openD5: { g: 'open', curto: 'Open D5', cordas: ['D', 'A', 'D', 'A', 'D', 'D'], midi: [38, 45, 50, 57, 62, 62] },
+  openDb5:{ g: 'open', curto: 'Open D5 ½ tom abaixo (Db5)', cordas: ['Db', 'Ab', 'Db', 'Ab', 'Db', 'Db'], midi: [37, 44, 49, 56, 61, 61] },
+  openD:  { g: 'open', curto: 'Open D', cordas: ['D', 'A', 'D', 'F#', 'A', 'D'], midi: [38, 45, 50, 54, 57, 62] },
+  openG:  { g: 'open', curto: 'Open G', cordas: ['D', 'G', 'D', 'G', 'B', 'D'], midi: [38, 43, 50, 55, 59, 62] },
+  openE:  { g: 'open', curto: 'Open E', cordas: ['E', 'B', 'E', 'G#', 'B', 'E'], midi: [40, 47, 52, 56, 59, 64] },
+  openA:  { g: 'open', curto: 'Open A', cordas: ['E', 'A', 'E', 'A', 'C#', 'E'], midi: [40, 45, 52, 57, 61, 64] },
+  openC:  { g: 'open', curto: 'Open C', cordas: ['C', 'G', 'C', 'G', 'C', 'E'], midi: [36, 43, 48, 55, 60, 64] },
+  dadgad: { g: 'open', curto: 'DADGAD (Dsus4)', cordas: ['D', 'A', 'D', 'G', 'A', 'D'], midi: [38, 45, 50, 55, 57, 62] }
 };
+for (const t of Object.values(TUNINGS)) t.nome = `${t.curto} (${t.cordas.join(' ')})`;
 
 const SCALES = {
   minPent:   { nome: 'Pentatônica menor', g: ['1','b3','4','5','b7'] },
@@ -116,12 +135,13 @@ const CAGED = {
   E: { s: 0, lo: -1, hi: 3, nome: 'forma de E (tônica na 6ª corda, dedo 1)' },
   D: { s: 2, lo: -1, hi: 3, nome: 'forma de D (tônica na 4ª corda)' }
 };
-function cagedShape(rootName, degs, tuning, form, minFret = 1) {
+// winTuning: afinação usada só para achar a janela (nas afinações drop, a janela é a da padrão equivalente)
+function cagedShape(rootName, degs, tuning, form, minFret = 1, winTuning) {
   const c = CAGED[form];
-  const t = TUNINGS[tuning].midi;
+  const t = TUNINGS[tuning].midi, tw = TUNINGS[winTuning || tuning].midi;
   const rootPc = notePc(rootName);
   let r = 0;
-  while (((t[c.s] + r) % 12) !== rootPc || r + c.lo < minFret - 1 || r + c.lo < 0) r++;
+  while (((tw[c.s] + r) % 12) !== rootPc || r + c.lo < minFret - 1 || r + c.lo < 0) r++;
   const lo = r + c.lo, hi = r + c.hi;
   const steps = scaleSteps(degs);
   const inScale = (m) => steps.includes(((m - rootPc) % 12 + 12) % 12);

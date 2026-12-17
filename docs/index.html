@@ -85,7 +85,7 @@ input,select,textarea{font:16px Inter,sans-serif;padding:8px 10px;border:1px sol
 .prog{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0}.prog span{font:600 20px "JetBrains Mono",monospace;padding:8px 16px;border:1px solid var(--line);border-radius:8px;min-width:76px;text-align:center;background:#0d0e10}
 .prog span.on{border-color:var(--red);background:var(--red);color:#fff}
 .tombar{display:flex;flex-wrap:wrap;gap:10px 18px;align-items:center;margin:8px 0 6px;padding:10px 12px;background:var(--panel2);border:1px solid var(--line);border-radius:10px}
-.tomsel,.tomday{display:flex;gap:8px;align-items:center;font-weight:600;font-size:14px}.tomsel select,.tomday select{max-width:100%}
+.tomsel,.tomday{display:flex;gap:8px;align-items:center;font-weight:600;font-size:14px}.tomsel select,.tomday select{max-width:100%}.afsel select{max-width:min(100%,340px)}.afedit{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:10px;margin:10px 0}.afedit label{display:flex;flex-direction:column;gap:4px;font-weight:600;font-size:14px}.kt{width:100%}.kt td{white-space:normal;word-break:break-word}.aftab{width:100%}.aftab th,.aftab td{white-space:normal;vertical-align:top}.aftab .src a{word-break:break-word}
 .tompos{display:flex;flex-wrap:wrap;gap:4px 10px;align-items:center;font-weight:600;font-size:14px}.tompos .lblrow{margin:0}
 .tomday{margin:4px 0 0;flex-wrap:wrap}.tomday span{color:var(--mut)}
 .tomtag{color:var(--red);font-weight:600}
@@ -229,12 +229,31 @@ const LET = ['C','D','E','F','G','A','B'];
 const LETPC = [0,2,4,5,7,9,11];
 const MAJ_SEMI = [0,2,4,5,7,9,11]; // semitons dos graus 1..7 da escala maior
 
+// Afinações prontas (6ª → 1ª corda, MIDI: 40 = E2). g = grupo no menu; cordas = nomes reais das notas soltas.
 const TUNINGS = {
-  std:   { nome: 'Padrão (E A D G B E)', midi: [40,45,50,55,59,64] },
-  dropD: { nome: 'Drop D (D A D G B E)', midi: [38,45,50,55,59,64] },
-  dStd:  { nome: 'D padrão (D G C F A D)', midi: [38,43,48,53,57,62] },
-  openD5:{ nome: 'Open D5 (D A D A D D), usada por Tremonti', midi: [38,45,50,57,62,62] }
+  std:    { g: 'pad', curto: 'E padrão', cordas: ['E', 'A', 'D', 'G', 'B', 'E'], midi: [40, 45, 50, 55, 59, 64] },
+  ebStd:  { g: 'pad', curto: 'Eb padrão (½ tom abaixo)', cordas: ['Eb', 'Ab', 'Db', 'Gb', 'Bb', 'Eb'], midi: [39, 44, 49, 54, 58, 63] },
+  dStd:   { g: 'pad', curto: 'D padrão (1 tom abaixo)', cordas: ['D', 'G', 'C', 'F', 'A', 'D'], midi: [38, 43, 48, 53, 57, 62] },
+  csStd:  { g: 'pad', curto: 'C# padrão (1 tom e ½ abaixo)', cordas: ['C#', 'F#', 'B', 'E', 'G#', 'C#'], midi: [37, 42, 47, 52, 56, 61] },
+  cStd:   { g: 'pad', curto: 'C padrão (2 tons abaixo)', cordas: ['C', 'F', 'Bb', 'Eb', 'G', 'C'], midi: [36, 41, 46, 51, 55, 60] },
+  bStd:   { g: 'pad', curto: 'B padrão (2 tons e ½ abaixo)', cordas: ['B', 'E', 'A', 'D', 'F#', 'B'], midi: [35, 40, 45, 50, 54, 59] },
+  aStd:   { g: 'pad', curto: 'A padrão (barítono)', cordas: ['A', 'D', 'G', 'C', 'E', 'A'], midi: [33, 38, 43, 48, 52, 57] },
+  dropD:  { g: 'drop', curto: 'Drop D', cordas: ['D', 'A', 'D', 'G', 'B', 'E'], midi: [38, 45, 50, 55, 59, 64] },
+  dropCs: { g: 'drop', curto: 'Drop Db (Drop C#)', cordas: ['Db', 'Ab', 'Db', 'Gb', 'Bb', 'Eb'], midi: [37, 44, 49, 54, 58, 63] },
+  dropC:  { g: 'drop', curto: 'Drop C', cordas: ['C', 'G', 'C', 'F', 'A', 'D'], midi: [36, 43, 48, 53, 57, 62] },
+  dropB:  { g: 'drop', curto: 'Drop B', cordas: ['B', 'F#', 'B', 'E', 'G#', 'C#'], midi: [35, 42, 47, 52, 56, 61] },
+  dropA:  { g: 'drop', curto: 'Drop A', cordas: ['A', 'E', 'A', 'D', 'F#', 'B'], midi: [33, 40, 45, 50, 54, 59] },
+  dropDD: { g: 'drop', curto: 'Double drop D', cordas: ['D', 'A', 'D', 'G', 'B', 'D'], midi: [38, 45, 50, 55, 59, 62] },
+  openD5: { g: 'open', curto: 'Open D5', cordas: ['D', 'A', 'D', 'A', 'D', 'D'], midi: [38, 45, 50, 57, 62, 62] },
+  openDb5:{ g: 'open', curto: 'Open D5 ½ tom abaixo (Db5)', cordas: ['Db', 'Ab', 'Db', 'Ab', 'Db', 'Db'], midi: [37, 44, 49, 56, 61, 61] },
+  openD:  { g: 'open', curto: 'Open D', cordas: ['D', 'A', 'D', 'F#', 'A', 'D'], midi: [38, 45, 50, 54, 57, 62] },
+  openG:  { g: 'open', curto: 'Open G', cordas: ['D', 'G', 'D', 'G', 'B', 'D'], midi: [38, 43, 50, 55, 59, 62] },
+  openE:  { g: 'open', curto: 'Open E', cordas: ['E', 'B', 'E', 'G#', 'B', 'E'], midi: [40, 47, 52, 56, 59, 64] },
+  openA:  { g: 'open', curto: 'Open A', cordas: ['E', 'A', 'E', 'A', 'C#', 'E'], midi: [40, 45, 52, 57, 61, 64] },
+  openC:  { g: 'open', curto: 'Open C', cordas: ['C', 'G', 'C', 'G', 'C', 'E'], midi: [36, 43, 48, 55, 60, 64] },
+  dadgad: { g: 'open', curto: 'DADGAD (Dsus4)', cordas: ['D', 'A', 'D', 'G', 'A', 'D'], midi: [38, 45, 50, 55, 57, 62] }
 };
+for (const t of Object.values(TUNINGS)) t.nome = `${t.curto} (${t.cordas.join(' ')})`;
 
 const SCALES = {
   minPent:   { nome: 'Pentatônica menor', g: ['1','b3','4','5','b7'] },
@@ -342,12 +361,13 @@ const CAGED = {
   E: { s: 0, lo: -1, hi: 3, nome: 'forma de E (tônica na 6ª corda, dedo 1)' },
   D: { s: 2, lo: -1, hi: 3, nome: 'forma de D (tônica na 4ª corda)' }
 };
-function cagedShape(rootName, degs, tuning, form, minFret = 1) {
+// winTuning: afinação usada só para achar a janela (nas afinações drop, a janela é a da padrão equivalente)
+function cagedShape(rootName, degs, tuning, form, minFret = 1, winTuning) {
   const c = CAGED[form];
-  const t = TUNINGS[tuning].midi;
+  const t = TUNINGS[tuning].midi, tw = TUNINGS[winTuning || tuning].midi;
   const rootPc = notePc(rootName);
   let r = 0;
-  while (((t[c.s] + r) % 12) !== rootPc || r + c.lo < minFret - 1 || r + c.lo < 0) r++;
+  while (((tw[c.s] + r) % 12) !== rootPc || r + c.lo < minFret - 1 || r + c.lo < 0) r++;
   const lo = r + c.lo, hi = r + c.hi;
   const steps = scaleSteps(degs);
   const inScale = (m) => steps.includes(((m - rootPc) % 12 + 12) % 12);
@@ -1027,12 +1047,13 @@ function resolveDiag(d, tuning) {
   if (d.type === 'nps') {
     const ns = npsShape(d.root, degs, tn, d.start, d.nps, d.minFret ?? 1);
     if (!ns) fallback('Nesta afinação o desenho não se forma; mostrando todas as notas da escala (casas 0 a 12).');
+    else if (npsTooWide(ns, d.nps)) fallback('Nesta afinação esse desenho fica esticado demais para a mão; mostrando todas as notas da escala (casas 0 a 12).');
     else { out.notes = ns; out.kind = 'nps'; }
     out.label = d.nps === 2 ? `desenho ${d.start + 1}` : `padrão 3NPS ${d.start + 1} (começa no grau ${degs[d.start]})`;
   } else if (d.type === 'link') {
     const base = d.base ? degsFor(d.base) : degs;
     const mf = d.minFret ?? 1, a = npsShape(d.root, base, tn, d.a, d.nps, mf), b = npsShape(d.root, base, tn, d.b, d.nps, mf);
-    if (!a || !b) fallback('Nesta afinação os desenhos não se formam; mostrando o mapa da escala.');
+    if (!a || !b || npsTooWide(a, d.nps) || npsTooWide(b, d.nps)) fallback('Nesta afinação os desenhos não se formam bem; mostrando o mapa da escala.');
     else {
       let bb = b; if (Math.min(...b.map(n => n.f)) < Math.min(...a.map(n => n.f))) bb = npsShape(d.root, base, tn, d.b, d.nps, Math.max(...a.map(n => n.f)) - 2) || b;
       const lo = Math.min(...a.map(n => n.f), ...bb.map(n => n.f)), hi = Math.max(...a.map(n => n.f), ...bb.map(n => n.f));
@@ -1042,27 +1063,35 @@ function resolveDiag(d, tuning) {
   } else if (d.type === 'box') {
     const base = degsFor(d.base || 'minPent');
     const ns = npsShape(d.root, base, tn, d.start, 2, d.minFret ?? 1);
-    if (!ns) fallback('Nesta afinação o desenho não se forma; mostrando o mapa da escala.');
+    if (!ns || npsTooWide(ns, 2)) fallback('Nesta afinação o desenho não se forma bem; mostrando o mapa da escala.');
     else {
       const lo = Math.min(...ns.map(n => n.f)), hi = Math.max(...ns.map(n => n.f));
       out.notes = mapShape(d.root, degs, tn, lo, hi); out.kind = 'pos';
     }
     out.label = `desenho ${d.start + 1} com as notas extras`;
-  } else if (d.type === 'caged' && tn === 'openD5') {
-    fallback('Formas CAGED não se aplicam a afinações abertas; mostrando todas as notas (casas 0 a 12).');
-    out.label = 'mapa (afinação aberta)';
+  } else if (d.type === 'caged' && !upperStd(TUNINGS[tn].midi)) {
+    fallback('As formas CAGED partem da afinação padrão e não se formam nesta afinação; mostrando todas as notas (casas 0 a 12).');
+    out.label = 'mapa (afinação sem formas CAGED)';
   } else if (d.type === 'caged') {
-    const r = cagedShape(d.root, degs, tn, d.form, d.minFret ?? 1);
+    // nas afinações drop a janela é a da padrão equivalente: cordas 5 a 1 iguais, a 6ª mostra as notas da escala na mesma janela
+    const m = TUNINGS[tn].midi, win = m[1] - m[0] === 5 ? tn : afinKeyFor([m[1] - 5, ...m.slice(1)], 'Padrão equivalente');
+    const r = cagedShape(d.root, degs, tn, d.form, d.minFret ?? 1, win);
     out.notes = r.notes; out.kind = 'pos'; out.label = CAGED[d.form].nome;
   } else if (d.type === 'map') {
-    let ns = mapShape(d.root, degs, tn, d.lo, d.hi);
+    let lo = d.lo, hi = d.hi, ns = mapShape(d.root, degs, tn, lo, hi);
+    // afinações abertas: uma janela estreita pode não ter todas as notas; alarga até ter (no máximo 3 casas)
+    const full = () => new Set(ns.map(n => n.midi % 12)).size === scaleSteps(degs).length;
+    for (let k = 0; k < 3 && !d.strings && !full(); k++) { if (hi < MAX_FRET) hi++; else if (lo > 0) lo--; ns = mapShape(d.root, degs, tn, lo, hi); }
     if (d.strings) ns = ns.filter(n => d.strings.includes(n.s));
-    out.notes = ns; out.kind = 'map'; out.label = `casas ${d.lo} a ${d.hi}` + (d.strings ? ` (cordas ${d.strings.map(s => 6 - s).join('-')})` : '');
+    out.notes = ns; out.kind = 'map'; out.label = `casas ${lo} a ${hi}` + (d.strings ? ` (cordas ${d.strings.map(s => 6 - s).join('-')})` : '');
   }
   out.map = degreeMap(d.root, degs);
   out.titulo = `${d.root === undefined ? '' : nomeNota(d.root)} ${escNome(d.esc)}`;
   return out;
 }
+// Maior distância (em casas) que um desenho de N notas por corda pode ter para continuar tocável
+const NPS_SPAN = { 2: 5, 3: 7 };
+function npsTooWide(ns, nps) { const fr = ns.map(n => n.f); return Math.max(...fr) - Math.min(...fr) > (NPS_SPAN[nps] || 7); }
 const PT = { C: 'Dó', D: 'Ré', E: 'Mi', F: 'Fá', G: 'Sol', A: 'Lá', B: 'Si' };
 function nomeNota(n) { return n + ' (' + PT[n[0]] + (n.length > 1 ? (n[1] === '#' ? ' sustenido' : ' bemol') : '') + ')'; }
 
@@ -1079,7 +1108,7 @@ function tabFromNotes(notes) { return notes.map(n => ({ chord: [{ s: n.s, f: Str
 function tabNotes(ev) { const out = []; ev.forEach(e => e.chord && e.chord.forEach(n => out.push(n))); return out; }
 // Tab em blocos de colunas (cada coluna tem índice c, igual ao da linha do tempo do player)
 function tabBlocks(ev, tuning, width = 64) {
-  const names = TUNINGS[tuning].midi.map(m => SHARP[m % 12]);
+  const names = cordaLabels(tuning);
   const blocks = []; let cur = null, len = 0;
   const open = () => { cur = { rows: [[], [], [], [], [], []], pm: [] }; len = 0; };
   const flush = () => { if (cur && len) blocks.push(cur); open(); };
@@ -1281,6 +1310,198 @@ function chordsCtx(nomes) {
 }
 function shiftVoicing(fr, k) { return fr.map(f => f === 'x' ? 'x' : f + k); }
 
+// ===== Afinações: qualquer exercício em qualquer afinação (prontas ou personalizada). Puro (testável em Node). =====
+// Regra: o exercício mantém as mesmas casas sempre que dá (como numa tab "afine ½ tom abaixo"),
+// e o app mostra as notas que soam de verdade. Quando a afinação muda só algumas cordas, a tab é refeita pela altura.
+Object.assign(SRC, {
+  wikiTun: ['Wikipedia: lista de afinações de guitarra', 'https://en.wikipedia.org/wiki/List_of_guitar_tunings'],
+  fenderTun: ['Fender: afinações de rock (Drop D, Open D, Open G, DADGAD, barítono)', 'https://www.fender.com/articles/how-to/tune-like-a-rock-star'],
+  fenderOpenC: ['Fender: afinação Open C', 'https://www.fender.com/articles/how-to/open-c-tuning'],
+  thomannTun: ['Thomann: 10 afinações alternativas (Drop C, Double drop D, Open E)', 'https://www.thomannmusic.com/blog/learn/10-alternate-tunings-you-should-try/'],
+  fretjamDown: ['Fretjam: afinar ½ tom ou 1 tom abaixo mantém as formas', 'https://www.fretjam.com/half-step-whole-step-tuning.html'],
+  gwTremonti: ['Guitar World: os 10 grandes momentos de Mark Tremonti', 'https://www.guitarworld.com/news/mark-tremontis-10-greatest-guitar-moments'],
+  ugBlackbird: ['Ultimate Guitar (transcrição da comunidade): Blackbird', 'https://pt.ultimate-guitar.com/tab/alter-bridge/blackbird-tabs-595855'],
+  ugRiseToday: ['Ultimate Guitar (transcrição da comunidade): Rise Today', 'https://pt.ultimate-guitar.com/tab/alter-bridge/rise-today-tabs-581314'],
+  ugWishYouWell: ['Ultimate Guitar (transcrição da comunidade): Wish You Well', 'https://tabs.ultimate-guitar.com/tab/tremonti/wish-you-well-tabs-1192639'],
+  ugIsolation: ['Ultimate Guitar (transcrição da comunidade): Isolation', 'https://pt.ultimate-guitar.com/tab/alter-bridge/isolation-tabs-985761'],
+  sjHigh: ['Stringjoy: até onde dá para subir a afinação de uma corda', 'https://stringjoy.com/how-high-tune-guitar-string-breaks/'],
+  daddDropC: ["D'Addario: guia do Drop C (cordas mais grossas para não ficarem frouxas)", 'https://www.daddario.com/blogs/guitar/the-complete-guitarists-guide-to-drop-c-tuning']
+});
+// Fontes de cada afinação pronta
+const AFIN_SRC = {
+  std: ['wikiTun'], ebStd: ['wikiTun', 'fretjamDown'], dStd: ['wikiTun', 'fretjamDown'], csStd: ['wikiTun'], cStd: ['wikiTun'], bStd: ['wikiTun', 'fenderTun'], aStd: ['fenderTun'],
+  dropD: ['wikiTun', 'fenderTun'], dropCs: ['wikiTun'], dropC: ['wikiTun', 'thomannTun'], dropB: ['wikiTun'], dropA: ['wikiTun'], dropDD: ['wikiTun', 'thomannTun'],
+  openD5: ['mrTunings', 'wikiTun'], openDb5: ['mrTunings'], openD: ['wikiTun', 'fenderTun'], openG: ['wikiTun', 'fenderTun'], openE: ['wikiTun', 'thomannTun'], openA: ['wikiTun'], openC: ['fenderOpenC'], dadgad: ['wikiTun', 'fenderTun']
+};
+// Afinações usadas por Mark Tremonti (Creed, Alter Bridge, Tremonti). Entrevista = fonte primária; UG = transcrição da comunidade.
+const AFIN_TREMONTI = [
+  { k: 'ebStd', musicas: 'Blackbird (Alter Bridge, parte do Tremonti)', src: ['ugBlackbird'] },
+  { k: 'dropD', musicas: 'Torn (Creed), confirmado por ele em entrevista', src: ['mrTunings'] },
+  { k: 'dropCs', musicas: 'Rise Today (Alter Bridge), Wish You Well (Tremonti)', src: ['ugRiseToday', 'ugWishYouWell'] },
+  { k: 'dropC', musicas: 'Isolation (Alter Bridge)', src: ['ugIsolation'] },
+  { k: 'openD5', musicas: 'Open Your Eyes e Faceless Man (Alter Bridge); a favorita dele, segundo a entrevista', src: ['mrTunings', 'gwTremonti'] },
+  { k: 'openDb5', musicas: 'Ghost of Days Gone By e Cry of Achilles (Alter Bridge)', src: ['mrTunings', 'gwTremonti'] }
+];
+const AFIN_GRUPOS = [['pad', 'Padrão e afinadas abaixo'], ['drop', 'Drop'], ['open', 'Abertas e modais']];
+const FLAT_NM = ['C', 'Db', 'D', 'Eb', 'E', 'F', 'Gb', 'G', 'Ab', 'A', 'Bb', 'B'];
+const STD_MIDI = TUNINGS.std.midi;
+// Limites do editor por corda (em semitons em relação à padrão) e avisos de tensão
+const AFIN_MIN = -12, AFIN_MAX = 4;
+
+const tMidi = (k) => TUNINGS[k].midi;
+const afinExiste = (k) => !!(k && TUNINGS[k]);
+function uniformDiff(a, b) { const d = b[0] - a[0]; return b.every((x, i) => x - a[i] === d) ? d : null; }
+// As 5 cordas de cima têm os intervalos da padrão (vale para a família padrão e para as drop)
+function upperStd(m) { return m[2] - m[1] === 5 && m[3] - m[2] === 5 && m[4] - m[3] === 4 && m[5] - m[4] === 5; }
+function stdShape(m) { return m[1] - m[0] === 5 && upperStd(m); }
+// Altura de referência: quanto a afinação está abaixo (−) ou acima (+) da padrão, olhando as cordas 5 a 1
+function afinOff(m) {
+  if (upperStd(m)) return m[5] - 64;
+  const cnt = new Map();
+  for (let s = 1; s < 6; s++) { const d = m[s] - STD_MIDI[s]; cnt.set(d, (cnt.get(d) || 0) + 1); }
+  return [...cnt.entries()].sort((x, y) => y[1] - x[1] || Math.abs(x[0]) - Math.abs(y[0]) || x[0] - y[0])[0][0];
+}
+// Quanto a mesma casa soa mais alto (+) ou mais baixo (−) ao passar de k0 para k1
+function afinDelta(k0, k1) {
+  const a = tMidi(k0), b = tMidi(k1), u = uniformDiff(a, b);
+  return u !== null ? u : afinOff(b) - afinOff(a);
+}
+function cordaNomes(m) { const fl = afinOff(m) < 0; return m.map(x => (fl ? FLAT_NM : SHARP)[mod12(x)]); }
+// Nome curto, sem o parêntese (para frases)
+function afNm(k) { return TUNINGS[k].curto.replace(/ \(.*\)$/, ''); }
+function cordaLabels(k) { const t = TUNINGS[k]; return t.cordas || cordaNomes(t.midi); }
+const TOM_TXT = ['', '½ tom', '1 tom', '1 tom e ½', '2 tons', '2 tons e ½', '3 tons', '3 tons e ½', '4 tons', '4 tons e ½', '5 tons', '5 tons e ½', '1 oitava'];
+const semiTxt = (n) => TOM_TXT[Math.abs(n)] || `${Math.abs(n)} semitons`;
+function deltaTxt(d) { return d === 0 ? 'na mesma altura' : `${semiTxt(d)} ${d < 0 ? 'abaixo' : 'acima'}`; }
+// Acha a afinação pronta com estas alturas ou registra uma derivada (ex.: Drop D 2 tons abaixo)
+function afinKeyFor(m, base) {
+  const j = m.join();
+  for (const [k, t] of Object.entries(TUNINGS)) if (k !== 'custom' && t.midi.join() === j) return k;
+  const k = 'x' + m.join('.');
+  if (!TUNINGS[k]) { const c = cordaNomes(m); TUNINGS[k] = { g: 'der', curto: base || 'Derivada', cordas: c, midi: m.slice(), nome: `${base || 'Derivada'} (${c.join(' ')})` }; }
+  return k;
+}
+// Afinação personalizada (editor corda por corda)
+function setCustomTuning(m) {
+  if (!m || m.length !== 6 || m.some(x => typeof x !== 'number' || !isFinite(x))) { delete TUNINGS.custom; return false; }
+  const c = cordaNomes(m);
+  TUNINGS.custom = { g: 'pers', curto: 'Personalizada', cordas: c, midi: m.slice(), nome: `Personalizada (${c.join(' ')})` };
+  return true;
+}
+// Afinação em que o exercício é tocado, sem escolha manual:
+// exercício em padrão → a sua afinação; exercício em drop/aberta → a mesma afinação levada à altura da sua (Drop D numa guitarra em Eb = Drop Db)
+function afinAuto(k0, u) {
+  if (!afinExiste(u) || k0 === u) return afinExiste(u) ? u : k0;
+  const a = tMidi(k0), b = tMidi(u);
+  if (stdShape(a) || !upperStd(b)) return u;
+  const off = afinOff(b) - afinOff(a);
+  if (off === 0) return k0;
+  return afinKeyFor(a.map(x => x + off), `${TUNINGS[k0].curto} ${deltaTxt(off)}`);
+}
+// Cordas que mudam de uma afinação para outra
+function afinMudancas(from, to) {
+  const a = tMidi(from), b = tMidi(to), la = cordaLabels(from), lb = cordaLabels(to);
+  return a.map((m, s) => m === b[s] ? null : { s, de: la[s], para: lb[s], d: b[s] - m }).filter(Boolean);
+}
+
+// ---------- Tabs em outra afinação ----------
+const tokNums = (f) => (String(f).match(/\d+/g) || []).map(Number);
+function physMax(f, delta) { const ns = tokNums(String(f).replace(/b\d+/g, '')); return ns.length ? Math.max(...ns) + delta : -Infinity; }
+// Reescreve a tab de k0 em k1 com as notas soando d semitons acima (d < 0: abaixo).
+// Cada nota fica na mesma corda quando cabe; senão vai para a corda mais próxima onde caiba. null = não cabe.
+function retab(evs, k0, k1, d) {
+  const a = tMidi(k0), b = tMidi(k1);
+  let moved = 0, prev = null;
+  const out = [];
+  for (const e of evs) {
+    if (!e.chord) { out.push(e); continue; }
+    const notes = e.chord;
+    let best = null;
+    const go = (i, used, acc, cost) => {
+      if (best && cost >= best.cost) return;
+      if (i === notes.length) { best = { cost, acc: acc.slice() }; return; }
+      const n = notes[i], nums = tokNums(n.f);
+      if (!nums.length) { if (used & (1 << n.s)) go(i + 1, used, acc, cost); else { acc.push({ s: n.s, f: n.f, mv: false }); go(i + 1, used | (1 << n.s), acc, cost); acc.pop(); } return; }
+      for (let s2 = 0; s2 < b.length; s2++) {
+        if (used & (1 << s2)) continue;
+        const delta = a[n.s] + d - b[s2];
+        if (Math.min(...nums) + delta < 0 || physMax(n.f, delta) > MAX_FRET) continue;
+        const c = (s2 === n.s ? 0 : 6 + 2 * Math.abs(s2 - n.s)) + (delta ? 1 : 0) + (prev === null ? 0 : 0.25 * Math.abs(nums[0] + delta - prev));
+        acc.push({ s: s2, f: String(n.f).replace(/\d+/g, x => String(+x + delta)), mv: s2 !== n.s || delta !== 0 });
+        go(i + 1, used | (1 << s2), acc, cost + c); acc.pop();
+      }
+    };
+    go(0, 0, [], 0);
+    if (!best) return null;
+    const ch = best.acc.map(x => { if (x.mv) moved++; return { s: x.s, f: x.f }; });
+    const fr = ch.map(x => tokNums(x.f)[0]).filter(x => x !== undefined);
+    if (fr.length) prev = Math.min(...fr);
+    out.push({ chord: ch });
+  }
+  return { evs: out, moved };
+}
+// Tab adaptada: mantém as casas quando dá; se a nota mais grave não existe na afinação nova, sobe o mínimo necessário
+function adaptTab(evs, k0, k1) {
+  const d0 = afinDelta(k0, k1);
+  for (let j = 0; j <= 11; j++) for (const sg of j ? [1, -1] : [1]) {
+    const d = d0 + sg * j, r = retab(evs, k0, k1, d);
+    if (r) return { evs: r.evs, moved: r.moved, d, d0 };
+  }
+  return null;
+}
+
+// ---------- Acordes em outra afinação ----------
+// Gera uma digitação do acorde na afinação k, parecida com a original (mesma corda do baixo, mesmo número de cordas, mesma região)
+const VOI_CACHE = new Map();
+function genVoicing(name, k, ref) {
+  const key = name + '|' + k + '|' + (ref ? ref.bass + ':' + ref.low + ':' + ref.n : '');
+  if (VOI_CACHE.has(key)) return VOI_CACHE.get(key);
+  const c = parseChord(name), t = tMidi(k), rp = notePc(c.root);
+  const pcs = new Set(c.degs.map(g => mod12(rp + parseDeg(g).semi)));
+  const opt5 = c.degs.length >= 4 ? mod12(rp + 7) : -1; // em acordes de 4 notas a 5ª pode faltar
+  const need = [...pcs].filter(p => p !== opt5), bassPc = notePc(c.bass || c.root);
+  const tb = ref ? ref.bass : 45, tl = ref ? ref.low : 0, tn = ref ? ref.n : 4, power = c.q === '5' || c.q === '5add9';
+  let best = null;
+  for (let sL = 0; sL <= 3; sL++) for (let fL = 0; fL <= MAX_FRET; fL++) {
+    if (mod12(t[sL] + fL) !== bassPc) continue;
+    const bassM = t[sL] + fL;
+    const wins = fL === 0 ? [1, 2, 3, 4, 5] : [Math.max(1, fL - 3), Math.max(1, fL - 2), Math.max(1, fL - 1), fL].filter((x, i, A) => A.indexOf(x) === i);
+    for (const w of wins) {
+      const fr = Array(6).fill('x'); fr[sL] = fL;
+      const rec = (s) => {
+        if (s === 6) {
+          const snd = fr.map((f, i) => f === 'x' ? null : { i, f, m: t[i] + f }).filter(Boolean);
+          if (snd.length < (power ? 2 : 3)) return;
+          if (snd.some(x => x.m < bassM)) return;
+          const got = new Set(snd.map(x => mod12(x.m)));
+          if (!need.every(p => got.has(p))) return;
+          const pr = snd.filter(x => x.f > 0).map(x => x.f), mn = pr.length ? Math.min(...pr) : 0;
+          if (pr.length && Math.max(...pr) - mn > 3) return;
+          const fingers = pr.length > 4 ? pr.filter(f => f > mn).length + 1 : pr.length;
+          if (fingers > 4) return;
+          const last = snd[snd.length - 1].i, gaps = fr.slice(sL, last + 1).filter(f => f === 'x').length;
+          if (gaps > 1) return;
+          const avg = pr.length ? pr.reduce((x, y) => x + y, 0) / pr.length : 0;
+          const cost = Math.abs(bassM - tb) * 1.2 + Math.abs(sL - tl) * 3 + Math.abs(snd.length - tn) * 2 + gaps * 4 + fingers * 0.5 + avg * 0.1 + (got.has(opt5) || opt5 < 0 ? 0 : 1.5);
+          if (!best || cost < best.cost) best = { cost, fr: fr.slice() };
+          return;
+        }
+        rec(s + 1); // abafada
+        for (let f = 0; f <= MAX_FRET; f = f === 0 ? w : f + 1) {
+          if (f > w + 3) break;
+          if (pcs.has(mod12(t[s] + f))) { fr[s] = f; rec(s + 1); fr[s] = 'x'; }
+        }
+      };
+      rec(sL + 1);
+    }
+  }
+  const out = best ? best.fr : null;
+  VOI_CACHE.set(key, out);
+  return out;
+}
+// Referência de uma digitação original (para a nova ficar parecida)
+function voiRef(fr, k, d = 0) { const t = tMidi(k), ss = fr.map((f, s) => f === 'x' ? null : s).filter(s => s !== null); return { bass: Math.min(...ss.map(s => t[s] + fr[s])) + d, low: ss[0], n: ss.length }; }
+
 // ===== Player animado: braço + tab sincronizados com o som =====
 const TECH_NOME = { pick: 'Palhetada', tap: 'Tapping', h: 'Hammer-on', p: 'Pull-off', b: 'Bend', r: 'Release (soltar o bend)', slide: 'Slide', chord: 'Acorde' };
 const CORDA = (s) => `${6 - s}ª corda`;
@@ -1402,7 +1623,7 @@ function animBoard(tl, tuning, ctx) {
   for (let k = g.start; k <= g.hi; k++) h += `<line x1="${g.lx(k)}" x2="${g.lx(k)}" y1="${g.Y0 - 12}" y2="${g.Y0 + g.SH * 5 + 12}" class="${k === 0 ? 'nut' : 'fret'}"/>`;
   for (let s = 0; s < 6; s++) {
     h += `<path data-str="${s}" d="M${g.xL} ${g.sy(s)} L${g.xR + 24} ${g.sy(s)}" class="str" fill="none" stroke-width="${(0.8 + (5 - s) * 0.32).toFixed(2)}"/>`;
-    h += `<text x="${g.start === 0 ? 12 : g.X0 - 22}" y="${g.sy(s) + 5}" class="sname">${SHARP[tm[s] % 12]}</text>`;
+    h += `<text x="${g.start === 0 ? 12 : g.X0 - 22}" y="${g.sy(s) + 5}" class="sname">${cordaLabels(tuning)[s]}</text>`;
   }
   const rp = ctx && ctx.root ? notePc(ctx.root) : null;
   P.forEach(p => { const pc = (tm[p.s] + p.f) % 12; h += `<circle cx="${g.fx(p.f)}" cy="${g.sy(p.s)}" r="11" class="gdot${pc === rp ? ' groot' : ''}"/>`; });
@@ -1632,7 +1853,9 @@ const TEC_WORDS = [[/\b(bends?)\b/gi, 'bend'], [/\b(release)\b/gi, 'release'], [
 function linkTec(escaped) { let s = escaped; const used = new Set(); for (const [re, id] of TEC_WORDS) s = s.replace(re, (m) => { if (used.has(id)) return m; used.add(id); return `<a href="#tec-${id}" class="teclink">${m}</a>`; }); return s; }
 function viewTecnicas() {
   return `<section class="band"><h1>Técnicas</h1><p class="sub">Cada técnica com demonstração animada e som. Use Play, ou os botões de passo para ver um movimento de cada vez.</p>
-  ${TECNICAS.map(t => `<article class="block tec" id="tec-${t.id}"><header><h2>${esc(t.nome)}</h2></header><div class="body"><p>${esc(t.txt)}</p>${playerHtml('tec' + t.id, parseTab(t.tab), 'std', { bpm: t.bpm, alvo: t.bpm, sub: t.sub, pick: t.pick, ctx: { root: t.esc[0], map: degreeMap(t.esc[0], degsFor(t.esc[1])) } })}<p class="src">Fonte: ${srcLinks(t.src)}</p></div></article>`).join('')}</section>`;
+  <p class="muted small">Na afinação da sua guitarra: <a href="#ajustes">${esc(TUNINGS[userAfin()].nome)}</a>.</p>
+  ${TECNICAS.map(t => { const k1 = afinAuto('std', userAfin()), ad = adaptTab(parseTab(t.tab), 'std', k1), tn = ad ? k1 : 'std', dg = degsFor(t.esc[1]), root = rootFor(t.esc[0], mod12(notePc(t.esc[0]) + (ad ? ad.d : 0)), dg);
+    return `<article class="block tec" id="tec-${t.id}"><header><h2>${esc(t.nome)}</h2></header><div class="body"><p>${esc(t.txt)}</p>${playerHtml('tec' + t.id, ad ? ad.evs : parseTab(t.tab), tn, { bpm: t.bpm, alvo: t.bpm, sub: t.sub, pick: t.pick, ctx: { root, map: degreeMap(root, dg) } })}<p class="src">Fonte: ${srcLinks(t.src)}</p></div></article>`; }).join('')}</section>`;
 }
 
 // ===== Entrada de som (guitarra ou microfone), análise de altura e afinador =====
@@ -1809,21 +2032,16 @@ function inUiLoop() {
 }
 
 // ---------- Afinador ----------
-const TUNER_PRESETS = {
-  std: { nome: TUNINGS.std.nome, midi: TUNINGS.std.midi }, dropD: { nome: TUNINGS.dropD.nome, midi: TUNINGS.dropD.midi },
-  dStd: { nome: TUNINGS.dStd.nome, midi: TUNINGS.dStd.midi }, openD5: { nome: 'Open D5 (D A D A D D)', midi: TUNINGS.openD5.midi },
-  ebStd: { nome: 'Mi bemol, ½ tom abaixo (Eb Ab Db Gb Bb Eb)', midi: [39, 44, 49, 54, 58, 63] },
-  dropCs: { nome: 'Drop C# (C# G# C# F# A# D#)', midi: [37, 44, 49, 54, 58, 63] },
-  dropC: { nome: 'Drop C (C G C F A D)', midi: [36, 43, 48, 53, 57, 62] },
-  crom: { nome: 'Cromático (qualquer nota)', midi: [] }
-};
-const TN = { preset: lsGet('gstudo.tn.preset', 'std'), med: [], shown: 0, str: -1, refStop: null };
+// Afinador: todas as afinações prontas, a personalizada e o modo cromático; começa na afinação da guitarra (Ajustes)
+function tnKey() { return TN.preset === 'crom' || afinExiste(TN.preset) ? TN.preset : (typeof userAfin === 'function' ? userAfin() : 'std'); }
+function tnMidi() { const k = tnKey(); return k === 'crom' ? [] : TUNINGS[k].midi; }
+const TN = { preset: lsGet('gstudo.tn.preset', ''), med: [], shown: 0, str: -1, refStop: null };
 function viewAfinador() {
-  const P = TUNER_PRESETS[TN.preset] || TUNER_PRESETS.std;
-  const strs = P.midi.map((m, i) => `<button class="tstr" data-tref="${m}" data-ti="${i}" title="Tocar referência"><b>${6 - i}</b><span>${noteNm(m)}</span></button>`).join('');
+  const k = tnKey(), lab = k === 'crom' ? [] : cordaLabels(k);
+  const strs = tnMidi().map((m, i) => `<button class="tstr" data-tref="${m}" data-ti="${i}" title="Tocar referência"><b>${6 - i}</b><span>${lab[i]}${Math.floor(m / 12) - 1}</span></button>`).join('');
   return `<section class="band"><h1>Afinador</h1><p class="sub">${MIC_OK ? 'Toque uma corda solta de cada vez. Os botões das cordas tocam a nota de referência.' : 'Sem acesso à entrada de som aqui: afine pelo ouvido com as notas de referência, ou use a versão do app no navegador.'}</p>
   <div class="tuner">
-    <div class="row"><select id="tn-preset" aria-label="Afinação">${Object.entries(TUNER_PRESETS).map(([k, v]) => `<option value="${k}" ${k === TN.preset ? 'selected' : ''}>${esc(v.nome)}</option>`).join('')}</select>
+    <div class="row"><select id="tn-preset" aria-label="Afinação">${afinOpts(k === 'crom' ? '' : k, `<option value="crom"${k === 'crom' ? ' selected' : ''}>Cromático (qualquer nota)</option>`)}</select>
     <label class="inline small">Lá de referência <input type="number" id="tn-a4" min="415" max="466" step="1" value="${A4()}" class="mono" style="width:76px"> Hz</label>
     ${MIC_OK ? `<button class="${IN.on ? 'ghost' : 'primary'}" id="in-on">${IN.on ? 'Desligar entrada' : 'Ativar entrada'}</button>` : ''}</div>
     <svg viewBox="0 0 400 230" class="gauge" aria-hidden="true">
@@ -1838,7 +2056,7 @@ function viewAfinador() {
   </div></section>`;
 }
 function tunerFrame() {
-  const p = IN.pitch, P = TUNER_PRESETS[TN.preset] || TUNER_PRESETS.std;
+  const p = IN.pitch, P = { midi: tnMidi() };
   if (p && p.rms > -50) { TN.med.push(p.midi); if (TN.med.length > 5) TN.med.shift(); TN.last = performance.now(); }
   else if (performance.now() - (TN.last || 0) > 700) TN.med = [];
   const nd = $('#tn-needle');
@@ -2551,7 +2769,7 @@ function drone(root, on) {
 // ---------- Braço da guitarra (SVG) ----------
 function fretboard(notes, opts) {
   const { tuning, map, rootName, label = 'nota', fingers, voicing } = opts;
-  const tm = TUNINGS[tuning].midi, rp = notePc(rootName);
+  const tm = TUNINGS[tuning].midi, rp = notePc(rootName), lab = cordaLabels(tuning);
   const fr = notes.map(n => n.f);
   const minF = voicing ? Math.min(...fr.filter(f => f > 0), 99) : Math.min(...fr), maxF = Math.max(...fr, 0);
   let start = voicing ? (maxF <= 4 ? 0 : Math.max(0, (minF === 99 ? 1 : minF) - 1)) : (minF === 0 ? 0 : minF - 1);
@@ -2569,7 +2787,7 @@ function fretboard(notes, opts) {
   for (let k = start; k <= hi; k++) g += `<line x1="${lx(k)}" x2="${lx(k)}" y1="${Y0 - 12}" y2="${Y0 + SH * 5 + 12}" class="${k === 0 ? 'nut' : 'fret'}"/>`;
   for (let s = 0; s < 6; s++) {
     g += `<line x1="${X0 - (start === 0 ? 30 : 0)}" x2="${lx(hi)}" y1="${sy(s)}" y2="${sy(s)}" class="str" stroke-width="${(0.8 + (5 - s) * 0.32).toFixed(2)}"/>`;
-    g += `<text x="${start === 0 || voicing ? 12 : X0 - 22}" y="${sy(s) + 5}" class="sname">${SHARP[tm[s] % 12]}</text>`;
+    g += `<text x="${start === 0 || voicing ? 12 : X0 - 22}" y="${sy(s) + 5}" class="sname">${lab[s]}</text>`;
   }
   if (voicing) voicing.forEach((f, s) => { if (f === 'x') g += `<text x="${X0 - 18}" y="${sy(s) + 5}" class="mute">×</text>`; });
   for (const nt of notes) {
@@ -2610,65 +2828,124 @@ function tomSet(dayId, blk, v) {
   if (v) rec.tom[blk] = v; else delete rec.tom[blk];
   rec.ts = Date.now(); persist(dayId);
 }
-// Bloco escrito como tab (aquecimento, técnica, lick): desloca todas as casas
-function tomTab(dayId, blk, origRoot, escala, tab) {
-  const st = tomGet(dayId, blk), opc = notePc(origRoot), pc = st ? st.pc : opc;
-  const degs = degsFor(escala), root = rootFor(origRoot, pc, degs), evs0 = parseTab(tab);
+// Junta a mudança ao que já está salvo (null apaga o campo)
+function tomPatch(dayId, blk, p) {
+  const cur = Object.assign({}, tomGet(dayId, blk) || {}, p);
+  Object.keys(cur).forEach(k => { if (cur[k] === null || cur[k] === undefined) delete cur[k]; });
+  tomSet(dayId, blk, Object.keys(cur).length ? cur : null);
+}
+// Afinação da guitarra (Ajustes) e afinação de cada bloco
+function syncAfin() { setCustomTuning(store.settings.afinCustom); }
+function userAfin() { const k = store.settings.afin; return afinExiste(k) ? k : 'std'; }
+function blkAfin(st, k0) { return st && afinExiste(st.af) ? st.af : afinAuto(k0, userAfin()); }
+// Bloco escrito como tab (aquecimento, técnica, lick): adapta à afinação e desloca as casas para o tom escolhido
+function tomTab(dayId, blk, origRoot, escala, tab, k0 = 'std') {
+  const st = tomGet(dayId, blk) || {}, k1 = blkAfin(st, k0), raw = parseTab(tab);
+  const ad = adaptTab(raw, k0, k1) || { evs: raw, moved: 0, d: 0, falhou: true };
+  const base = { blk, kind: 'tab', k0, tuning: ad.falhou ? k0 : k1, U: userAfin(), auto: !afinExiste(st.af), af: st.af || '', d: ad.d, moved: ad.moved, falhou: ad.falhou };
+  if (!escala) return Object.assign(base, { noKey: true, evs: ad.evs });
+  const degs = degsFor(escala), opc = mod12(notePc(origRoot) + ad.d), root0 = rootFor(origRoot, opc, degs), pc = st.pc != null ? st.pc : opc;
+  const root = rootFor(origRoot, pc, degs), evs0 = ad.evs;
   const pos = tabShiftOptions(evs0, opc, pc), lo0 = Math.min(...tabFrets(evs0, false));
-  let i = st && st.lo != null ? pos.findIndex(o => o.lo === st.lo) : -1;
+  let i = st.lo != null ? pos.findIndex(o => o.lo === st.lo) : -1;
   if (i < 0) i = nearestIdx(pos, lo0);
   const k = pos[i].k;
-  return { blk, kind: 'tab', origRoot, root, pc, opc, degs, k, evs: shiftTab(evs0, k), pos, posIdx: i, trans: k !== 0, swap: true, openFret: k > 0 && tabFrets(evs0, true).includes(0) };
+  return Object.assign(base, { origRoot, root0, root, pc, opc, degs, k, evs: shiftTab(evs0, k), pos, posIdx: i, swap: true, openFret: k > 0 && tabFrets(evs0, true).includes(0) });
 }
-// Diagrama de escala/arpejo: refaz o desenho na tônica nova, em cada região onde ele cabe
-function tomDiag(dayId, blk, g, afin) {
-  const st = tomGet(dayId, blk), opc = notePc(g.root), pc = st ? st.pc : opc;
-  const degs = degsFor(g.esc), root = rootFor(g.root, pc, degs), tn = g.tuning || afin;
-  const os = g.type === 'map' ? { lo: g.lo, hi: g.hi } : fretSpan(resolveDiag(g, tn).notes);
-  let pos = diagPositions(g, tn, root), i = -1;
-  if (st && st.lo != null) i = pos.findIndex(p => p.lo === st.lo);
+// Diagrama de escala/arpejo: o mesmo desenho na afinação do bloco; no tom novo, em cada região onde cabe
+function diagIn(g) {
+  const k0 = g.tuning || 'std', k1 = afinAuto(k0, userAfin()), d = afinDelta(k0, k1);
+  return Object.assign({}, g, { tuning: k1, root: rootFor(g.root, mod12(notePc(g.root) + d), degsFor(g.esc)) });
+}
+function tomDiag(dayId, blk, g) {
+  const st = tomGet(dayId, blk) || {}, k0 = g.tuning || 'std', k1 = blkAfin(st, k0), d = afinDelta(k0, k1);
+  const degs = degsFor(g.esc), opc = mod12(notePc(g.root) + d), root0 = rootFor(g.root, opc, degs), pc = st.pc != null ? st.pc : opc;
+  const g0 = Object.assign({}, g, { root: root0, tuning: k1 }), root = rootFor(g.root, pc, degs);
+  const os = g.type === 'map' ? { lo: g.lo, hi: g.hi } : fretSpan(resolveDiag(g0, k1).notes);
+  let pos = diagPositions(g0, k1, root), i = -1;
+  if (st.lo != null) i = pos.findIndex(p => p.lo === st.lo);
   if (i < 0 && pc === opc) {
     i = pos.findIndex(p => p.lo === os.lo && p.hi === os.hi);
-    if (i < 0) { pos = [...pos, { lo: os.lo, hi: os.hi, diag: g }].sort((x, y) => x.lo - y.lo); i = pos.findIndex(p => p.diag === g); }
-    else pos[i] = Object.assign({}, pos[i], { diag: g });
+    if (i < 0) { pos = [...pos, { lo: os.lo, hi: os.hi, diag: g0 }].sort((x, y) => x.lo - y.lo); i = pos.findIndex(p => p.diag === g0); }
+    else pos[i] = Object.assign({}, pos[i], { diag: g0 });
   }
   if (i < 0 && pos.length) i = nearestIdx(pos, os.lo);
-  const diag = i >= 0 ? pos[i].diag : Object.assign({}, g, { root });
-  return { blk, kind: 'diag', origRoot: g.root, root, pc, opc, degs, diag, pos, posIdx: i, trans: diag !== g };
+  const diag = i >= 0 ? pos[i].diag : Object.assign({}, g0, { root });
+  return { blk, kind: 'diag', k0, tuning: k1, U: userAfin(), auto: !afinExiste(st.af), af: st.af || '', d, moved: 0, origRoot: g.root, root0, root, pc, opc, degs, diag, pos, posIdx: i };
+}
+// Acordes: mesmas casas quando a afinação só muda de altura; senão, digitações novas parecidas com as originais
+function chordsIn(mm, k1) {
+  const k0 = mm.afin, d = afinDelta(k0, k1), uni = uniformDiff(tMidi(k0), tMidi(k1)) !== null, cx = chordsCtx(mm.nomes);
+  const root0 = rootFor(cx.root, mod12(notePc(cx.root) + d), cx.degs), src = mm.nomes.map(n => findVoicing(k0, n));
+  const names = mm.nomes.map(n => d ? transChord(n, cx.root, root0) : n);
+  const vs = uni ? src : names.map((n, j) => genVoicing(n, k1, voiRef(src[j], k0, d)));
+  if (vs.some(v => !v)) return null;
+  return { k0, tuning: k1, d, cx, root0, names, vs, moved: vs.filter((v, j) => v.join() !== src[j].join()).length };
 }
 function tomChords(dayId, mm) {
-  const st = tomGet(dayId, 'main'), cx = chordsCtx(mm.nomes), opc = notePc(cx.root), pc = st ? st.pc : opc;
-  const root = rootFor(cx.root, pc, cx.degs), vs = mm.nomes.map(n => findVoicing(mm.afin, n));
-  const all = vs.flat().filter(f => f !== 'x'), pos = shiftOptions(Math.min(...all), Math.max(...all), opc, pc);
-  let i = st && st.lo != null ? pos.findIndex(o => o.lo === st.lo) : -1;
+  const st = tomGet(dayId, 'main') || {}, k1 = blkAfin(st, mm.afin);
+  let r = chordsIn(mm, k1), falhou = false;
+  if (!r) { r = chordsIn(mm, mm.afin); falhou = true; }
+  const opc = mod12(notePc(r.cx.root) + r.d), pc = st.pc != null ? st.pc : opc, root = rootFor(r.cx.root, pc, r.cx.degs);
+  const all = r.vs.flat().filter(f => f !== 'x'), pos = shiftOptions(Math.min(...all), Math.max(...all), opc, pc);
+  const base = { blk: 'main', kind: 'chords', k0: mm.afin, tuning: r.tuning, U: userAfin(), auto: !afinExiste(st.af), af: st.af || '', d: r.d, moved: r.moved, falhou, origRoot: r.cx.root, root0: r.root0, root, pc, opc, degs: r.cx.degs };
+  if (!pos.length) { // o bloco todo não cabe deslocado: digitações novas direto no tom escolhido
+    const dk = mod12(pc - opc) > 6 ? mod12(pc - opc) - 12 : mod12(pc - opc), names = r.names.map(n => transChord(n, r.root0, root));
+    return Object.assign(base, { k: 0, pos: [], posIdx: -1, chords: names.map((n, j) => ({ nome: n, frets: genVoicing(n, r.tuning, voiRef(r.vs[j], r.tuning, dk)) })) });
+  }
+  let i = st.lo != null ? pos.findIndex(o => o.lo === st.lo) : -1;
   if (i < 0) i = nearestIdx(pos, Math.min(...all));
   const k = pos[i].k;
-  return { blk: 'main', kind: 'chords', origRoot: cx.root, root, pc, opc, degs: cx.degs, k, pos, posIdx: i, trans: k !== 0, openFret: k > 0 && all.includes(0),
-    chords: mm.nomes.map((n, j) => ({ nome: k ? transChord(n, cx.root, root) : n, frets: shiftVoicing(vs[j], k) })) };
+  return Object.assign(base, { k, pos, posIdx: i, openFret: k > 0 && all.includes(0),
+    chords: r.names.map((n, j) => ({ nome: k ? transChord(n, r.root0, root) : n, frets: shiftVoicing(r.vs[j], k) })) });
 }
+// Improviso: a base acompanha a altura em que as formas do dia soam na sua guitarra
 function tomImpro(dayId, im) {
-  const st = tomGet(dayId, 'impro'), c = parseChord(im.tom), opc = notePc(c.root), pc = st ? st.pc : opc;
-  const root = rootFor(c.root, pc, degsFor(im.esc));
-  const t = { blk: 'impro', kind: 'impro', origRoot: c.root, root, pc, opc, trans: root !== c.root, im };
-  if (t.trans) t.im = Object.assign({}, im, { tom: transChord(im.tom, c.root, root), prog: im.prog.map(x => transChord(x, c.root, root)) });
+  const st = tomGet(dayId, 'impro') || {}, c = parseChord(im.tom), degs = degsFor(im.esc), U = userAfin(), d = afinDelta('std', U);
+  const opc = mod12(notePc(c.root) + d), root0 = rootFor(c.root, opc, degs), pc = st.pc != null ? st.pc : opc, root = rootFor(c.root, pc, degs);
+  const t = { blk: 'impro', kind: 'impro', k0: 'std', tuning: U, U, d, origRoot: c.root, root0, root, pc, opc, im };
+  if (root !== c.root) t.im = Object.assign({}, im, { tom: transChord(im.tom, c.root, root), prog: im.prog.map(x => transChord(x, c.root, root)) });
   return t;
 }
 const posLabel = (p) => `casas ${p.lo}–${p.hi}`;
+function afinNote(t) {
+  if (!t.tuning) return '';
+  const p = [], T = (k) => esc(afNm(k));
+  if (t.falhou) p.push(`Este exercício não cabe na afinação escolhida; mostrando na afinação em que foi escrito (${esc(TUNINGS[t.k0].nome)}).`);
+  else if (t.kind === 'impro') { if (t.d) p.push(`Sua guitarra está em ${T(t.U)}: as formas do dia soam ${deltaTxt(t.d)} do escrito, então a base vem em ${esc(nomeNota(t.root0))}.`); }
+  else {
+    if (t.tuning !== t.U) { const mud = afinMudancas(t.U, t.tuning); if (mud.length) p.push(`${t.auto ? 'Este exercício pede' : 'Você escolheu'} <b>${esc(TUNINGS[t.tuning].nome)}</b>. Partindo da sua afinação (${T(t.U)}): ${mud.map(m => `${6 - m.s}ª corda ${esc(m.de)} → ${esc(m.para)} (${m.d < 0 ? 'desce' : 'sobe'} ${semiTxt(m.d)})`).join('; ')}.`); }
+    if (t.tuning !== t.k0) {
+      if (t.moved) p.push(t.kind === 'chords' ? `Digitações refeitas para ${T(t.tuning)} (as originais são de ${T(t.k0)})${t.d ? `; tudo soa ${deltaTxt(t.d)} do escrito` : ''}.` : `Tab refeita para ${T(t.tuning)}: ${t.moved} nota${t.moved > 1 ? 's mudaram' : ' mudou'} de casa ou de corda${t.d ? `; tudo soa ${deltaTxt(t.d)} do escrito` : ' e o som fica igual'}.`);
+      else if (t.d) p.push(`Mesmas casas do original (escrito em ${T(t.k0)}); em ${T(t.tuning)} tudo soa ${deltaTxt(t.d)}${t.root0 ? `, em ${esc(nomeNota(t.root0))}` : ''}.`);
+    }
+  }
+  return p.join(' ');
+}
 function tomNote(t) {
-  if (!t.trans) return '';
-  const p = [];
-  if (t.root !== t.origRoot) p.push(`Transposto de ${esc(nomeNota(t.origRoot))} para <b>${esc(nomeNota(t.root))}</b>.`);
-  if (t.k) p.push(`Tudo ${Math.abs(t.k)} casa${Math.abs(t.k) > 1 ? 's' : ''} ${t.k > 0 ? 'acima' : 'abaixo'} do original.`);
+  const p = [], a = afinNote(t);
+  if (a) p.push(a);
+  if (t.pc != null && t.pc !== t.opc) p.push(`Transposto de ${esc(nomeNota(t.root0))} para <b>${esc(nomeNota(t.root))}</b>.`);
+  if (t.k) p.push(`Tudo ${Math.abs(t.k)} casa${Math.abs(t.k) > 1 ? 's' : ''} ${t.k > 0 ? 'acima' : 'abaixo'} ${t.tuning !== t.k0 ? 'da versão na sua afinação' : 'do original'}.`);
   if (t.openFret) p.push(t.kind === 'chords' ? `As cordas soltas viraram notas presas na casa ${t.k}. Atalho: com capotraste na casa ${t.k}, as formas originais soam neste tom (<a href="${SRC.capo[1]}" target="_blank" rel="noopener">capotraste</a>).` : `As cordas soltas do original agora são presas na casa ${t.k}.`);
-  if (t.swap && t.root !== t.origRoot) p.push(`A dica cita o tom original; troque as notas assim: ${noteSwap(t.origRoot, t.root, t.degs).map(([x, y]) => `${esc(x)} → ${esc(y)}`).join(', ')}.`);
-  return `<p class="tomnote">${p.join(' ')}</p>`;
+  if (t.swap && t.root && t.root !== t.origRoot) p.push(`A dica cita as notas como foram escritas; troque assim: ${noteSwap(t.origRoot, t.root, t.degs).map(([x, y]) => `${esc(x)} → ${esc(y)}`).join(', ')}.`);
+  return p.length ? `<p class="tomnote">${p.join(' ')}</p>` : '';
+}
+function afinOpts(sel, extra) {
+  return extra + AFIN_GRUPOS.map(([g, nm]) => `<optgroup label="${esc(nm)}">${Object.entries(TUNINGS).filter(([, x]) => x.g === g).map(([k, x]) => `<option value="${k}"${k === sel ? ' selected' : ''}>${esc(x.nome)}</option>`).join('')}</optgroup>`).join('') + (TUNINGS.custom ? `<optgroup label="Personalizada"><option value="custom"${sel === 'custom' ? ' selected' : ''}>${esc(TUNINGS.custom.nome)}</option></optgroup>` : '');
+}
+function afinSel(t, dayId) {
+  const ak = afinAuto(t.k0, t.U);
+  return `<label class="tomsel afsel"><span>Afinação</span><select data-tomaf="${t.blk}" data-day="${dayId}">${afinOpts(t.af, `<option value=""${t.af ? '' : ' selected'}>Automática: ${esc(TUNINGS[ak].nome)}</option>`)}</select></label>`;
 }
 const CYC_ORDER = (start) => [...Array(12).keys()].map(i => mod12(start + 5 * i));
 function tomBar(t, dayId, cycOk) {
-  let h = `<div class="tombar"><label class="tomsel"><span>Tom</span><select data-tom="${t.blk}" data-day="${dayId}" data-opc="${t.opc}">${PC_LABEL.map((l, pc) => `<option value="${pc}"${pc === t.pc ? ' selected' : ''}>${l}${pc === t.opc ? ' · original' : ''}</option>`).join('')}</select></label>`;
+  let h = '<div class="tombar">';
+  if (!t.noKey) h += `<label class="tomsel"><span>Tom</span><select data-tom="${t.blk}" data-day="${dayId}" data-opc="${t.opc}">${PC_LABEL.map((l, pc) => `<option value="${pc}"${pc === t.pc ? ' selected' : ''}>${l}${pc === t.opc ? (t.d ? ' · original na sua afinação' : ' · original') : ''}</option>`).join('')}</select></label>`;
+  if (t.kind !== 'impro') h += afinSel(t, dayId);
   if (t.pos && t.pos.length > 1) h += `<div class="tompos" role="group" aria-label="Região do braço"><span>Região do braço</span><div class="lblrow">${t.pos.map((p, i) => `<button class="seg${i === t.posIdx ? ' on' : ''}" data-tompos="${t.blk}" data-day="${dayId}" data-pc="${t.pc}" data-lo="${p.lo}" aria-pressed="${i === t.posIdx}">${posLabel(p)}</button>`).join('')}</div></div>`;
   else if (t.pos && t.pos.length === 1) h += `<span class="muted small">${t.pos[0].hi - t.pos[0].lo >= 11 ? 'Braço inteiro, ' + posLabel(t.pos[0]) : posLabel(t.pos[0]) + ': a única região em que cabe num braço de 22 casas'}</span>`;
-  if (cycOk) {
+  if (cycOk && !t.noKey) {
     const cy = tomCyc(dayId, t.blk), nx = mod12(t.pc + 5);
     h += `<label class="inline small tomcyc"><input type="checkbox" data-tomcyc="${t.blk}" data-day="${dayId}" data-pc="${t.pc}"${cy ? ' checked' : ''}> Ciclo de quartas automático</label>`;
     if (cy) h += `<span class="muted small">tom ${CYC_ORDER(cy.start).indexOf(t.pc) + 1} de 12 · próximo: ${PC_LABEL[nx].split(' (')[0]}</span>`;
@@ -2695,7 +2972,7 @@ function tomCycleNext(P) {
   const bpm = old.querySelector('[data-pbpm]').value;
   P.playing = false; plStopSound(P); cancelAnimationFrame(P.raf);
   const opc = +sel.dataset.opc, pc = mod12(+sel.value + 5);
-  tomSet(P.day, P.blk, pc === opc ? null : { pc });
+  tomPatch(P.day, P.blk, { pc: pc === opc ? null : pc, lo: null });
   refreshDay([P.blk]);
   const nr = $(`#b-${P.blk} [data-pl]`), NP = nr && PL[nr.dataset.pl]; if (!NP) return true;
   nr.querySelectorAll('input[type=checkbox]').forEach(c => { const k = Object.keys(c.dataset)[0]; if (k in opts) c.checked = opts[k]; });
@@ -2731,17 +3008,18 @@ function viewDay(idx, parts) {
   const blocks = [];
   // 1 aquecimento
   const wid = dayWarm(d), w = WARM[wid], wex = warmEx(wid, d.sem);
-  const tw = w.esc ? (tz.warm = tomTab(d.id, 'warm', w.esc[0], w.esc[1], w.tab)) : null;
-  blocks.push(['warm', 'Aquecimento e técnica', mins.warm, () => `${tw ? tomBar(tw, d.id, true) : ''}<h3>${esc(wex.nome)}</h3><p>${linkTec(esc(w.dica))}</p>${tabBlock(tw ? tw.evs : parseTab(w.tab), 'std', wex.bpm[0], wex.sub, wex.bpm[1], { pick: w.pick, root: tw ? tw.root : undefined, esc: w.esc && w.esc[1], ex: wex.id, day: d.id, blk: 'warm' })}${bpmRow(wex, d.id)}<p class="src">Fonte: ${srcLinks(w.src)}</p>${resumoHtml(RESUMO.tec[WARM_TEC[wid]], seen, 1)}`]);
+  const tw = tomTab(d.id, 'warm', w.esc && w.esc[0], w.esc && w.esc[1], w.tab); if (!tw.noKey) tz.warm = tw;
+  blocks.push(['warm', 'Aquecimento e técnica', mins.warm, () => `${tomBar(tw, d.id, true)}<h3>${esc(wex.nome)}</h3><p>${linkTec(esc(w.dica))}</p>${tabBlock(tw.evs, tw.tuning, wex.bpm[0], wex.sub, wex.bpm[1], { pick: w.pick, root: tw.root, esc: w.esc && w.esc[1], ex: wex.id, day: d.id, blk: 'warm' })}${bpmRow(wex, d.id)}<p class="src">Fonte: ${srcLinks(w.src)}</p>${resumoHtml(RESUMO.tec[WARM_TEC[wid]], seen, 1)}`]);
   // 2 principal
   const mm = d.main;
-  const tm = mm.kind === 'scale' ? tomDiag(d.id, 'main', mm.diag, afin) : mm.kind === 'tech' && WARM[mm.warm].esc ? tomTab(d.id, 'main', WARM[mm.warm].esc[0], WARM[mm.warm].esc[1], WARM[mm.warm].tab) : mm.kind === 'chords' ? tomChords(d.id, mm) : null;
-  if (tm) tz.main = tm;
+  const mw = mm.kind === 'tech' && WARM[mm.warm];
+  const tm = mm.kind === 'scale' ? tomDiag(d.id, 'main', mm.diag) : mw ? tomTab(d.id, 'main', mw.esc && mw.esc[0], mw.esc && mw.esc[1], mw.tab) : mm.kind === 'chords' ? tomChords(d.id, mm) : null;
+  if (tm && !tm.noKey) tz.main = tm;
   blocks.push(['main', mainTitle(d), mins.main, () => mainBody(d, afin, tm) + resumoHtml(mainResumo(d), seen, 2)]);
   // 3 aplicação
   if (d.apply) {
-    const l = LICKS[d.apply], lex = lickEx(d.apply), tl = tz.apply = tomTab(d.id, 'apply', l.tom, l.esc, l.tab);
-    blocks.push(['apply', 'Aplicação musical', mins.apply, () => `${tomBar(tl, d.id, true)}<h3>${esc(l.nome)}</h3><p class="muted">${esc(nomeNota(tl.root))}, ${esc(escNome(l.esc))}${l.acordes ? ' · acordes ' + l.acordes.map(c => tl.root !== l.tom ? transChord(c, l.tom, tl.root) : c).join(' – ') : ''}</p><p>${linkTec(esc(l.dica))}</p>${tabBlock(tl.evs, l.afin || 'std', l.bpm[0], l.sub, l.bpm[1], { root: tl.root, esc: l.esc, ex: lex.id, day: d.id, blk: 'apply' })}${bpmRow(lex, d.id)}<p class="legend">h = hammer-on · p = pull-off · b = bend até a casa indicada · r = solta o bend · / = slide · ~ = vibrato · t = tapping · PM = palm mute · [ ] = notas juntas. <a href="#tecnicas">Ver todas as técnicas animadas</a></p>${resumoHtml(resumoEsc(l.esc), seen, 3, tecsHtml(l.tab))}`]);
+    const l = LICKS[d.apply], lex = lickEx(d.apply), tl = tz.apply = tomTab(d.id, 'apply', l.tom, l.esc, l.tab, l.afin || 'std');
+    blocks.push(['apply', 'Aplicação musical', mins.apply, () => `${tomBar(tl, d.id, true)}<h3>${esc(l.nome)}</h3><p class="muted">${esc(nomeNota(tl.root))}, ${esc(escNome(l.esc))}${l.acordes ? ' · acordes ' + l.acordes.map(c => tl.root !== l.tom ? transChord(c, l.tom, tl.root) : c).join(' – ') : ''}</p><p>${linkTec(esc(l.dica))}</p>${tabBlock(tl.evs, tl.tuning, l.bpm[0], l.sub, l.bpm[1], { root: tl.root, esc: l.esc, ex: lex.id, day: d.id, blk: 'apply' })}${bpmRow(lex, d.id)}<p class="legend">h = hammer-on · p = pull-off · b = bend até a casa indicada · r = solta o bend · / = slide · ~ = vibrato · t = tapping · PM = palm mute · [ ] = notas juntas. <a href="#tecnicas">Ver todas as técnicas animadas</a></p>${resumoHtml(resumoEsc(l.esc), seen, 3, tecsHtml(l.tab))}`]);
   }
   else blocks.push(['apply', 'Aplicação musical', mins.apply, () => `<p>Hoje a aplicação é o próprio treino de ouvido acima: depois de acertar, toque cada intervalo/riff na guitarra a partir de 3 notas diferentes.</p>`]);
   // revisão automática
@@ -2772,7 +3050,7 @@ function viewDay(idx, parts) {
   const tomDay = `<label class="tomday"><span>Tom do dia</span><select data-tomday="${d.id}" data-ref="${ref.opc}" data-blks="${blks}"><option value=""${dsel === '' ? ' selected' : ''}>Original (${esc(PC_LABEL[ref.opc])})</option>${dsel === 'mix' ? '<option value="mix" selected disabled>Cada exercício num tom</option>' : ''}${PC_LABEL.map((l, pc) => `<option value="${pc}"${dsel === String(pc) ? ' selected' : ''}>${l}</option>`).join('')}</select></label>`;
 
   const head = `<section class="dayhead band"><div class="crumbs"><a href="#plano">Módulo ${m.n}: ${esc(m.nome)}</a><span>Semana ${d.sem} de ${PLAN.weeks.length} · Dia ${d.dia} de 5</span></div>
-  <h1>${esc(d.titulo)}</h1><p class="sub">${esc(d.semTitulo)} · ${Object.values(mins).reduce((a, b) => a + b, 0)} min${d.revisao ? ' · dia de revisão' : ''}${ref.root !== ref.origRoot ? ` · <b class="tomtag">tocando em ${esc(nomeNota(ref.root))}</b>` : ''}</p>
+  <h1>${esc(d.titulo)}</h1><p class="sub">${esc(d.semTitulo)} · ${Object.values(mins).reduce((a, b) => a + b, 0)} min${d.revisao ? ' · dia de revisão' : ''}${ref.root !== ref.origRoot ? ` · <b class="tomtag">tocando em ${esc(nomeNota(ref.root))}</b>` : ''} · guitarra em <a href="#ajustes">${esc(afNm(userAfin()))}</a></p>
   <div class="daynav"><button class="primary" data-ses="">Iniciar sessão guiada</button><button class="ghost" data-go="${idx - 1}" ${idx === 0 ? 'disabled' : ''}>Dia anterior</button><button class="ghost" data-go="${nextIdx()}">Estudo de hoje</button><button class="ghost" data-go="${idx + 1}" ${idx === DAYS.length - 1 ? 'disabled' : ''}>Próximo dia</button>
   <button class="done ${rec.done ? 'is' : ''}" data-done="${d.id}">${rec.done ? 'Feito em ' + fmtDate(rec.at) + ' (desfazer)' : 'Marcar dia como feito'}</button></div>${tomDay}</section>`;
   if (parts) return { head, blocks, bodies };
@@ -2781,8 +3059,8 @@ function viewDay(idx, parts) {
   return h;
 }
 function mainTitle(d) { return { scale: 'Escala do dia', tech: 'Técnica principal', chords: 'Acordes e ritmo', quiz: 'Teoria aplicada', ear: 'Treino de ouvido' }[d.main.kind]; }
-function diagHtml(g, afin, extraEx) {
-  const r = resolveDiag(g, afin);
+function diagHtml(g) {
+  const r = resolveDiag(g, g.tuning || userAfin());
   const fingers = fingering(r.notes, r.kind === 'nps' ? 'nps' : 'pos');
   const id = 'f' + Math.random().toString(36).slice(2, 8);
   FBS[id] = { notes: r.notes, opts: { tuning: r.tuning, map: r.map, rootName: g.root, fingers } };
@@ -2798,10 +3076,10 @@ function mainBody(d, afin, t) {
   const mm = d.main;
   if (mm.kind === 'scale') {
     const g = t ? t.diag : mm.diag;
-    let h = (t ? tomBar(t, d.id, !!scaleEx(d) && resolveDiag(g, afin).kind !== 'map') : '') + diagHtml(g, afin);
+    let h = (t ? tomBar(t, d.id, !!scaleEx(d) && resolveDiag(g, g.tuning).kind !== 'map') : '') + diagHtml(g);
     const ex = scaleEx(d);
     if (ex) {
-      const r = resolveDiag(g, afin);
+      const r = resolveDiag(g, g.tuning);
       if (r.kind !== 'map' || r.seqNotes) {
         const ns = seqExercise(r.seqNotes || r.notes, mm.seq);
         h += `<h3>Exercício: ${esc(SEQ_INFO[mm.seq].nome)}</h3><p>${mm.seq === 'ascdesc' ? 'Suba e desça o desenho inteiro.' : mm.seq === 'six' ? 'Grupos de 6 notas subindo de 2 em 2 (ideia de agrupamento usada por Tremonti); comece cada grupo com palhetada para baixo.' : 'Mostrado subindo; depois faça descendo, espelhado.'} Palhetada alternada, notas iguais em volume.</p>${tabBlock(tabFromNotes(ns), r.tuning, ex.bpm[0], ex.sub, ex.bpm[1], { root: g.root, esc: g.esc, ex: ex.id, day: d.id, blk: 'main' })}${bpmRow(ex, d.id)}`;
@@ -2810,27 +3088,27 @@ function mainBody(d, afin, t) {
     return h;
   }
   if (mm.kind === 'tech') {
-    const w = WARM[mm.warm], ex = warmEx(mm.warm, d.sem), evs = t ? t.evs : parseTab(w.tab), wr = t ? t.root : w.esc && w.esc[0];
-    let h = `<h3>${esc(ex.nome)}</h3><p>${linkTec(esc(w.dica))}</p>${tabBlock(evs, 'std', ex.bpm[0], ex.sub, ex.bpm[1], { pick: w.pick, root: wr, esc: w.esc && w.esc[1], ex: ex.id, day: d.id, blk: 'main' })}${bpmRow(ex, d.id)}`;
-    if (w.esc) { const ns = []; const tm = TUNINGS.std.midi; tabNotes(evs).forEach(n => (n.f.match(/\d+/g) || []).forEach(f => { const k = n.s + ':' + f; if (!ns.find(x => x.k === k)) ns.push({ k, s: n.s, f: +f, midi: tm[n.s] + (+f) }); }));
-      const id = 'f' + Math.random().toString(36).slice(2, 8); FBS[id] = { notes: ns, opts: { tuning: 'std', map: degreeMap(wr, degsFor(w.esc[1])), rootName: wr, fingers: fingering(ns, 'pos') } };
+    const w = WARM[mm.warm], ex = warmEx(mm.warm, d.sem), evs = t.evs, wr = t.root;
+    let h = `<h3>${esc(ex.nome)}</h3><p>${linkTec(esc(w.dica))}</p>${tabBlock(evs, t.tuning, ex.bpm[0], ex.sub, ex.bpm[1], { pick: w.pick, root: wr, esc: w.esc && w.esc[1], ex: ex.id, day: d.id, blk: 'main' })}${bpmRow(ex, d.id)}`;
+    if (w.esc) { const ns = []; const tm = TUNINGS[t.tuning].midi; tabNotes(evs).forEach(n => (n.f.match(/\d+/g) || []).forEach(f => { const k = n.s + ':' + f; if (!ns.find(x => x.k === k)) ns.push({ k, s: n.s, f: +f, midi: tm[n.s] + (+f) }); }));
+      const id = 'f' + Math.random().toString(36).slice(2, 8); FBS[id] = { notes: ns, opts: { tuning: t.tuning, map: degreeMap(wr, degsFor(w.esc[1])), rootName: wr, fingers: fingering(ns, 'pos') } };
       h = `<div class="fig"><div class="fighead"><h3>Notas usadas no exercício</h3><p class="muted">${esc(nomeNota(wr))}, ${esc(escNome(w.esc[1]))}</p></div><div class="fbwrap" data-fb="${id}">${fretboard(ns, Object.assign({ label: store.settings.rot }, FBS[id].opts))}</div><div class="lblrow">${['nota', 'grau', 'dedo'].map(x => `<button class="seg ${store.settings.rot === x ? 'on' : ''}" data-rot="${x}">${x === 'nota' ? 'Notas' : x === 'grau' ? 'Graus' : 'Dedos'}</button>`).join('')}</div></div>` + h;
     }
-    return (t ? tomBar(t, d.id, true) : '') + h + `<p class="src">Fonte: ${srcLinks(w.src)}</p>`;
+    return tomBar(t, d.id, true) + h + `<p class="src">Fonte: ${srcLinks(w.src)}</p>`;
   }
   if (mm.kind === 'chords') {
-    const list = t ? t.chords : mm.nomes.map(n => ({ nome: n, frets: findVoicing(mm.afin, n) }));
+    const list = t.chords;
     const cards = list.map(({ nome: n, frets: fr }) => {
-      const ns = voicingNotes(fr, mm.afin), c = parseChord(n);
-      const id = 'f' + Math.random().toString(36).slice(2, 8); FBS[id] = { notes: ns, opts: { tuning: mm.afin, map: degreeMap(c.root, c.degs), rootName: c.root, voicing: fr, fingers: fingering(ns, 'pos') } };
+      const ns = voicingNotes(fr, t.tuning), c = parseChord(n);
+      const id = 'f' + Math.random().toString(36).slice(2, 8); FBS[id] = { notes: ns, opts: { tuning: t.tuning, map: degreeMap(c.root, c.degs), rootName: c.root, voicing: fr, fingers: fingering(ns, 'pos') } };
       return `<div class="chord"><h3>${esc(n)}</h3><p class="muted">${esc(CHORDS[c.q].nome)} · ${fr.map(x => x).join(' ')}</p><div class="fbwrap" data-fb="${id}">${fretboard(ns, Object.assign({ label: store.settings.rot }, FBS[id].opts))}</div></div>`;
     }).join('');
-    return `${t ? tomBar(t, d.id) : ''}<p class="muted">Afinação: ${esc(TUNINGS[mm.afin].nome)}. Casas da 6ª para a 1ª corda; x = corda abafada.</p><div class="chords">${cards}</div><div class="lblrow">${['nota', 'grau', 'dedo'].map(x => `<button class="seg ${store.settings.rot === x ? 'on' : ''}" data-rot="${x}">${x === 'nota' ? 'Notas' : x === 'grau' ? 'Graus' : 'Dedos'}</button>`).join('')}</div><h3>Exercício</h3><p>Troque entre os acordes no metrônomo: primeiro 1 acorde por compasso (4 palhetadas), depois 2 por compasso. Mão da palhetada nunca para.</p>${bpmRow(chordEx(d), d.id)}<p class="src">Fontes: ${srcLinks(['power', 'sus', 'add', mm.afin === 'dropD' ? 'dropD' : mm.afin === 'openD5' ? 'mrTunings' : 'palm'])}</p>`;
+    return `${tomBar(t, d.id)}<p class="muted">Afinação: ${esc(TUNINGS[t.tuning].nome)}. Casas da 6ª para a 1ª corda; x = corda abafada.</p><div class="chords">${cards}</div><div class="lblrow">${['nota', 'grau', 'dedo'].map(x => `<button class="seg ${store.settings.rot === x ? 'on' : ''}" data-rot="${x}">${x === 'nota' ? 'Notas' : x === 'grau' ? 'Graus' : 'Dedos'}</button>`).join('')}</div><h3>Exercício</h3><p>Troque entre os acordes no metrônomo: primeiro 1 acorde por compasso (4 palhetadas), depois 2 por compasso. Mão da palhetada nunca para.</p>${bpmRow(chordEx(d), d.id)}<p class="src">Fontes: ${srcLinks(['power', 'sus', 'add', mm.afin === 'dropD' ? 'dropD' : mm.afin === 'openD5' ? 'mrTunings' : 'palm'])}</p>`;
   }
   if (mm.kind === 'quiz') {
     const qs = quiz(mm.quiz, d.sem * 10 + d.dia);
     QUIZ[d.id] = qs;
-    let h = mm.diag ? diagHtml(mm.diag, afin) : '';
+    let h = mm.diag ? diagHtml(diagIn(mm.diag)) : '';
     h += `<h3>Teste rápido (${qs.length} perguntas)</h3><p class="muted">Gerado e conferido pelo próprio app a partir do campo harmônico.</p><ol class="quiz">${qs.map((q, i) => `<li><p>${esc(q.q)}</p><div class="opts">${q.opts.map(o => `<button class="opt" data-q="${d.id}:${i}" data-o="${esc(o)}">${esc(o)}</button>`).join('')}</div><p class="fb-q" id="qf-${d.id}-${i}"></p></li>`).join('')}</ol>`;
     if (mm.quiz.tipo === 'campo' || mm.quiz.tipo === 'grau' || mm.quiz.tipo === 'funcao') h += `<div class="tablewrap scroll"><table><thead><tr><th>Grau</th>${ROMAN.map(r => `<th>${r}</th>`).join('')}</tr></thead><tbody>${mm.quiz.tons.slice(0, 3).map(k => `<tr><td>${k} maior</td>${field(k).map(c => `<td>${esc(c)}</td>`).join('')}</tr>`).join('')}<tr><td>Função</td>${FUNC.map(f => `<td>${f}</td>`).join('')}</tr></tbody></table></div>`;
     return h;
@@ -2843,8 +3121,10 @@ function mainBody(d, afin, t) {
       <p class="src">Fontes: ${srcLinks(['interval', 'intRec'])}</p></div>`;
     }
     const r = EAR_RIFFS[mm.ear.id];
-    const tid = 't' + Math.random().toString(36).slice(2, 8); TABS[tid] = { evs: parseTab(r.tab), tuning: r.afin, bpm: r.bpm, sub: 'colcheias' };
-    return `<p>${esc(r.nome)}. Ouça quantas vezes quiser, ache as notas na guitarra e escreva a tab no papel. Só depois revele.</p><div class="row"><button data-play="${tid}" data-tempo="0">Ouvir em ${r.bpm} BPM</button><button class="ghost" data-play="${tid}" data-tempo="h">Ouvir devagar</button><button class="ghost" data-reveal="${tid}">Revelar tab</button></div><div class="reveal" id="rv-${tid}" hidden>${tabBlock(TABS[tid].evs, r.afin, r.bpm, 'colcheias')}</div><p class="src">Fonte: ${srcLinks(['ear'])}</p>`;
+    const k1 = afinAuto(r.afin, userAfin()), ad = adaptTab(parseTab(r.tab), r.afin, k1), ta = ad ? { kind: 'tab', k0: r.afin, tuning: k1, U: userAfin(), auto: true, d: ad.d, moved: ad.moved } : null;
+    const tid = 't' + Math.random().toString(36).slice(2, 8); TABS[tid] = { evs: ad ? ad.evs : parseTab(r.tab), tuning: ad ? k1 : r.afin, bpm: r.bpm, sub: 'colcheias' };
+    const an = ta ? afinNote(ta) : '';
+    return `${an ? `<p class="tomnote">${an}</p>` : ''}<p>${esc(r.nome)}. Ouça quantas vezes quiser, ache as notas na guitarra e escreva a tab no papel. Só depois revele.</p><div class="row"><button data-play="${tid}" data-tempo="0">Ouvir em ${r.bpm} BPM</button><button class="ghost" data-play="${tid}" data-tempo="h">Ouvir devagar</button><button class="ghost" data-reveal="${tid}">Revelar tab</button></div><div class="reveal" id="rv-${tid}" hidden>${tabBlock(TABS[tid].evs, TABS[tid].tuning, r.bpm, 'colcheias')}</div><p class="src">Fonte: ${srcLinks(['ear'])}</p>`;
   }
   return '';
 }
@@ -2879,15 +3159,36 @@ function viewSources() {
   <h2>Por que esta ordem</h2><p>A ordem segue o currículo que você propôs. Duas escolhas de método: (1) técnica aparece todo dia no aquecimento, não só no módulo 6, e (2) revisão intercalada no 5º dia de cada semana, apoiada em estudo com músicos avançados que achou a prática intercalada tão boa ou melhor que a prática em bloco (amostra pequena, resultado não conclusivo).</p>
   <ul class="srcs">${Object.values(SRC).map(s => `<li><a href="${s[1]}" target="_blank" rel="noopener">${esc(s[0])}</a></li>`).join('')}</ul></section>`;
 }
+function setGuitarAfin(k) {
+  if (!afinExiste(k)) return;
+  store.settings.afin = k; store.settings.v = Date.now(); persist('settings');
+  if (typeof TN !== 'undefined') { TN.preset = k; lsSet('gstudo.tn.preset', k); }
+  const y = scrollY; route(); scrollTo(0, y);
+}
+function notaOit(v) { const pc = mod12(v), o = Math.floor(v / 12) - 1; return SHARP[pc] === FLAT_NM[pc] ? SHARP[pc] + o : `${FLAT_NM[pc]}${o} / ${SHARP[pc]}${o}`; }
+function afinEditor() {
+  const m = store.settings.afinCustom || TUNINGS[userAfin()].midi, ds = m.map((x, s) => x - STD_MIDI[s]);
+  const rows = m.map((x, s) => { const o = []; for (let v = STD_MIDI[s] + AFIN_MIN; v <= STD_MIDI[s] + AFIN_MAX; v++) o.push(`<option value="${v}"${v === x ? ' selected' : ''}>${notaOit(v)} · ${(A4() * Math.pow(2, (v - 69) / 12)).toFixed(1)} Hz${v === STD_MIDI[s] ? ' (padrão)' : ''}</option>`); return `<label>${6 - s}ª corda <select data-afc="${s}">${o.join('')}</select></label>`; }).join('');
+  const w = [];
+  if (ds.some(x => x > 2)) w.push(`Corda acima de 1 tom do padrão: a tensão sobe e ela pode arrebentar, principalmente no bend; use corda mais fina (${srcLinks(['sjHigh'])}).`);
+  if (ds.some(x => x < -4)) w.push(`Corda mais de 2 tons abaixo do padrão: com o calibre comum ela fica frouxa e trasteja; use cordas mais grossas (${srcLinks(['daddDropC'])}).`);
+  return `<h2>Afinação personalizada</h2><p class="muted">Monte qualquer afinação de 6 cordas, corda por corda (de 1 oitava abaixo até 2 tons acima da padrão). Ela aparece em todos os menus como "Personalizada".</p>
+  <div class="afedit">${rows}</div>${w.map(x => `<p class="aviso">${x}</p>`).join('')}
+  <div class="row"><button class="ghost" data-afcopy="">Copiar a afinação atual da guitarra</button><button data-afset="custom"${store.settings.afin === 'custom' ? ' disabled' : ''}>${store.settings.afin === 'custom' ? 'Em uso na guitarra' : 'Usar a personalizada na guitarra'}</button></div>`;
+}
 function viewSettings() {
-  const s = store.settings;
+  const s = store.settings, U = userAfin();
   return `<section class="band"><h1>Ajustes</h1>
   <form id="setf" class="settings">
    <label>Minutos por sessão <select name="min">${[30, 35, 40, 45, 60].map(v => `<option ${v === s.min ? 'selected' : ''}>${v}</option>`).join('')}</select></label>
-   <label>Afinação dos diagramas de escala <select name="afin">${Object.entries(TUNINGS).map(([k, t]) => `<option value="${k}" ${k === s.afin ? 'selected' : ''}>${esc(t.nome)}</option>`).join('')}</select></label>
+   <label>Afinação da sua guitarra <select name="afin">${afinOpts(U, '')}</select></label>
    <label>Rótulo das notas <select name="rot">${[['nota', 'Nome da nota'], ['grau', 'Grau'], ['dedo', 'Dedo sugerido']].map(([k, n]) => `<option value="${k}" ${k === s.rot ? 'selected' : ''}>${n}</option>`).join('')}</select></label>
   </form>
-  <p class="muted">Licks e aquecimentos ficam escritos em afinação padrão. Em D padrão as mesmas casas soam 1 tom abaixo. Riffs de Drop D e Open D5 trazem a própria afinação.</p>
+  <p>Tudo segue a afinação da guitarra: diagramas, licks, aquecimentos, acordes, técnicas, treino de ouvido, afinador e placar. Quando a afinação desce ou sobe todas as cordas por igual (Eb, D, C# padrão), as casas ficam iguais às escritas e o app mostra as notas que soam de verdade. Exercícios de Drop D ou Open D5 pedem essa afinação na altura da sua (com a guitarra em Eb: Drop Db e Open D5 ½ tom abaixo). Em cada exercício também dá para escolher outra afinação. <span class="src">Fontes: ${srcLinks(['fretjamDown', 'wikiTun'])}</span></p>
+  <h2>Afinações do Mark Tremonti</h2><p class="muted">Creed, Alter Bridge e Tremonti. "Entrevista" é a palavra dele; "Ultimate Guitar" é transcrição feita por fãs, útil mas sem confirmação oficial.</p>
+  <div class="tablewrap scroll"><table class="aftab"><thead><tr><th>Afinação</th><th>Músicas</th><th>Fonte</th><th></th></tr></thead><tbody>${AFIN_TREMONTI.map(x => `<tr><td><b>${esc(TUNINGS[x.k].curto)}</b><br><span class="mono small">${esc(TUNINGS[x.k].cordas.join(' '))}</span></td><td>${esc(x.musicas)}</td><td class="small">${srcLinks(x.src)}</td><td>${U === x.k ? '<span class="ok small">em uso</span>' : `<button class="chip" data-afset="${x.k}">Usar</button>`}</td></tr>`).join('')}</tbody></table></div>
+  ${afinEditor()}
+  <p class="src">Fontes das afinações prontas: ${srcLinks(['wikiTun', 'fenderTun', 'fenderOpenC', 'thomannTun', 'mrTunings'])}</p>
   <h2>Cópia de segurança</h2><p id="cloud" class="muted"></p><div class="row"><button id="bk-copy" class="ghost">Copiar meus dados</button><button id="bk-show" class="ghost">Colar dados de backup</button></div>
   <div id="bk-area" hidden><textarea id="bk-text" rows="5" aria-label="Dados de backup"></textarea><button id="bk-load">Carregar backup</button></div><p id="bk-msg" class="muted"></p>${viewShortcuts()}</section>`;
 }
@@ -2895,7 +3196,7 @@ function viewSettings() {
 // ---------- Roteamento ----------
 function route() {
   const hsh = location.hash.slice(1) || 'hoje';
-  const main = $('#main');
+  const main = $('#main'); syncAfin();
   document.querySelectorAll('nav a').forEach(a => a.classList.toggle('on', a.getAttribute('href') === '#' + hsh || (hsh.startsWith('tec-') && a.getAttribute('href') === '#tecnicas') || (hsh.startsWith('s') && /^s\d+d\d$/.test(hsh) && a.getAttribute('href') === '#hoje')));
   drone(null, false); document.querySelectorAll('[data-drone]').forEach(b => b.classList.remove('on')); if (TN.refStop) TN.refStop(); cloud.dirty = false;
   if (PL_CUR) plStop(PL_CUR); for (const k of Object.keys(PL)) delete PL[k];
@@ -2991,7 +3292,9 @@ document.addEventListener('click', (e) => {
   const t = e.target.closest('button, a'); if (!t) return;
   const ds = t.dataset;
   if (ds.go !== undefined) { location.hash = DAYS[+ds.go].id; return; }
-  if (ds.tompos) { tomSet(ds.day, ds.tompos, { pc: +ds.pc, lo: +ds.lo }); refreshDay([ds.tompos]); return; }
+  if (ds.tompos) { tomPatch(ds.day, ds.tompos, { pc: +ds.pc, lo: +ds.lo }); refreshDay([ds.tompos]); return; }
+  if (ds.afset) { setGuitarAfin(ds.afset); return; }
+  if (ds.afcopy !== undefined) { store.settings.afinCustom = TUNINGS[userAfin()].midi.slice(); store.settings.v = Date.now(); syncAfin(); persist('settings'); const y = scrollY; route(); scrollTo(0, y); return; }
   if (ds.done) { const r = store.days[ds.done]; setDone(ds.done, !(r && r.done)); route(); return; }
   if (ds.timer) { startTimer(t); return; }
   if (ds.met) { loadChip(t, true); return; }
@@ -3022,15 +3325,17 @@ document.addEventListener('submit', (e) => {
 });
 document.addEventListener('change', (e) => {
   const t = e.target;
-  if (t.dataset && t.dataset.tom) { const pc = +t.value, b = t.dataset.tom; tomSet(t.dataset.day, b, pc === +t.dataset.opc ? null : { pc }); const c = tomCyc(t.dataset.day, b); if (c) tomCycSet(t.dataset.day, b, { start: pc }); refreshDay([b]); return; }
+  if (t.dataset && t.dataset.tomaf) { tomPatch(t.dataset.day, t.dataset.tomaf, { af: t.value || null, lo: null }); refreshDay([t.dataset.tomaf]); return; }
+  if (t.dataset && t.dataset.afc) { const m = (store.settings.afinCustom || TUNINGS[userAfin()].midi).slice(); m[+t.dataset.afc] = +t.value; store.settings.afinCustom = m; store.settings.v = Date.now(); syncAfin(); persist('settings'); const y = scrollY; route(); scrollTo(0, y); return; }
+  if (t.dataset && t.dataset.tom) { const pc = +t.value, b = t.dataset.tom; tomPatch(t.dataset.day, b, { pc: pc === +t.dataset.opc ? null : pc, lo: null }); const c = tomCyc(t.dataset.day, b); if (c) tomCycSet(t.dataset.day, b, { start: pc }); refreshDay([b]); return; }
   if (t.dataset && t.dataset.tomcyc) { tomCycSet(t.dataset.day, t.dataset.tomcyc, t.checked ? { start: +t.dataset.pc } : null); refreshDay([t.dataset.tomcyc]); return; }
   if (t.dataset && t.dataset.tomday) {
     const day = t.dataset.tomday, rec = store.days[day] || (store.days[day] = {});
-    if (t.value === '') rec.tom = {};
-    else { const iv = mod12(+t.value - +t.dataset.ref); rec.tom = {}; t.dataset.blks.split(',').forEach(x => { const [k, opc] = x.split(':'); if (iv) rec.tom[k] = { pc: mod12(+opc + iv) }; }); }
+    if (t.value === '') { const old = rec.tom || {}; rec.tom = {}; Object.entries(old).forEach(([k, v]) => { if (v.af) rec.tom[k] = { af: v.af }; }); }
+    else { const iv = mod12(+t.value - +t.dataset.ref), old = rec.tom || {}; rec.tom = {}; t.dataset.blks.split(',').forEach(x => { const [k, opc] = x.split(':'); if (iv) rec.tom[k] = { pc: mod12(+opc + iv) }; }); Object.entries(old).forEach(([k, v]) => { if (v.af) rec.tom[k] = Object.assign(rec.tom[k] || {}, { af: v.af }); }); }
     rec.ts = Date.now(); persist(day); refreshDay(null); return;
   }
-  if (t.closest('#setf')) { const fd = new FormData($('#setf')); store.settings.min = +fd.get('min'); store.settings.afin = fd.get('afin'); store.settings.rot = fd.get('rot'); store.settings.v = Date.now(); persist('settings'); setCloud(cloud.status); }
+  if (t.closest('#setf')) { const fd = new FormData($('#setf')), af = fd.get('afin'); store.settings.min = +fd.get('min'); store.settings.rot = fd.get('rot'); if (af !== store.settings.afin) { setGuitarAfin(af); return; } store.settings.v = Date.now(); persist('settings'); setCloud(cloud.status); }
   if (t.id === 'metbpm') { MET.bpm = clampBpm(t.value); saveMet(); renderMet(); }
   if (t.id === 'metsub') { MET.sub = +t.value; saveMet(); }
   if (t.id === 'metbeats') { MET.beats = +t.value; saveMet(); renderMet(); }
