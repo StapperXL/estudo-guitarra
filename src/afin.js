@@ -170,7 +170,8 @@ function genVoicing(name, k, ref) {
           const last = snd[snd.length - 1].i, gaps = fr.slice(sL, last + 1).filter(f => f === 'x').length;
           if (gaps > 1) return;
           const avg = pr.length ? pr.reduce((x, y) => x + y, 0) / pr.length : 0;
-          const cost = Math.abs(bassM - tb) * 1.2 + Math.abs(sL - tl) * 3 + Math.abs(snd.length - tn) * 2 + gaps * 4 + fingers * 0.5 + avg * 0.1 + (got.has(opt5) || opt5 < 0 ? 0 : 1.5);
+          const openHigh = mn >= 5 && snd.some(x => x.f === 0) ? 2 : 0; // corda solta junto de casas altas é desenho desconfortável
+          const cost = openHigh + Math.abs(bassM - tb) * 1.2 + Math.abs(sL - tl) * 3 + Math.abs(snd.length - tn) * 2 + gaps * 4 + fingers * 0.5 + avg * 0.1 + (got.has(opt5) || opt5 < 0 ? 0 : 1.5);
           if (!best || cost < best.cost) best = { cost, fr: fr.slice() };
           return;
         }

@@ -18,11 +18,11 @@ const { chromium } = require('/opt/node-tools/node_modules/playwright');
     out.push('nota principal: ' + await p.textContent('#b-main .tomnote').catch(() => '-'));
     out.push('tab lick: ' + (await p.$eval('#b-apply pre.tab', e => e.textContent.split('\n').map(l => l.slice(0, 3)).join(','))));
     out.push('impro: ' + await p.$$eval('#b-impro .prog span', e => e.map(x => x.textContent).join(' ')) + ' | ' + await p.textContent('#b-impro .tomnote').catch(() => '-'));
-    // troca manual do lick para Open G
+    // troca no menu do lick para Open G: vale para todos os exercícios (afinação única)
     await p.selectOption('#b-apply [data-tomaf]', 'openG'); await p.waitForTimeout(400);
-    out.push('lick em Open G: ' + await p.textContent('#b-apply .tomnote').catch(() => '-'));
+    out.push('lick em Open G: ' + await p.textContent('#b-apply .tomnote').catch(() => '-') + ' | menus: ' + (await p.$$eval('[data-tomaf]', s => s.map(x => x.value))).join(','));
     await p.click('#b-apply [data-pplay]'); await p.waitForTimeout(900); await p.click('#b-apply [data-pplay]');
-    await p.selectOption('#b-apply [data-tomaf]', ''); await p.waitForTimeout(300);
+    await p.selectOption('#b-apply [data-tomaf]', 'ebStd'); await p.waitForTimeout(300);
     // dia de acordes em Drop D
     await go('s25d1');
     out.push('acordes: ' + await p.$$eval('#b-main .chord h3', e => e.map(x => x.textContent).join(' ')) + ' | ' + await p.textContent('#b-main .tomnote').catch(() => '-'));

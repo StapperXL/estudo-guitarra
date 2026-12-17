@@ -149,6 +149,8 @@ textarea{width:100%;max-width:640px;font-family:"JetBrains Mono",monospace;font-
 .fb .adot.tapd circle{fill:#111;stroke:#fff;stroke-width:3}.fb .adot.tapd text{fill:#fff}
 .fb .adot.off circle{fill:#6b7078}
 .fb .ripple{fill:none;stroke:#fff;stroke-width:2}
+.fb .hand .palm{fill:rgba(224,172,130,.2);stroke:rgba(224,172,130,.55);stroke-width:1.2}.fb .hand .fing{stroke:rgba(224,172,130,.3);stroke-width:14;stroke-linecap:round}.fb .hand .fing.on{stroke:rgba(240,184,138,.72)}.fb .hand .fing.sup{stroke:rgba(240,184,138,.45)}.fb .hand .ftip{fill:#f0b88a;stroke:#0d0e10;stroke-width:1.2}.fb .hand .ftip.sup{fill:#b98d6a}.fb .hand .fnum2{font:700 11px Inter,sans-serif;text-anchor:middle;fill:#1a1208}.fb .hand .fnum2.idle{fill:rgba(238,234,226,.6)}
+.plad{margin:.4rem 0 0;padding:.35rem .5rem;border-left:3px solid var(--acc,#7fb2ff);background:rgba(127,178,255,.07)}details.later{margin:.6rem 0}details.later summary{cursor:pointer;font-weight:600}
 .fb .nextring{fill:none;stroke:#7fb2ff;stroke-width:2;stroke-dasharray:4 4;opacity:.9}
 .fb .arc{fill:none;stroke:#7fb2ff;stroke-width:3;stroke-linecap:round}.fb .arclab{fill:#7fb2ff;font:700 14px Inter;text-anchor:middle}
 .fb .strum{stroke:var(--red);stroke-width:4;stroke-linecap:round}
@@ -1482,7 +1484,8 @@ function genVoicing(name, k, ref) {
           const last = snd[snd.length - 1].i, gaps = fr.slice(sL, last + 1).filter(f => f === 'x').length;
           if (gaps > 1) return;
           const avg = pr.length ? pr.reduce((x, y) => x + y, 0) / pr.length : 0;
-          const cost = Math.abs(bassM - tb) * 1.2 + Math.abs(sL - tl) * 3 + Math.abs(snd.length - tn) * 2 + gaps * 4 + fingers * 0.5 + avg * 0.1 + (got.has(opt5) || opt5 < 0 ? 0 : 1.5);
+          const openHigh = mn >= 5 && snd.some(x => x.f === 0) ? 2 : 0; // corda solta junto de casas altas é desenho desconfortável
+          const cost = openHigh + Math.abs(bassM - tb) * 1.2 + Math.abs(sL - tl) * 3 + Math.abs(snd.length - tn) * 2 + gaps * 4 + fingers * 0.5 + avg * 0.1 + (got.has(opt5) || opt5 < 0 ? 0 : 1.5);
           if (!best || cost < best.cost) best = { cost, fr: fr.slice() };
           return;
         }
@@ -1608,11 +1611,13 @@ function geom(fr) {
   g.xL = start === 0 ? X0 - 30 : X0; g.xR = g.lx(hi);
   return g;
 }
-function animBoard(tl, tuning, ctx) {
+function animBoard(tl, tuning, ctx, hand) {
   const pos = new Map();
   tl.steps.forEach(x => { if (x.kind === 'chord') x.notes.forEach(n => pos.set(n.s + ':' + n.f, n)); else { pos.set(x.s + ':' + x.f, { s: x.s, f: x.f }); if (x.from !== undefined && x.kind !== 'r') pos.set(x.s + ':' + x.from, { s: x.s, f: x.from }); } });
-  const P = [...pos.values()], g = geom(P.map(p => p.f)), tm = TUNINGS[tuning].midi;
-  let h = `<svg viewBox="0 0 ${g.W} ${g.H}" class="fb anim" style="max-width:${Math.round(g.W * 1.45)}px" role="img" aria-label="Braço animado">`;
+  // o braço mostra também as casas onde a mão fica (dedos de apoio do bend e dedos livres)
+  const hf = []; (hand || []).forEach(h => { if (h.notes.some(n => n.f > 0) || (h.sup && h.sup.length)) { hf.push(h.p, Math.min(22, h.p + 3)); } });
+  const P = [...pos.values()], g = geom(P.map(p => p.f).concat(hf)), tm = TUNINGS[tuning].midi;
+  let h = `<svg viewBox="0 -50 ${g.W} ${g.H + 50}" class="fb anim" style="max-width:${Math.round(g.W * 1.45)}px" role="img" aria-label="Braço animado">`;
   h += `<rect x="${g.X0}" y="${g.Y0 - 12}" width="${g.lx(g.hi) - g.X0}" height="${g.SH * 5 + 24}" rx="3" class="wood"/>`;
   for (let k = g.start + 1; k <= g.hi; k++) {
     const cx = (g.lx(k - 1) + g.lx(k)) / 2, my = g.Y0 + g.SH * 2.5;
@@ -1631,6 +1636,71 @@ function animBoard(tl, tuning, ctx) {
   return { svg: h, g };
 }
 
+// Mão que digita (mão esquerda). A casa do dedo 1 ("posição") é escolhida para trocar de posição o mínimo possível:
+// um dedo por casa (dedo 1 na casa da posição, dedo 4 três casas acima; abrir 1 casa a mais custa um pouco),
+// bend de preferência com o dedo 3 apoiado pelos dedos 2 e 1, slide leva o mesmo dedo, tapping é da mão direita, corda solta sem dedo.
+function handPlan(tl) {
+  const S = tl.steps, PMAX = 22, n = S.length; if (!n) return [];
+  const notesOf = (x) => x.kind === 'chord' ? x.notes : x.kind === 'tap' ? [] : (x.kind === 'h' || x.kind === 'p') ? [{ s: x.s, f: x.f }, { s: x.s, f: x.from }] : [{ s: x.s, f: x.f }];
+  const cost = (x, p) => {
+    let c = 0;
+    for (const nt of notesOf(x)) { if (!(nt.f > 0)) continue; const k = nt.f - p + 1; if (k < 0 || k > 5) c += 100; else if (k === 0 || k === 5) c += 2; }
+    if (x.kind === 'b' || x.kind === 'r') { const k = x.f - p + 1; c += k === 3 ? 0 : 4; } // bend com o anelar, apoiado por médio e indicador
+    if (x.kind === 'chord') { const fr = x.notes.map(nt => nt.f).filter(f => f > 0); if (fr.length && p !== Math.min(...fr)) c += 0.6; } // acorde: dedo 1 na casa mais baixa
+    return c;
+  };
+  const dp = [], bk = [];
+  for (let i = 0; i < n; i++) {
+    dp.push(new Array(PMAX + 1).fill(Infinity)); bk.push(new Array(PMAX + 1).fill(1));
+    for (let p = 1; p <= PMAX; p++) {
+      const c = cost(S[i], p);
+      if (!i) { dp[i][p] = c + p * 0.01; continue; }
+      let best = Infinity, bq = 1;
+      for (let q = 1; q <= PMAX; q++) {
+        const x = S[i], t = p === q || (x.kind === 'slide' && p - q === x.f - x.from) ? 0 : 2 + 0.3 * Math.abs(p - q), v = dp[i - 1][q] + t;
+        if (v < best) { best = v; bq = q; }
+      }
+      dp[i][p] = best + c; bk[i][p] = bq;
+    }
+  }
+  const ps = new Array(n); let p = 1; for (let q = 1; q <= PMAX; q++) if (dp[n - 1][q] < dp[n - 1][p]) p = q;
+  for (let i = n - 1; i >= 0; i--) { ps[i] = p; p = bk[i][p]; }
+  return S.map((x, i) => {
+    const p = ps[i], fin = (f) => f > 0 ? Math.max(1, Math.min(4, f - p + 1)) : 0;
+    if (x.kind === 'tap') return { p, notes: [] };
+    const ns = notesOf(x).map(nt => ({ s: nt.s, f: nt.f, fin: fin(nt.f) }));
+    if (x.kind === 'chord') { // notas na mesma casa em cordas diferentes: dedos vizinhos (ex.: power chord 1-3-4, E5 1-2); 4 ou mais na mesma casa = pestana com o dedo 1
+      const fr = ns.filter(nt => nt.fin), barre = fr.length >= 4 && fr.filter(nt => nt.f === Math.min(...fr.map(z => z.f))).length >= 3;
+      const used = new Set(); ns.sort((a, b) => a.s - b.s).forEach(nt => { if (!nt.fin) return; if (!(barre && nt.fin === 1)) while (used.has(nt.fin) && nt.fin < 4) nt.fin++; used.add(nt.fin); });
+    }
+    const sup = [];
+    if (x.kind === 'b' || x.kind === 'r') { const k = fin(x.f); for (let j = k - 1; j >= Math.max(1, k - 2); j--) { const f = x.f - (k - j); if (f > 0) sup.push({ s: x.s, f, fin: j }); } }
+    return { p, notes: ns, sup };
+  });
+}
+function handSvg(P, i, tips) {
+  const hp = P.hand && P.hand[i]; if (!hp || P.showHand === false) return '';
+  const g = P.g, top = g.Y0 - 12, cx = (k) => g.fx(Math.min(g.hi, Math.max(1, hp.p + k)));
+  const x0 = cx(0) - g.FW * 0.45, x1 = cx(3) + g.FW * 0.45, act = new Map();
+  hp.notes.forEach(nt => { if (nt.fin) act.set(nt.fin, nt); }); (hp.sup || []).forEach(nt => { if (!act.has(nt.fin)) act.set(nt.fin, Object.assign({ sup: true }, nt)); });
+  let h = `<g class="hand"><rect x="${x0.toFixed(1)}" y="${top - 46}" width="${(x1 - x0).toFixed(1)}" height="34" rx="16" class="palm"/>`;
+  for (let k = 1; k <= 4; k++) {
+    const nt = act.get(k), bx = cx(k - 1);
+    if (nt) { const t = tips.get(nt.s + ':' + nt.f) || { x: g.fx(nt.f), y: g.sy(nt.s) }, ty = t.y - 21, c = nt.sup ? 'sup' : 'on'; h += `<line x1="${bx.toFixed(1)}" y1="${top - 20}" x2="${t.x.toFixed(1)}" y2="${ty.toFixed(1)}" class="fing ${c}"/><circle cx="${t.x.toFixed(1)}" cy="${ty.toFixed(1)}" r="9" class="ftip ${c}"/><text x="${t.x.toFixed(1)}" y="${(ty + 4).toFixed(1)}" class="fnum2">${k}</text>`; }
+    else h += `<line x1="${bx.toFixed(1)}" y1="${top - 20}" x2="${bx.toFixed(1)}" y2="${top - 6}" class="fing idle"/><text x="${bx.toFixed(1)}" y="${top - 25}" class="fnum2 idle">${k}</text>`;
+  }
+  return h + '</g>';
+}
+const FIN_NOME = ['', 'indicador', 'médio', 'anelar', 'mínimo'];
+function handTxt(P, idx) {
+  const hp = P.hand && P.hand[idx], st = P.tl.steps[idx]; if (!hp || !st) return '';
+  if (st.kind === 'tap') return '';
+  const on = hp.notes.filter(n => n.fin); if (!on.length) return ' · corda solta, sem dedo';
+  if (st.kind === 'chord') return ' · ' + on.slice().sort((a, b) => b.s - a.s).map(n => `${6 - n.s}ª corda dedo ${n.fin}`).join(', ');
+  const m = on.find(n => n.f === st.f) || on[0];
+  return ` · dedo ${m.fin} (${FIN_NOME[m.fin]})${hp.sup && hp.sup.length ? `, apoiado pelo${hp.sup.length > 1 ? 's dedos ' + hp.sup.map(n => n.fin).join(' e ') : ' dedo ' + hp.sup[0].fin}` : ''}`;
+}
+
 // Desenho de cada quadro
 const ease = (x) => 1 - Math.pow(1 - Math.min(1, Math.max(0, x)), 3);
 function noteLabel(P, s, f) {
@@ -1647,7 +1717,7 @@ function drawFrame(P, idx, prog, el) {
   const g = P.g, st = P.tl.steps[idx], fx = P.fxl, strs = P.strs;
   strs.forEach((p, s) => p.setAttribute('d', `M${g.xL} ${g.sy(s)} L${g.xR + 24} ${g.sy(s)}`));
   if (!st) { fx.innerHTML = ''; return; }
-  let h = '';
+  let h = ''; const tips = new Map(), H = () => handSvg(P, idx, tips);
   const nx = P.tl.steps[idx + 1];
   if (nx && nx.kind !== 'b' && nx.kind !== 'r') { (nx.kind === 'chord' ? nx.notes : [nx]).forEach(n => { h += `<circle cx="${g.fx(n.f)}" cy="${g.sy(n.s)}" r="15" class="nextring"/>`; }); }
   const vibY = (x) => x.vib && prog > 1 / x.slots ? Math.sin(el * 2 * Math.PI * 5.5) * 3.2 : 0;
@@ -1660,7 +1730,7 @@ function drawFrame(P, idx, prog, el) {
     const yy = y1 + (y2 - y1) * ease(el / 0.12);
     h += `<line x1="${xs}" y1="${y1}" x2="${xs}" y2="${yy.toFixed(1)}" class="strum"/><path d="M${xs - 6} ${(yy - 8).toFixed(1)} L${xs} ${yy.toFixed(1)} L${xs + 6} ${(yy - 8).toFixed(1)}" class="strum" fill="none"/>`;
     st.notes.forEach(n => { vibrate(n.s, g.fx(n.f) + 40, (st.pm ? 1 : 2.5) * Math.exp(-el * 5) * Math.sin(el * 110)); h += ring(g.fx(n.f), g.sy(n.s)) + dotSvg(P, g.fx(n.f), g.sy(n.s), n.s, n.f, 'on', pulse); });
-    fx.innerHTML = h + pmMark; return;
+    fx.innerHTML = H() + h + pmMark; return;
   }
   const y = g.sy(st.s), x = g.fx(st.f);
   if (st.kind === 'pick' || st.kind === 'tap') {
@@ -1673,25 +1743,25 @@ function drawFrame(P, idx, prog, el) {
     const len = Math.abs(x - x0) + 40, drawn = ease(el / 0.18);
     h += `<path d="${d}" class="arc" style="stroke-dasharray:${len};stroke-dashoffset:${(len * (1 - drawn)).toFixed(1)}"/><text x="${(x0 + x) / 2}" y="${up + 6}" class="arclab">${st.kind === 'h' ? 'H' : 'P'}</text>`;
     if (st.kind === 'p') { const fo = Math.min(1, el / 0.25); h += `<g style="opacity:${(1 - fo).toFixed(2)}">${dotSvg(P, x0, y + fo * 8, st.s, st.from, 'off', 1)}</g>`; }
-    const drop = st.kind === 'h' ? (1 - ease(el / 0.1)) * -10 : 0, vy = vibY(st);
+    const drop = st.kind === 'h' ? (1 - ease(el / 0.1)) * -10 : 0, vy = vibY(st); tips.set(st.s + ':' + st.f, { x, y: y + drop + vy });
     vibrate(st.s, x + 30, 1.6 * Math.exp(-el * 6) * Math.sin(el * 110) + vy);
     h += dotSvg(P, x, y + drop + vy, st.s, st.f, 'on', st.kind === 'h' ? 1 + 0.25 * Math.exp(-el * 10) : 1);
   } else if (st.kind === 'b' || st.kind === 'r') {
     const sign = st.s >= 2 ? 1 : -1, full = Math.min(st.amt * g.SH * 0.34, g.SH * 0.9) * sign;
     const sl = P.slot || 0.3, k = st.kind === 'b' ? ease(el / sl / 0.7) : 1 - ease(el / sl / 0.7);
-    const vy = vibY(st), dy = full * k + vy;
+    const vy = vibY(st), dy = full * k + vy; [0, 1, 2].forEach(j => tips.set(st.s + ':' + (st.f - j), { x: g.fx(Math.max(1, st.f - j)), y: y + dy }));
     const xn = g.lx(0) - 30, xb = g.lx(25), yl = y + dy * (g.xL - xn) / (x - xn), yr = y + dy * (xb - (g.xR + 24)) / (xb - x);
     strs[st.s].setAttribute('d', `M${g.xL} ${yl.toFixed(1)} L${x} ${(y + dy).toFixed(1)} L${g.xR + 24} ${yr.toFixed(1)}`);
     h += `<line x1="${x}" y1="${y}" x2="${x}" y2="${(y + full).toFixed(1)}" class="bendguide"/><circle cx="${x}" cy="${(y + full).toFixed(1)}" r="14" class="bendtarget"/>`;
     h += `<text x="${x + 20}" y="${(y + full / 2 + 4).toFixed(1)}" class="bendlab">${st.kind === 'b' ? 'BEND +' + bendTxt(st.amt) : 'SOLTA → casa ' + st.f}</text>`;
     h += dotSvg(P, x, y + dy, st.s, st.f, 'on', 1);
   } else if (st.kind === 'slide') {
-    const x0 = g.fx(st.from), xx = x0 + (x - x0) * ease(prog / 0.8), vy = vibY(st);
+    const x0 = g.fx(st.from), xx = x0 + (x - x0) * ease(prog / 0.8), vy = vibY(st); tips.set(st.s + ':' + st.f, { x: xx, y: y + vy });
     h += `<line x1="${x0}" y1="${y}" x2="${xx.toFixed(1)}" y2="${y}" class="trail"/><text x="${(x0 + x) / 2}" y="${y - 18}" class="arclab">slide</text>`;
     vibrate(st.s, xx + 30, 1.2 * Math.sin(el * 90) * Math.exp(-el * 4) + vy);
     h += dotSvg(P, xx, y + vy, st.s, st.f, 'on', 1);
   }
-  fx.innerHTML = h + pmMark;
+  fx.innerHTML = H() + h + pmMark;
 }
 function stepInfo(P, st) {
   if (!st) return { t: 'Pronto', s: 'Aperte Play ou use os botões de passo.' , pick: null };
@@ -1706,7 +1776,7 @@ function stepInfo(P, st) {
     case 'b': return { t: `Bend de ${bendTxt(st.amt)}`, s: `Casa ${st.f}: ${st.s >= 2 ? 'empurre a corda em direção às cordas graves' : 'puxe a corda em direção às cordas agudas'} até soar como a casa ${st.target} (${nome(st.s, st.target)}). Use 2 ou 3 dedos${vib}.`, pick: null };
     case 'r': return { t: 'Release', s: `Sem palhetar: volte a corda devagar até a altura da casa ${st.f} (${nome(st.s, st.f)}).`, pick: null };
     case 'slide': return { t: 'Slide', s: `Sem tirar a pressão do dedo, deslize da casa ${st.from} até a casa ${st.f} (${nome(st.s, st.f)})${vib}.`, pick: null };
-    case 'chord': return { t: `Acorde: palhetada para baixo${pm}`, s: `Cordas ${st.notes.map(n => 6 - n.s).sort().join('-')}: casas ${st.notes.slice().sort((a, b) => a.s - b.s).map(n => n.f).join('-')}`, pick: 'down' };
+    case 'chord': return { t: `Acorde: palhetada para baixo${pm}`, s: st.notes.slice().sort((a, b) => a.s - b.s).map(n => `${6 - n.s}ª ${n.f ? 'casa ' + n.f : 'solta'}`).join(', '), pick: 'down' };
   }
   return { t: '', s: '', pick: null };
 }
@@ -1714,7 +1784,7 @@ const PICKSVG = { down: '<svg viewBox="0 0 40 48" aria-hidden="true"><path d="M8
 function setInfo(P, idx) {
   if (P.lastIdx === idx) return; P.lastIdx = idx;
   const st = P.tl.steps[idx], inf = stepInfo(P, st), root = P.root;
-  root.querySelector('.ptech').textContent = inf.t; root.querySelector('.psub').textContent = inf.s;
+  root.querySelector('.ptech').textContent = inf.t; root.querySelector('.psub').textContent = inf.s + (st && P.showHand !== false ? handTxt(P, idx) : '');
   const pk = root.querySelector('.ppick'); pk.innerHTML = inf.pick ? PICKSVG[inf.pick] + `<span>${inf.pick === 'down' ? 'para baixo' : 'para cima'}</span>` : `<span class="nopick">${st && (st.kind === 'h' || st.kind === 'p' || st.kind === 'b' || st.kind === 'r' || st.kind === 'slide') ? 'sem palhetar' : st && st.kind === 'tap' ? 'mão direita' : ''}</span>`;
   pk.className = 'ppick' + (inf.pick ? ' ' + inf.pick : '');
   root.querySelectorAll('.tabhl .on').forEach(x => x.classList.remove('on'));
@@ -1732,9 +1802,9 @@ function bpmLadder(bpm, alvo) {
   return [...vs].filter(v => v >= lo && v <= Math.max(hi, alvo)).sort((a, b) => a - b).map(v => [v, `${v} BPM${v === bpm ? (alvo > bpm ? ' (início)' : ' (sugerido)') : v === alvo && alvo > bpm ? ' (alvo)' : v === lo ? ' (devagar)' : ''}`]);
 }
 function playerHtml(id, evs, tuning, o) {
-  const tl = buildTimeline(evs, o.pick);
-  const b = animBoard(tl, tuning, o.ctx);
-  PL[id] = { id, evs, tuning, tl, g: b.g, ctx: o.ctx, bpm0: o.bpm, alvo: o.alvo || o.bpm, sub: o.sub, idx: -1, playing: false, ex: o.ex, day: o.day, blk: o.blk };
+  const tl = buildTimeline(evs, o.pick), hand = handPlan(tl);
+  const b = animBoard(tl, tuning, o.ctx, hand);
+  PL[id] = { id, evs, tuning, tl, hand, g: b.g, ctx: o.ctx, bpm0: o.bpm, alvo: o.alvo || o.bpm, sub: o.sub, idx: -1, playing: false, ex: o.ex, day: o.day, blk: o.blk };
   const { blocks, names } = tabBlocks(evs, tuning);
   const tabh = blocks.map(bl => {
     const pm = bl.pm.some(x => x.t.trim()) ? `    ${bl.pm.map(x => `<span data-c="${x.c}">${esc(x.t)}</span>`).join('')}\n` : '';
@@ -1743,10 +1813,10 @@ function playerHtml(id, evs, tuning, o) {
   const sp = bpmLadder(o.bpm, o.alvo);
   return `<div class="player" data-pl="${id}">
   <div class="pstage"><div class="pboard">${b.svg}</div>
-  <div class="pside"><div class="ppick"></div><p class="ptech">Pronto</p><p class="psub">Aperte Play ou use os botões de passo.</p><p class="pcount mono">0 / ${tl.steps.length}</p><p class="pfb"></p></div></div>
+  <div class="pside"><div class="ppick"></div><p class="ptech">Pronto</p><p class="psub">Aperte Play ou use os botões de passo.</p><p class="pcount mono">0 / ${tl.steps.length}</p><p class="plad small"${o.alvo > o.bpm ? '' : ' hidden'}>${o.alvo > o.bpm ? `Subir BPM sozinho: começa em ${o.bpm} e sobe 5 a cada 3 voltas limpas até ${o.alvo}.` : ''}</p><p class="pfb"></p></div></div>
   <div class="pctl"><button class="primary" data-pplay="${id}">Play</button><button class="ghost sq" data-pstep="${id}" data-d="-1" aria-label="Passo anterior">◀</button><button class="ghost sq" data-pstep="${id}" data-d="1" aria-label="Próximo passo">▶</button>
   <select data-pbpm="${id}" aria-label="Andamento">${sp.map(([v, l]) => `<option value="${v}"${v === o.bpm ? ' selected' : ''}>${l}</option>`).join('')}</select>
-  <label class="inline small"><input type="checkbox" data-ploop="${id}" checked> Repetir</label><label class="inline small"><input type="checkbox" data-pcnt="${id}" checked> Contagem</label><label class="inline small"><input type="checkbox" data-pclk="${id}"> Clique junto</label><label class="inline small"><input type="checkbox" data-psyn="${id}" checked> Som do exemplo</label>${MIC_OK ? `<label class="inline small sclab"><input type="checkbox" data-pscore="${id}"> Placar (guitarra ligada)</label>` : ''}
+  ${o.alvo > o.bpm ? `<label class="inline small" title="Começa no BPM escolhido e sobe 5 BPM a cada 3 voltas limpas seguidas, até o alvo"><input type="checkbox" data-plad="${id}" checked> Subir BPM sozinho</label>` : ''}<label class="inline small"><input type="checkbox" data-ploop="${id}" checked> Repetir</label><label class="inline small"><input type="checkbox" data-phand="${id}" checked> Mão e dedos</label><label class="inline small"><input type="checkbox" data-pcnt="${id}" checked> Contagem</label><label class="inline small"><input type="checkbox" data-pclk="${id}"> Clique junto</label><label class="inline small"><input type="checkbox" data-psyn="${id}" checked> Som do exemplo</label>${MIC_OK ? `<label class="inline small sclab"><input type="checkbox" data-pscore="${id}"> Placar (guitarra ligada)</label>` : ''}
   <button class="ghost" data-copy="${id}">Copiar tab</button></div>
   <div class="pscore" hidden></div>
   <pre class="tab tabhl">${tabh}</pre>
@@ -1765,13 +1835,16 @@ async function plToggle(P) {
   plPlay(P);
 }
 document.addEventListener('change', (e) => {
-  const t = e.target; if (!t.dataset || !t.dataset.pscore) return;
+  const t = e.target; if (!t.dataset) return;
+  if (t.dataset.phand) { const P = PL[t.dataset.phand]; if (P) { P.showHand = t.checked; if (P.root && P.fxl) { P.lastIdx = null; drawFrame(P, P.idx, 1, 1); setInfo(P, P.idx); } } return; }
+  if (t.dataset.pbpm || t.dataset.plad) { const P = PL[t.dataset.pbpm || t.dataset.plad]; if (P) { P.lad = { n: 0 }; if (P.root) ladShow(P); } return; }
+  if (!t.dataset.pscore) return;
   const r = plRoot(t.dataset.pscore); if (!r || !t.checked) return;
   // tocando junto: o app só dá o clique, para não confundir o placar com o som do exemplo
   const syn = r.querySelector('[data-psyn]'), clk = r.querySelector('[data-pclk]'); if (syn) syn.checked = false; if (clk) clk.checked = true;
 });
 function plRoot(id) { return document.querySelector(`[data-pl="${id}"]`); }
-function plBind(P) { P.root = plRoot(P.id); if (!P.root) return false; P.fxl = P.root.querySelector('.fxl'); P.strs = [...P.root.querySelectorAll('[data-str]')].sort((a, b) => a.dataset.str - b.dataset.str); return true; }
+function plBind(P) { P.root = plRoot(P.id); if (!P.root) return false; const hc = P.root.querySelector('[data-phand]'); P.showHand = !hc || hc.checked; P.fxl = P.root.querySelector('.fxl'); P.strs = [...P.root.querySelectorAll('[data-str]')].sort((a, b) => a.dataset.str - b.dataset.str); return true; }
 function plStop(P, keep) {
   if (!P) return; if (P.sc && typeof SC !== 'undefined' && SC.P === P) scEnd(P, true); P.playing = false; cancelAnimationFrame(P.raf);
   if (A.out && P.bus) { try { P.bus.gain.setTargetAtTime(0, A.ctx.currentTime, 0.02); } catch (e) { } }
@@ -1779,27 +1852,54 @@ function plStop(P, keep) {
   if (!keep && P.root && P.fxl) { P.idx = -1; P.lastIdx = null; drawFrame(P, -1, 0, 0); setInfo(P, -1); }
   if (PL_CUR === P) PL_CUR = null;
 }
+// Escada de andamento: +5 BPM (próximo degrau do seletor) a cada 3 voltas limpas seguidas; volta com erro zera a contagem.
+// Volta limpa: com o placar ligado, 90% ou mais das notas certas e a volta inteira tocada; sem placar, toda volta completa conta.
+const LAD_N = 3, LAD_OK = 0.9;
+function ladOn(P) { const c = P.root && P.root.querySelector('[data-plad]'); return !!(c && c.checked); }
+function ladNext(P, cur) { const vs = [...P.root.querySelector('[data-pbpm]').options].map(o => +o.value).sort((a, b) => a - b); return vs.find(v => v >= cur + 5 && v <= P.alvo) || (cur < P.alvo ? P.alvo : null); }
+function ladTxt(P, msg) { const el = P.root && P.root.querySelector('.plad'); if (!el) return; el.hidden = false; el.innerHTML = msg; }
+function ladShow(P) {
+  if (!ladOn(P)) { ladTxt(P, 'Subir BPM sozinho: desligado.'); return; }
+  const cur = +P.root.querySelector('[data-pbpm]').value, L = P.lad || { n: 0 };
+  ladTxt(P, L.fim ? `<b>Alvo de ${P.alvo} BPM atingido</b> e registrado no progresso.` : `<b>${cur} BPM</b> · voltas limpas <b>${L.n} de ${LAD_N}</b> · alvo ${P.alvo}${P.sc ? '' : ' <span class="muted">(sem placar ligado, toda volta completa conta)</span>'}`);
+}
+// fim de uma volta: conta, sobe ou zera; registra o BPM quando completa 3 voltas limpas nele
+function ladPass(P, sum) {
+  if (!ladOn(P)) return;
+  const L = P.lad || (P.lad = { n: 0 }), cur = +P.root.querySelector('[data-pbpm]').value;
+  if (L.fim) return;
+  const clean = sum ? (sum.full && sum.acc !== null && sum.acc >= LAD_OK) : true;
+  if (!clean) { L.n = 0; ladShow(P); ladTxt(P, `Volta com erro (${Math.round((sum.acc || 0) * 100)}% certas): contagem zerada em <b>${cur} BPM</b> · voltas limpas 0 de ${LAD_N}`); return; }
+  L.n++;
+  if (L.n < LAD_N) { ladShow(P); return; }
+  if (typeof ladRecord === 'function') ladRecord(P, cur);
+  const nx = cur < P.alvo ? ladNext(P, cur) : null; L.n = 0;
+  if (nx) { L.up = nx; ladTxt(P, `<b>${LAD_N} voltas limpas em ${cur} BPM.</b> Registrado. Próxima volta em <b>${nx} BPM</b>, com contagem nova.`); }
+  else { L.fim = true; ladShow(P); }
+}
 function plPlay(P, again, tNext) {
   ac(); if (PL_CUR && PL_CUR !== P) plStop(PL_CUR); if (MET.on) schedStop(); if (!plBind(P)) return;
   const bpm = +P.root.querySelector('[data-pbpm]').value, slot = 60 / bpm / SUBN(P.sub);
-  const cnt = !again && P.root.querySelector('[data-pcnt]').checked, clk = P.root.querySelector('[data-pclk]').checked;
+  // again 'up': a escada subiu o BPM, então a volta nova ganha 1 compasso de contagem no andamento novo
+  const cnt = again === 'up' || (!again && P.root.querySelector('[data-pcnt]').checked), clk = P.root.querySelector('[data-pclk]').checked;
   const beat = 60 / bpm, bar = beat * 4, now = A.ctx.currentTime + 0.08;
   // na repetição a volta começa exatamente no tempo 1 já marcado (tNext); se a aba ficou parada e o tempo passou, recomeça logo
-  const t0 = again && tNext > now ? tNext : now + (cnt ? bar : 0);
+  const base = again && tNext > now ? tNext : now, t0 = base + (cnt ? bar : 0);
+  if (!again) { P.lad = { n: 0 }; P.alvo = P.alvo || P.bpm0; }
   // barramento próprio para poder parar o som na hora (na repetição é o mesmo, para a última nota soar até o fim)
   if (!again || !P.bus) { P.bus = A.ctx.createGain(); P.bus.gain.value = 1; P.bus.connect(A.out); }
-  if (cnt) for (let i = 0; i < 4; i++) clickTo(P.bus, now + i * beat, i === 0);
+  if (cnt) for (let i = 0; i < 4; i++) clickTo(P.bus, base + i * beat, i === 0);
   const syn = P.root.querySelector('[data-psyn]'); if (!syn || syn.checked) scheduleSteps(P.tl, P.tuning, t0, slot, makeDrive(P.bus));
   const dur = P.tl.total * slot;
   if (clk) for (let t = 0; t < dur - 0.001; t += beat) clickTo(P.bus, t0 + t, Math.round(t / beat) % 4 === 0);
   // fim da volta: completa o compasso em andamento e conta 1 compasso inteiro (4 cliques) antes de recomeçar no 1
   const rest = Math.max(1, Math.ceil(dur / bar - 1e-6)) * bar, next = t0 + rest + bar;
-  const rep = () => P.root && P.root.isConnected && (P.root.querySelector('[data-ploop]').checked || (typeof tomCyc === 'function' && P.day && P.blk && !!tomCyc(P.day, P.blk)));
+  const rep = () => P.root && P.root.isConnected && (P.root.querySelector('[data-ploop]').checked || (ladOn(P) && !(P.lad && P.lad.fim)) || (typeof tomCyc === 'function' && P.day && P.blk && !!tomCyc(P.day, P.blk)));
   const restClicks = () => { const n0 = A.ctx.currentTime + 0.02; for (let i = 0; i < 4; i++) { const t = t0 + rest + i * beat; if (t > n0) clickTo(P.bus, t, i === 0); } P.restOn = true; };
   P.restOn = false; if (rep()) restClicks();
   Object.assign(P, { t0, slot, dur, next, ended: false, playing: true }); PL_CUR = P; PL_LAST = P.id;
   if (typeof scBegin === 'function' && IN.on && scoreOn(P)) scBegin(P);
-  P.root.querySelector('[data-pplay]').textContent = 'Pausar';
+  P.root.querySelector('[data-pplay]').textContent = 'Pausar'; if (!again) ladShow(P);
   const count = (n, txt) => { if (P.lastCnt !== n) { P.lastCnt = n; P.root.querySelector('.ptech').textContent = txt; showCount(n); } };
   const loop = () => {
     if (!P.playing) return;
@@ -1808,18 +1908,20 @@ function plPlay(P, again, tNext) {
     if (tt >= P.dur + slot * 0.5) {
       if (!P.ended) {
         P.ended = true; P.lastCnt = 0;
-        if (P.sc && SC.P === P) scEnd(P, true);
+        const sum = P.sc && SC.P === P ? scEnd(P, true) : null;
+        ladPass(P, sum);
         if (!rep()) { plStop(P); return; }
         if (!P.restOn) restClicks();
         drawFrame(P, -1, 0, 0); setInfo(P, -1); P.root.querySelector('.ptech').textContent = 'Fim da volta';
-        P.root.querySelector('.psub').textContent = 'Pausa de 1 compasso: a próxima volta começa no tempo 1.';
+        P.root.querySelector('.psub').textContent = P.lad && P.lad.up ? `Pausa de 1 compasso; depois a contagem em ${P.lad.up} BPM.` : 'Pausa de 1 compasso: a próxima volta começa no tempo 1.';
       }
       const r = now2 - (P.t0 + rest);
       if (r >= 0) { const n = Math.min(4, Math.floor(r / beat) + 1); count(n, `Recomeça: ${n} de 4`); }
       if (now2 >= P.next - 0.25) {
         P.lastCnt = 0;
-        if (typeof tomCycleNext === 'function' && tomCycleNext(P, P.next)) return;
-        P.playing = false; plPlay(P, true, P.next); return;
+        const up = P.lad && P.lad.up; if (up) { P.root.querySelector('[data-pbpm]').value = String(up); P.lad.up = null; }
+        if (typeof tomCycleNext === 'function' && tomCycleNext(P, P.next, up ? 'up' : true)) return;
+        P.playing = false; plPlay(P, up ? 'up' : true, P.next); if (up) ladShow(P); return;
       }
       P.raf = requestAnimationFrame(loop); return;
     }
@@ -1881,7 +1983,7 @@ function linkTec(escaped) { let s = escaped; const used = new Set(); for (const 
 function viewTecnicas() {
   return `<section class="band"><h1>Técnicas</h1><p class="sub">Cada técnica com demonstração animada e som. Use Play, ou os botões de passo para ver um movimento de cada vez.</p>
   <p class="muted small">Na afinação da sua guitarra: <a href="#ajustes">${esc(TUNINGS[userAfin()].nome)}</a>.</p>
-  ${TECNICAS.map(t => { const k1 = afinAuto('std', userAfin()), ad = adaptTab(parseTab(t.tab), 'std', k1), tn = ad ? k1 : 'std', dg = degsFor(t.esc[1]), root = rootFor(t.esc[0], mod12(notePc(t.esc[0]) + (ad ? ad.d : 0)), dg);
+  ${TECNICAS.map(t => { const k1 = afinPara('std'), ad = adaptTab(parseTab(t.tab), 'std', k1), tn = ad ? k1 : 'std', dg = degsFor(t.esc[1]), root = rootFor(t.esc[0], mod12(notePc(t.esc[0]) + (ad ? ad.d : 0)), dg);
     return `<article class="block tec" id="tec-${t.id}"><header><h2>${esc(t.nome)}</h2></header><div class="body"><p>${esc(t.txt)}</p>${playerHtml('tec' + t.id, ad ? ad.evs : parseTab(t.tab), tn, { bpm: t.bpm, alvo: t.bpm, sub: t.sub, pick: t.pick, ctx: { root, map: degreeMap(root, dg) } })}<p class="src">Fonte: ${srcLinks(t.src)}</p></div></article>`; }).join('')}</section>`;
 }
 
@@ -2389,7 +2491,7 @@ function scEnd(P, final) {
   const st = P.tl.steps;
   if (final) { const now = A.ctx.currentTime; while (sc.done < st.length) { const x = st[sc.done]; if (sc.t0 + x.at * sc.slot + sc.L > now) break; scEval(P, sc.done); sc.done++; } }
   scUnsub(); SC.P = null;
-  const res = sc.res.filter(Boolean); if (!res.length) return;
+  const res = sc.res.filter(Boolean); if (!res.length) return null;
   const notes = res.filter(r => r.kind !== 'b'), okN = notes.filter(r => r.s === 'ok' || r.s === 'warn').length;
   const dts = res.filter(r => r.attack && r.dt !== null).map(r => r.dt * 1000);
   const mean = dts.length ? dts.reduce((a, b) => a + b, 0) / dts.length : null;
@@ -2400,6 +2502,7 @@ function scEnd(P, final) {
   sc.hist.unshift(sum); if (sc.hist.length > 6) sc.hist.pop();
   scRender(P);
   if (sum.full && P.ex && P.day && sum.acc !== null) scSave(P, sum);
+  return sum;
 }
 function scLine(x) {
   const parts = [`${x.ok} de ${x.n} certas (${Math.round((x.acc || 0) * 100)}%)`];
@@ -2817,9 +2920,16 @@ function dayWarm(d) { if (d.main.kind === 'tech' && d.warm === d.main.warm) { co
 function scaleEx(d) { const g = d.main.diag; if (!d.main.seq || g.type === 'map') return null; const s = SEQ_INFO[d.main.seq]; return { id: `S:${g.root}:${g.esc}:${shapeKey(g)}:${d.main.seq}`, nome: `${nomeNota(g.root).split(' ')[0]} ${escNome(g.esc)}, ${s.nome}`, bpm: s.bpm, sub: s.sub }; }
 function lickEx(id) { const l = LICKS[id]; return { id: `L:${id}`, nome: l.nome, bpm: l.bpm, sub: l.sub }; }
 function chordEx(d) { return { id: `CH:${d.main.afin}:${d.main.nomes.join(',')}`, nome: `Troca de acordes: ${d.main.nomes.join(' → ')}`, bpm: [60, 120], sub: 'semínimas (1 acorde por compasso, depois 2)' }; }
+// Escala em mapa (sem desenho fixo) e diagrama do teste de teoria: todas as notas da região, corda por corda
+function mapEx(d) { const g = d.main.diag; return { id: `M:${d.id}`, nome: `${nomeNota(g.root).split(' ')[0]} ${escNome(g.esc)}, notas da região corda por corda`, bpm: [60, 100], sub: 'colcheias' }; }
+// Treino de ouvido levado para a guitarra: intervalos do dia a partir de 3 notas, ou o riff do dia a partir de 3 notas
+function intEx(d) { return { id: `I:${d.main.ear.set.join('.')}`, nome: 'Intervalos do dia na guitarra, a partir de 3 notas', bpm: [60, 100], sub: 'semínimas' }; }
+function riffEx(d) { const r = EAR_RIFFS[d.main.ear.id]; return { id: `R:${d.main.ear.id}`, nome: `${r.nome} a partir de 3 notas`, bpm: [Math.round(r.bpm * 0.7 / 5) * 5, r.bpm], sub: 'colcheias' }; }
 function exercisesOf(d) {
   const ex = [warmEx(dayWarm(d), d.sem)];
-  if (d.main.kind === 'scale') { const s = scaleEx(d); if (s) ex.push(s); }
+  if (d.main.kind === 'scale') ex.push(scaleEx(d) || mapEx(d));
+  if (d.main.kind === 'quiz' && d.main.diag) ex.push(mapEx(d));
+  if (d.main.kind === 'ear') ex.push(d.main.ear.mode === 'int' ? intEx(d) : riffEx(d));
   if (d.main.kind === 'tech') ex.push(warmEx(d.main.warm, d.sem));
   if (d.main.kind === 'chords') ex.push(chordEx(d));
   if (d.apply) ex.push(lickEx(d.apply));
@@ -3008,11 +3118,21 @@ function tabBlock(evs, tuning, bpm, sub, alvo, opt) {
   return playerHtml(id, evs, tuning, { bpm, alvo: alvo || bpm, sub, pick: opt.pick, ctx, ex: opt.ex, day: opt.day, blk: opt.blk });
 }
 const TABS = {};
+function bpmSt(exId, alvo) {
+  const r = lastRecord(exId);
+  return r ? (r.v >= alvo ? `<span class="ok">Alvo atingido: ${r.v} BPM (${fmtDate(r.at)})</span>` : `<span class="below">Último: ${r.v} BPM em ${fmtDate(r.at)}, faltam ${alvo - r.v}</span>`) : '<span class="muted">Sem registro ainda</span>';
+}
 function bpmRow(ex, dayId) {
-  const r = lastRecord(ex.id), mine = store.days[dayId] && store.days[dayId].bpm && store.days[dayId].bpm[ex.id];
-  const st = r ? (r.v >= ex.bpm[1] ? `<span class="ok">Alvo atingido: ${r.v} BPM (${fmtDate(r.at)})</span>` : `<span class="below">Último: ${r.v} BPM em ${fmtDate(r.at)}, faltam ${ex.bpm[1] - r.v}</span>`) : '<span class="muted">Sem registro ainda</span>';
-  return `<div class="bpm" data-ex="${esc(ex.id)}"><div class="bpmnums"><span class="bpmrange"><b>${ex.bpm[0]}</b> → <b>${ex.bpm[1]}</b> BPM · ${esc(ex.sub)}</span><button class="chip" data-met="${ex.bpm[0]}" data-sub="${SUBN(ex.sub)}" data-alvo="${ex.bpm[1]}">Treinar ${ex.bpm[0]} → ${ex.bpm[1]}</button><button class="chip" data-met="${ex.bpm[1]}" data-sub="${SUBN(ex.sub)}">Tocar no alvo</button></div>
-  <form class="rec" data-rec="${esc(ex.id)}" data-day="${dayId}"><label>BPM alcançado <input type="number" inputmode="numeric" min="20" max="320" value="${mine ? mine.v : ''}" required></label><button type="button" class="ghost" data-usebpm="1">Usar BPM do metrônomo</button><button>Registrar</button></form><div class="st">${st}</div></div>`;
+  const mine = store.days[dayId] && store.days[dayId].bpm && store.days[dayId].bpm[ex.id];
+  return `<div class="bpm" data-ex="${esc(ex.id)}" data-alvo="${ex.bpm[1]}"><div class="bpmnums"><span class="bpmrange"><b>${ex.bpm[0]}</b> → <b>${ex.bpm[1]}</b> BPM · ${esc(ex.sub)}</span><span class="muted small">O Play registra sozinho o BPM em que você fez 3 voltas limpas seguidas.</span></div>
+  <form class="rec" data-rec="${esc(ex.id)}" data-day="${dayId}"><label>BPM alcançado <input type="number" inputmode="numeric" min="20" max="320" value="${mine ? mine.v : ''}" required></label><button>Registrar à mão</button></form><div class="st">${bpmSt(ex.id, ex.bpm[1])}</div></div>`;
+}
+// Registro automático pela escada do player: guarda o maior BPM do dia com 3 voltas limpas e atualiza a tela sem recarregar
+function ladRecord(P, v) {
+  if (!P.ex || !P.day) return;
+  const r = store.days[P.day] && store.days[P.day].bpm && store.days[P.day].bpm[P.ex];
+  if (!r || v > r.v) recordBpm(P.day, P.ex, v);
+  document.querySelectorAll('.bpm[data-ex]').forEach(el => { if (el.dataset.ex !== P.ex) return; const f = el.querySelector('form.rec'); if (f && f.dataset.day === P.day) f.querySelector('input').value = Math.max(v, r ? r.v : 0); el.querySelector('.st').innerHTML = bpmSt(P.ex, +el.dataset.alvo || P.alvo); });
 }
 function srcLinks(keys) { return keys.filter(k => SRC[k]).map(k => `<a href="${SRC[k][1]}" target="_blank" rel="noopener">${esc(SRC[k][0])}</a>`).join(' · '); }
 function scaleOf(e) { return degsFor(e); }
@@ -3037,7 +3157,19 @@ function tomPatch(dayId, blk, p) {
 // Afinação da guitarra (Ajustes) e afinação de cada bloco
 function syncAfin() { setCustomTuning(store.settings.afinCustom); }
 function userAfin() { const k = store.settings.afin; return afinExiste(k) ? k : 'std'; }
-function blkAfin(st, k0) { return st && afinExiste(st.af) ? st.af : afinAuto(k0, userAfin()); }
+// Afinação única (padrão): todo exercício na afinação da guitarra; trocar em qualquer menu troca todos.
+// Com "seguir cada exercício", Drop/Open pedem a afinação do exercício na altura da guitarra (afinAuto).
+const afinFixa = () => store.settings.afinFixa !== false;
+const afinPara = (k0) => afinFixa() ? userAfin() : afinAuto(k0, userAfin());
+function blkAfin(st, k0) { return !afinFixa() && st && afinExiste(st.af) ? st.af : afinPara(k0); }
+// Apaga as escolhas de afinação feitas por exercício (a afinação passa a ser uma só)
+function clearAfOverrides() {
+  for (const [id, rec] of Object.entries(store.days)) {
+    if (!rec || !rec.tom) continue; let ch = false;
+    for (const [b, v] of Object.entries(rec.tom)) if (v && v.af) { delete v.af; ch = true; if (!Object.keys(v).length) delete rec.tom[b]; }
+    if (ch) { rec.ts = Date.now(); persist(id); }
+  }
+}
 // Bloco escrito como tab (aquecimento, técnica, lick): adapta à afinação e desloca as casas para o tom escolhido
 function tomTab(dayId, blk, origRoot, escala, tab, k0 = 'std') {
   const st = tomGet(dayId, blk) || {}, k1 = blkAfin(st, k0), raw = parseTab(tab);
@@ -3054,7 +3186,7 @@ function tomTab(dayId, blk, origRoot, escala, tab, k0 = 'std') {
 }
 // Diagrama de escala/arpejo: o mesmo desenho na afinação do bloco; no tom novo, em cada região onde cabe
 function diagIn(g) {
-  const k0 = g.tuning || 'std', k1 = afinAuto(k0, userAfin()), d = afinDelta(k0, k1);
+  const k0 = g.tuning || 'std', k1 = afinPara(k0), d = afinDelta(k0, k1);
   return Object.assign({}, g, { tuning: k1, root: rootFor(g.root, mod12(notePc(g.root) + d), degsFor(g.esc)) });
 }
 function tomDiag(dayId, blk, g) {
@@ -3135,8 +3267,8 @@ function afinOpts(sel, extra) {
   return extra + AFIN_GRUPOS.map(([g, nm]) => `<optgroup label="${esc(nm)}">${Object.entries(TUNINGS).filter(([, x]) => x.g === g).map(([k, x]) => `<option value="${k}"${k === sel ? ' selected' : ''}>${esc(x.nome)}</option>`).join('')}</optgroup>`).join('') + (TUNINGS.custom ? `<optgroup label="Personalizada"><option value="custom"${sel === 'custom' ? ' selected' : ''}>${esc(TUNINGS.custom.nome)}</option></optgroup>` : '');
 }
 function afinSel(t, dayId) {
-  const ak = afinAuto(t.k0, t.U);
-  return `<label class="tomsel afsel"><span>Afinação</span><select data-tomaf="${t.blk}" data-day="${dayId}">${afinOpts(t.af, `<option value=""${t.af ? '' : ' selected'}>Automática: ${esc(TUNINGS[ak].nome)}</option>`)}</select></label>`;
+  const fixa = afinFixa(), ak = afinAuto(t.k0, t.U);
+  return `<label class="tomsel afsel"><span>Afinação (vale para todos)</span><select data-tomaf="${t.blk}" data-day="${dayId}">${afinOpts(fixa ? t.U : '', `<option value="auto"${fixa ? '' : ' selected'}>Seguir cada exercício${ak !== t.U ? ` (este pede ${esc(afNm(ak))})` : ''}</option>`)}</select></label>`;
 }
 const CYC_ORDER = (start) => [...Array(12).keys()].map(i => mod12(start + 5 * i));
 function tomBar(t, dayId, cycOk) {
@@ -3164,7 +3296,7 @@ function refreshDay(keys) {
   renderSesBtn();
 }
 // Fim de uma volta do player: sobe uma quarta e continua tocando com as mesmas opções
-function tomCycleNext(P, tNext) {
+function tomCycleNext(P, tNext, mode) {
   if (!P.blk || !P.day || !tomCyc(P.day, P.blk)) return false;
   const old = P.root, sel = old && old.closest('.block') && old.closest('.block').querySelector(`[data-tom="${P.blk}"]`);
   if (!sel) return false;
@@ -3177,7 +3309,8 @@ function tomCycleNext(P, tNext) {
   const nr = $(`#b-${P.blk} [data-pl]`), NP = nr && PL[nr.dataset.pl]; if (!NP) return true;
   nr.querySelectorAll('input[type=checkbox]').forEach(c => { const k = Object.keys(c.dataset)[0]; if (k in opts) c.checked = opts[k]; });
   const bs = nr.querySelector('[data-pbpm]'); if ([...bs.options].some(o => o.value === bpm)) bs.value = bpm;
-  plPlay(NP, true, tNext);
+  NP.lad = P.lad; NP.alvo = P.alvo;
+  plPlay(NP, mode || true, tNext); if (typeof ladShow === 'function') ladShow(NP);
   return true;
 }
 // Resumo "o que é e para que serve" (o mesmo tema aparece completo só uma vez por dia)
@@ -3221,11 +3354,16 @@ function viewDay(idx, parts) {
     const l = LICKS[d.apply], lex = lickEx(d.apply), tl = tz.apply = tomTab(d.id, 'apply', l.tom, l.esc, l.tab, l.afin || 'std');
     blocks.push(['apply', 'Aplicação musical', mins.apply, () => `${tomBar(tl, d.id, true)}<h3>${esc(l.nome)}</h3><p class="muted">${esc(nomeNota(tl.root))}, ${esc(escNome(l.esc))}${l.acordes ? ' · acordes ' + l.acordes.map(c => tl.root !== l.tom ? transChord(c, l.tom, tl.root) : c).join(' – ') : ''}</p><p>${linkTec(esc(l.dica))}</p>${tabBlock(tl.evs, tl.tuning, l.bpm[0], l.sub, l.bpm[1], { root: tl.root, esc: l.esc, ex: lex.id, day: d.id, blk: 'apply' })}${bpmRow(lex, d.id)}<p class="legend">h = hammer-on · p = pull-off · b = bend até a casa indicada · r = solta o bend · / = slide · ~ = vibrato · t = tapping · PM = palm mute · [ ] = notas juntas. <a href="#tecnicas">Ver todas as técnicas animadas</a></p>${resumoHtml(resumoEsc(l.esc), seen, 3, tecsHtml(l.tab))}`]);
   }
-  else blocks.push(['apply', 'Aplicação musical', mins.apply, () => `<p>Hoje a aplicação é o próprio treino de ouvido acima: depois de acertar, toque cada intervalo/riff na guitarra a partir de 3 notas diferentes.</p>`]);
+  else blocks.push(['apply', 'Aplicação musical', mins.apply, () => {
+    if (mm.kind !== 'ear') return '<p>Hoje a aplicação é o próprio exercício acima.</p>';
+    if (mm.ear.mode === 'int') { const ex = intEx(d), tn = userAfin(); return `<p>Depois do treino de ouvido, toque cada intervalo do dia na guitarra a partir de 3 notas diferentes (6ª corda, casas 3, 5 e 8): primeiro a nota grave, depois a do intervalo. Cante antes de tocar.</p>${tabBlock(intEvs(mm.ear.set, tn), tn, ex.bpm[0], ex.sub, ex.bpm[1], { ex: ex.id, day: d.id, blk: 'apply' })}${bpmRow(ex, d.id)}`; }
+    const ex = riffEx(d), rr = riffRun(mm.ear.id);
+    return `<p>Depois de tirar o riff de ouvido, toque-o a partir de 3 notas diferentes (o mesmo desenho 2 e 5 casas acima).</p><details class="later"><summary>Abrir depois do treino de ouvido (mostra a tab)</summary>${tabBlock(rr.evs, rr.tuning, ex.bpm[0], ex.sub, ex.bpm[1], { ex: ex.id, day: d.id, blk: 'apply' })}${bpmRow(ex, d.id)}</details>`;
+  }]);
   // revisão automática
   if (d.revisao) {
     const pend = pendingReview(idx).slice(0, 6);
-    blocks.push(['rev', 'Revisão automática da semana', mins.rev, () => pend.length ? `<p>Exercícios das semanas anteriores que ficaram abaixo do BPM alvo no último registro (os mais distantes do alvo primeiro):</p>${pend.map(p => `<div class="revitem"><h3>${esc(p.ex.nome)}</h3><p class="muted">Visto pela primeira vez em <a href="#${p.ex.firstDay}">${p.ex.firstDay.replace('s', 'semana ').replace('d', ', dia ')}</a></p>${bpmRow(p.ex, d.id)}</div>`).join('')}` : `<p>Nada abaixo do alvo até aqui. Use este tempo para tocar o lick da semana no BPM alvo 3 vezes seguidas sem erro.</p>`]);
+    blocks.push(['rev', 'Revisão automática da semana', mins.rev, () => pend.length ? `<p>Exercícios das semanas anteriores que ficaram abaixo do BPM alvo no último registro (os mais distantes do alvo primeiro):</p>${pend.map(p => `<div class="revitem"><h3>${esc(p.ex.nome)}</h3><p class="muted">Visto pela primeira vez em <a href="#${p.ex.firstDay}">${p.ex.firstDay.replace('s', 'semana ').replace('d', ', dia ')}</a></p>${exPlayer(p.ex, d.id)}${bpmRow(p.ex, d.id)}</div>`).join('')}` : `<p>Nada abaixo do alvo até aqui. Use este tempo para tocar o lick da semana no BPM alvo 3 vezes seguidas sem erro.</p>`]);
   }
   // 4 teoria
   const th = T[d.teoria];
@@ -3272,19 +3410,52 @@ function diagHtml(g) {
   <p class="legend">Notas: ${legend}. Tônica em vermelho.${r.kind === 'map' ? ' Mapa completo da região: sem digitação fixa; os dedos indicam a posição mais próxima.' : ''}</p></div>`;
 }
 const FBS = {};
+// Notas de uma região: corda por corda, da 6ª para a 1ª, casas em ordem (numa caixa isso é a escala subindo)
+function mapRun(notes) { return [...notes].sort((a, b) => a.s - b.s || a.f - b.f); }
+// Exercício da escala do dia: sequência do desenho; quando o dia é um mapa (ou o desenho não cabe na afinação), a região corda por corda
+function scaleRun(d, g) {
+  const mm = d.main, r = resolveDiag(g, g.tuning), ex0 = mm.kind === 'scale' ? scaleEx(d) : null;
+  if (ex0 && (r.kind !== 'map' || r.seqNotes)) return { ex: ex0, evs: tabFromNotes(seqExercise(r.seqNotes || r.notes, mm.seq)), tuning: r.tuning, title: SEQ_INFO[mm.seq].nome,
+    txt: `${mm.seq === 'ascdesc' ? 'Suba e desça o desenho inteiro.' : mm.seq === 'six' ? 'Grupos de 6 notas subindo de 2 em 2 (ideia de agrupamento usada por Tremonti); comece cada grupo com palhetada para baixo.' : 'Mostrado subindo; depois faça descendo, espelhado.'} Palhetada alternada, notas iguais em volume.` };
+  const run = mapRun(r.notes), evs = tabFromNotes(run.length <= 24 ? [...run, ...run.slice(0, -1).reverse()] : run);
+  return { ex: ex0 || mapEx(d), evs, tuning: r.tuning, title: 'notas da região, corda por corda', txt: `Toque as notas da região ${run.length <= 24 ? 'subindo e descendo' : 'subindo'}, corda por corda, falando o nome (ou o grau) de cada uma. Palhetada alternada.` };
+}
+// Acordes: 4 palhetadas para baixo por acorde (1 por compasso)
+function chordEvs(t) { return t.chords.flatMap(({ frets: fr }) => { const c = { chord: voicingNotes(fr, t.tuning).map(n => ({ s: n.s, f: String(n.f) })) }; return [c, c, c, c, { bar: true }]; }).slice(0, -1); }
+// Nota mais perto da casa de referência (para montar intervalos e riffs em outras alturas)
+function nearNote(midi, tm, ref) { let best = null; tm.forEach((m, s) => { const f = midi - m; if (f < 0 || f > 22) return; const c = Math.abs(f - ref) * 10 + s; if (!best || c < best.c) best = { s, f, c }; }); return best; }
+function intEvs(set, tuning) {
+  const tm = TUNINGS[tuning].midi, evs = [];
+  [3, 5, 8].forEach((rf, i) => { if (i) evs.push({ bar: true }); set.forEach(semi => { const t = nearNote(tm[0] + rf + semi, tm, rf); evs.push({ chord: [{ s: 0, f: String(rf) }] }); if (t) evs.push({ chord: [{ s: t.s, f: String(t.f) }] }); }); });
+  return evs;
+}
+function riffRun(id) {
+  const r = EAR_RIFFS[id], k1 = afinPara(r.afin), ad = adaptTab(parseTab(r.tab), r.afin, k1), evs0 = ad ? ad.evs : parseTab(r.tab), tn = ad ? k1 : r.afin;
+  const mx = Math.max(...tabFrets(evs0, false)), out = [];
+  [0, 2, 5].filter(k => mx + k <= 22).forEach((k, i) => { if (i) out.push({ bar: true }); out.push(...shiftTab(evs0.filter(e => !e.bar), k)); });
+  return { evs: out, tuning: tn };
+}
+// Player de qualquer exercício pelo id (revisão): refaz as notas a partir do dia em que ele apareceu
+function exPlayer(ex, dayId) {
+  const fd = DAYS.find(x => x.id === ex.firstDay); if (!fd) return '';
+  const o = { ex: ex.id, day: dayId, blk: 'rev' }, k = ex.id.split(':')[0], B = (evs, tn, extra) => tabBlock(evs, tn, ex.bpm[0], ex.sub, ex.bpm[1], Object.assign(o, extra || {}));
+  try {
+    if (k === 'W') { const wid = ex.id.split(':')[1], w = WARM[wid], t = tomTab(fd.id, dayWarm(fd) === wid ? 'warm' : 'main', w.esc && w.esc[0], w.esc && w.esc[1], w.tab); return B(t.evs, t.tuning, { pick: w.pick, root: t.root, esc: w.esc && w.esc[1] }); }
+    if (k === 'L') { const l = LICKS[ex.id.slice(2)], t = tomTab(fd.id, 'apply', l.tom, l.esc, l.tab, l.afin || 'std'); return B(t.evs, t.tuning, { root: t.root, esc: l.esc }); }
+    if (k === 'S' || k === 'M') { const g = fd.main.kind === 'scale' ? tomDiag(fd.id, 'main', fd.main.diag).diag : diagIn(fd.main.diag), sr = scaleRun(fd, g); return B(sr.evs, sr.tuning, { root: g.root, esc: g.esc }); }
+    if (k === 'CH') { const t = tomChords(fd.id, fd.main); return B(chordEvs(t), t.tuning); }
+    if (k === 'I') { const tn = userAfin(); return B(intEvs(fd.main.ear.set, tn), tn); }
+    if (k === 'R') { const rr = riffRun(fd.main.ear.id); return B(rr.evs, rr.tuning); }
+  } catch (e) { }
+  return '';
+}
 function mainBody(d, afin, t) {
   const mm = d.main;
   if (mm.kind === 'scale') {
     const g = t ? t.diag : mm.diag;
     let h = (t ? tomBar(t, d.id, !!scaleEx(d) && resolveDiag(g, g.tuning).kind !== 'map') : '') + diagHtml(g);
-    const ex = scaleEx(d);
-    if (ex) {
-      const r = resolveDiag(g, g.tuning);
-      if (r.kind !== 'map' || r.seqNotes) {
-        const ns = seqExercise(r.seqNotes || r.notes, mm.seq);
-        h += `<h3>Exercício: ${esc(SEQ_INFO[mm.seq].nome)}</h3><p>${mm.seq === 'ascdesc' ? 'Suba e desça o desenho inteiro.' : mm.seq === 'six' ? 'Grupos de 6 notas subindo de 2 em 2 (ideia de agrupamento usada por Tremonti); comece cada grupo com palhetada para baixo.' : 'Mostrado subindo; depois faça descendo, espelhado.'} Palhetada alternada, notas iguais em volume.</p>${tabBlock(tabFromNotes(ns), r.tuning, ex.bpm[0], ex.sub, ex.bpm[1], { root: g.root, esc: g.esc, ex: ex.id, day: d.id, blk: 'main' })}${bpmRow(ex, d.id)}`;
-      }
-    } else h += `<p>Toque todas as notas da região devagar, falando o nome (ou grau) de cada uma. Depois improvise só com elas sobre o drone.</p>`;
+    const sr = scaleRun(d, g);
+    h += `<h3>Exercício: ${esc(sr.title)}</h3><p>${sr.txt}${sr.ex.id[0] === 'M' ? ' Depois improvise só com elas sobre o drone.' : ''}</p>${tabBlock(sr.evs, sr.tuning, sr.ex.bpm[0], sr.ex.sub, sr.ex.bpm[1], { root: g.root, esc: g.esc, ex: sr.ex.id, day: d.id, blk: 'main' })}${bpmRow(sr.ex, d.id)}`;
     return h;
   }
   if (mm.kind === 'tech') {
@@ -3303,12 +3474,13 @@ function mainBody(d, afin, t) {
       const id = 'f' + Math.random().toString(36).slice(2, 8); FBS[id] = { notes: ns, opts: { tuning: t.tuning, map: degreeMap(c.root, c.degs), rootName: c.root, voicing: fr, fingers: fingering(ns, 'pos') } };
       return `<div class="chord"><h3>${esc(n)}</h3><p class="muted">${esc(CHORDS[c.q].nome)} · ${fr.map(x => x).join(' ')}</p><div class="fbwrap" data-fb="${id}">${fretboard(ns, Object.assign({ label: store.settings.rot }, FBS[id].opts))}</div></div>`;
     }).join('');
-    return `${tomBar(t, d.id)}<p class="muted">Afinação: ${esc(TUNINGS[t.tuning].nome)}. Casas da 6ª para a 1ª corda; x = corda abafada.</p><div class="chords">${cards}</div><div class="lblrow">${['nota', 'grau', 'dedo'].map(x => `<button class="seg ${store.settings.rot === x ? 'on' : ''}" data-rot="${x}">${x === 'nota' ? 'Notas' : x === 'grau' ? 'Graus' : 'Dedos'}</button>`).join('')}</div><h3>Exercício</h3><p>Troque entre os acordes no metrônomo: primeiro 1 acorde por compasso (4 palhetadas), depois 2 por compasso. Mão da palhetada nunca para.</p>${bpmRow(chordEx(d), d.id)}<p class="src">Fontes: ${srcLinks(['power', 'sus', 'add', mm.afin === 'dropD' ? 'dropD' : mm.afin === 'openD5' ? 'mrTunings' : 'palm'])}</p>`;
+    return `${tomBar(t, d.id)}<p class="muted">Afinação: ${esc(TUNINGS[t.tuning].nome)}. Casas da 6ª para a 1ª corda; x = corda abafada.</p><div class="chords">${cards}</div><div class="lblrow">${['nota', 'grau', 'dedo'].map(x => `<button class="seg ${store.settings.rot === x ? 'on' : ''}" data-rot="${x}">${x === 'nota' ? 'Notas' : x === 'grau' ? 'Graus' : 'Dedos'}</button>`).join('')}</div><h3>Exercício</h3><p>Troque entre os acordes: 1 acorde por compasso (4 palhetadas para baixo); quando ficar fácil, 2 por compasso. A mão da palhetada nunca para.</p>${tabBlock(chordEvs(t), t.tuning, chordEx(d).bpm[0], 'semínimas', chordEx(d).bpm[1], { pick: 'down', ex: chordEx(d).id, day: d.id, blk: 'main' })}${bpmRow(chordEx(d), d.id)}<p class="src">Fontes: ${srcLinks(['power', 'sus', 'add', mm.afin === 'dropD' ? 'dropD' : mm.afin === 'openD5' ? 'mrTunings' : 'palm'])}</p>`;
   }
   if (mm.kind === 'quiz') {
     const qs = quiz(mm.quiz, d.sem * 10 + d.dia);
     QUIZ[d.id] = qs;
-    let h = mm.diag ? diagHtml(diagIn(mm.diag)) : '';
+    let h = '';
+    if (mm.diag) { const g = diagIn(mm.diag), sr = scaleRun(d, g); h = diagHtml(g) + `<h3>Prática: ${esc(sr.title)}</h3><p>${sr.txt}</p>${tabBlock(sr.evs, sr.tuning, sr.ex.bpm[0], sr.ex.sub, sr.ex.bpm[1], { root: g.root, esc: g.esc, ex: sr.ex.id, day: d.id, blk: 'main' })}${bpmRow(sr.ex, d.id)}`; }
     h += `<h3>Teste rápido (${qs.length} perguntas)</h3><p class="muted">Gerado e conferido pelo próprio app a partir do campo harmônico.</p><ol class="quiz">${qs.map((q, i) => `<li><p>${esc(q.q)}</p><div class="opts">${q.opts.map(o => `<button class="opt" data-q="${d.id}:${i}" data-o="${esc(o)}">${esc(o)}</button>`).join('')}</div><p class="fb-q" id="qf-${d.id}-${i}"></p></li>`).join('')}</ol>`;
     if (mm.quiz.tipo === 'campo' || mm.quiz.tipo === 'grau' || mm.quiz.tipo === 'funcao') h += `<div class="tablewrap scroll"><table><thead><tr><th>Grau</th>${ROMAN.map(r => `<th>${r}</th>`).join('')}</tr></thead><tbody>${mm.quiz.tons.slice(0, 3).map(k => `<tr><td>${k} maior</td>${field(k).map(c => `<td>${esc(c)}</td>`).join('')}</tr>`).join('')}<tr><td>Função</td>${FUNC.map(f => `<td>${f}</td>`).join('')}</tr></tbody></table></div>`;
     return h;
@@ -3321,7 +3493,7 @@ function mainBody(d, afin, t) {
       <p class="src">Fontes: ${srcLinks(['interval', 'intRec'])}</p></div>`;
     }
     const r = EAR_RIFFS[mm.ear.id];
-    const k1 = afinAuto(r.afin, userAfin()), ad = adaptTab(parseTab(r.tab), r.afin, k1), ta = ad ? { kind: 'tab', k0: r.afin, tuning: k1, U: userAfin(), auto: true, d: ad.d, moved: ad.moved } : null;
+    const k1 = afinPara(r.afin), ad = adaptTab(parseTab(r.tab), r.afin, k1), ta = ad ? { kind: 'tab', k0: r.afin, tuning: k1, U: userAfin(), auto: true, d: ad.d, moved: ad.moved } : null;
     const tid = 't' + Math.random().toString(36).slice(2, 8); TABS[tid] = { evs: ad ? ad.evs : parseTab(r.tab), tuning: ad ? k1 : r.afin, bpm: r.bpm, sub: 'colcheias' };
     const an = ta ? afinNote(ta) : '';
     return `${an ? `<p class="tomnote">${an}</p>` : ''}<p>${esc(r.nome)}. Ouça quantas vezes quiser, ache as notas na guitarra e escreva a tab no papel. Só depois revele.</p><div class="row"><button data-play="${tid}" data-tempo="0">Ouvir em ${r.bpm} BPM</button><button class="ghost" data-play="${tid}" data-tempo="h">Ouvir devagar</button><button class="ghost" data-reveal="${tid}">Revelar tab</button></div><div class="reveal" id="rv-${tid}" hidden>${tabBlock(TABS[tid].evs, TABS[tid].tuning, r.bpm, 'colcheias')}</div><p class="src">Fonte: ${srcLinks(['ear'])}</p>`;
@@ -3351,13 +3523,19 @@ function viewPlan() {
 function viewReview() {
   const p = pendingReview(DAYS.length);
   return `<section class="band"><h1>Revisão</h1><p class="sub">Tudo o que está abaixo do BPM alvo no último registro. No 5º dia de cada semana, os 6 mais distantes do alvo entram automaticamente na sessão.</p>
-  ${p.length ? p.map(x => `<div class="revitem"><h3>${esc(x.ex.nome)}</h3><p class="muted">Último registro: <a href="#${x.r.dayId}">${x.r.dayId.replace('s', 'semana ').replace('d', ', dia ')}</a></p>${bpmRow(x.ex, x.r.dayId)}</div>`).join('') : '<p>Nada pendente. Os exercícios aparecem aqui depois que você registra um BPM abaixo do alvo.</p>'}</section>`;
+  ${p.length ? p.map(x => `<div class="revitem"><h3>${esc(x.ex.nome)}</h3><p class="muted">Último registro: <a href="#${x.r.dayId}">${x.r.dayId.replace('s', 'semana ').replace('d', ', dia ')}</a></p>${exPlayer(x.ex, x.r.dayId)}${bpmRow(x.ex, x.r.dayId)}</div>`).join('') : '<p>Nada pendente. Os exercícios aparecem aqui depois que você registra um BPM abaixo do alvo.</p>'}</section>`;
 }
 function viewSources() {
   return `<section class="band"><h1>Fontes e método</h1>
   <p>Todo o material (licks, riffs, exercícios, textos) é próprio. Diagramas, tabs e testes são gerados a partir das fórmulas das escalas e da afinação de cada corda; o código confere que toda nota mostrada pertence à escala indicada. Os números de BPM (início e alvo) são parâmetros de treino definidos para este plano, não valores tirados de uma fonte.</p>
   <h2>Por que esta ordem</h2><p>A ordem segue o currículo que você propôs. Duas escolhas de método: (1) técnica aparece todo dia no aquecimento, não só no módulo 6, e (2) revisão intercalada no 5º dia de cada semana, apoiada em estudo com músicos avançados que achou a prática intercalada tão boa ou melhor que a prática em bloco (amostra pequena, resultado não conclusivo).</p>
   <ul class="srcs">${Object.values(SRC).map(s => `<li><a href="${s[1]}" target="_blank" rel="noopener">${esc(s[0])}</a></li>`).join('')}</ul></section>`;
+}
+// Menu de afinação de qualquer exercício ou dos Ajustes: uma afinação para tudo, ou seguir cada exercício
+function setAfinModo(modo, k) {
+  store.settings.afinFixa = modo !== 'auto'; clearAfOverrides();
+  if (modo !== 'auto' && afinExiste(k) && k !== store.settings.afin) { setGuitarAfin(k); return; }
+  store.settings.v = Date.now(); persist('settings'); const y = scrollY; route(); scrollTo(0, y);
 }
 function setGuitarAfin(k) {
   if (!afinExiste(k)) return;
@@ -3382,9 +3560,10 @@ function viewSettings() {
   <form id="setf" class="settings">
    <label>Minutos por sessão <select name="min">${[30, 35, 40, 45, 60].map(v => `<option ${v === s.min ? 'selected' : ''}>${v}</option>`).join('')}</select></label>
    <label>Afinação da sua guitarra <select name="afin">${afinOpts(U, '')}</select></label>
+   <label>Exercícios de Drop e Open <select name="afmodo"><option value="fixa"${afinFixa() ? ' selected' : ''}>Tocar tudo na afinação da guitarra</option><option value="auto"${afinFixa() ? '' : ' selected'}>Seguir a afinação de cada exercício</option></select></label>
    <label>Rótulo das notas <select name="rot">${[['nota', 'Nome da nota'], ['grau', 'Grau'], ['dedo', 'Dedo sugerido']].map(([k, n]) => `<option value="${k}" ${k === s.rot ? 'selected' : ''}>${n}</option>`).join('')}</select></label>
   </form>
-  <p>Tudo segue a afinação da guitarra: diagramas, licks, aquecimentos, acordes, técnicas, treino de ouvido, afinador e placar. Quando a afinação desce ou sobe todas as cordas por igual (Eb, D, C# padrão), as casas ficam iguais às escritas e o app mostra as notas que soam de verdade. Exercícios de Drop D ou Open D5 pedem essa afinação na altura da sua (com a guitarra em Eb: Drop Db e Open D5 ½ tom abaixo). Em cada exercício também dá para escolher outra afinação. <span class="src">Fontes: ${srcLinks(['fretjamDown', 'wikiTun'])}</span></p>
+  <p>Tudo segue a afinação da guitarra: diagramas, licks, aquecimentos, acordes, técnicas, treino de ouvido, afinador e placar. Quando a afinação desce ou sobe todas as cordas por igual (Eb, D, C# padrão), as casas ficam iguais às escritas e o app mostra as notas que soam de verdade. Por padrão todos os exercícios ficam na afinação da guitarra (os escritos em Drop ou Open são refeitos para ela), e trocar a afinação no menu de qualquer exercício troca em todos. Se preferir "Seguir a afinação de cada exercício", os de Drop D ou Open D5 pedem essa afinação na altura da sua (com a guitarra em Eb: Drop Db e Open D5 ½ tom abaixo). <span class="src">Fontes: ${srcLinks(['fretjamDown', 'wikiTun'])}</span></p>
   <h2>Afinações do Mark Tremonti</h2><p class="muted">Creed, Alter Bridge e Tremonti. "Entrevista" é a palavra dele; "Ultimate Guitar" é transcrição feita por fãs, útil mas sem confirmação oficial.</p>
   <div class="tablewrap scroll"><table class="aftab"><thead><tr><th>Afinação</th><th>Músicas</th><th>Fonte</th><th></th></tr></thead><tbody>${AFIN_TREMONTI.map(x => `<tr><td><b>${esc(TUNINGS[x.k].curto)}</b><br><span class="mono small">${esc(TUNINGS[x.k].cordas.join(' '))}</span></td><td>${esc(x.musicas)}</td><td class="small">${srcLinks(x.src)}</td><td>${U === x.k ? '<span class="ok small">em uso</span>' : `<button class="chip" data-afset="${x.k}">Usar</button>`}</td></tr>`).join('')}</tbody></table></div>
   ${afinEditor()}
@@ -3444,7 +3623,7 @@ function runBlock(i) {
 }
 function endSession(done) {
   SES.on = false; stopTimer(); renderSesBtn();
-  const st = $('#sesstat'); if (st && done) st.textContent = 'Sessão concluída. Registre os BPM e marque o dia como feito.';
+  const st = $('#sesstat'); if (st && done) st.textContent = 'Sessão concluída. Os BPM das voltas limpas já ficaram registrados; marque o dia como feito.';
 }
 function renderSesBtn() { const b = $('[data-ses]'); if (b) { b.textContent = SES.on ? 'Parar sessão guiada' : 'Iniciar sessão guiada'; b.classList.toggle('run', SES.on); } }
 function loadChip(chip, start) {
@@ -3526,7 +3705,7 @@ document.addEventListener('submit', (e) => {
 });
 document.addEventListener('change', (e) => {
   const t = e.target;
-  if (t.dataset && t.dataset.tomaf) { tomPatch(t.dataset.day, t.dataset.tomaf, { af: t.value || null, lo: null }); refreshDay([t.dataset.tomaf]); return; }
+  if (t.dataset && t.dataset.tomaf) { setAfinModo(t.value === 'auto' ? 'auto' : 'fixa', t.value); return; }
   if (t.dataset && t.dataset.afc) { const m = (store.settings.afinCustom || TUNINGS[userAfin()].midi).slice(); m[+t.dataset.afc] = +t.value; store.settings.afinCustom = m; store.settings.v = Date.now(); syncAfin(); persist('settings'); const y = scrollY; route(); scrollTo(0, y); return; }
   if (t.dataset && t.dataset.tom) { const pc = +t.value, b = t.dataset.tom; tomPatch(t.dataset.day, b, { pc: pc === +t.dataset.opc ? null : pc, lo: null }); const c = tomCyc(t.dataset.day, b); if (c) tomCycSet(t.dataset.day, b, { start: pc }); refreshDay([b]); return; }
   if (t.dataset && t.dataset.tomcyc) { tomCycSet(t.dataset.day, t.dataset.tomcyc, t.checked ? { start: +t.dataset.pc } : null); refreshDay([t.dataset.tomcyc]); return; }
@@ -3536,7 +3715,7 @@ document.addEventListener('change', (e) => {
     else { const iv = mod12(+t.value - +t.dataset.ref), old = rec.tom || {}; rec.tom = {}; t.dataset.blks.split(',').forEach(x => { const [k, opc] = x.split(':'); if (iv) rec.tom[k] = { pc: mod12(+opc + iv) }; }); Object.entries(old).forEach(([k, v]) => { if (v.af) rec.tom[k] = Object.assign(rec.tom[k] || {}, { af: v.af }); }); }
     rec.ts = Date.now(); persist(day); refreshDay(null); return;
   }
-  if (t.closest('#setf')) { const fd = new FormData($('#setf')), af = fd.get('afin'); store.settings.min = +fd.get('min'); store.settings.rot = fd.get('rot'); if (af !== store.settings.afin) { setGuitarAfin(af); return; } store.settings.v = Date.now(); persist('settings'); setCloud(cloud.status); }
+  if (t.closest('#setf')) { const fd = new FormData($('#setf')), af = fd.get('afin'); store.settings.min = +fd.get('min'); store.settings.rot = fd.get('rot'); const md = fd.get('afmodo'); if (md && (md === 'auto') === afinFixa()) { setAfinModo(md, af); return; } if (af !== store.settings.afin) { setGuitarAfin(af); return; } store.settings.v = Date.now(); persist('settings'); setCloud(cloud.status); }
   if (t.id === 'metbpm') { MET.bpm = clampBpm(t.value); saveMet(); renderMet(); }
   if (t.id === 'metsub') { MET.sub = +t.value; saveMet(); }
   if (t.id === 'metbeats') { MET.beats = +t.value; saveMet(); renderMet(); }

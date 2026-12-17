@@ -65,7 +65,7 @@ function scEnd(P, final) {
   const st = P.tl.steps;
   if (final) { const now = A.ctx.currentTime; while (sc.done < st.length) { const x = st[sc.done]; if (sc.t0 + x.at * sc.slot + sc.L > now) break; scEval(P, sc.done); sc.done++; } }
   scUnsub(); SC.P = null;
-  const res = sc.res.filter(Boolean); if (!res.length) return;
+  const res = sc.res.filter(Boolean); if (!res.length) return null;
   const notes = res.filter(r => r.kind !== 'b'), okN = notes.filter(r => r.s === 'ok' || r.s === 'warn').length;
   const dts = res.filter(r => r.attack && r.dt !== null).map(r => r.dt * 1000);
   const mean = dts.length ? dts.reduce((a, b) => a + b, 0) / dts.length : null;
@@ -76,6 +76,7 @@ function scEnd(P, final) {
   sc.hist.unshift(sum); if (sc.hist.length > 6) sc.hist.pop();
   scRender(P);
   if (sum.full && P.ex && P.day && sum.acc !== null) scSave(P, sum);
+  return sum;
 }
 function scLine(x) {
   const parts = [`${x.ok} de ${x.n} certas (${Math.round((x.acc || 0) * 100)}%)`];
