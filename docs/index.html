@@ -113,7 +113,7 @@ input,select,textarea{font:16px Inter,sans-serif;padding:8px 10px;border:1px sol
 .iprog{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin:10px 0 6px}.iprog button{font-size:16px;font-weight:800;padding:5px 16px}.iprog button.on{border-color:#f0a030;color:#fff;background:#2a2116}.isep{color:var(--mut);font-size:18px}
 .iroute{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin:8px 0 10px}.irs{display:flex;flex-direction:column;align-items:center;gap:2px;padding:6px 12px;background:#1a1c20;border-radius:8px;border:1px solid var(--line)}.irs small{color:var(--mut);font-weight:700}.irs em{font-style:normal;font-size:12px;color:var(--mut)}.irs.fica{border-color:#fff;box-shadow:0 0 0 1px #fff3}.iarw{color:var(--mut);font-style:normal}
 .iexs{margin-top:14px}.iex summary{display:flex;gap:10px;align-items:baseline;flex-wrap:wrap;list-style:none}.iex summary::before{content:'▸';color:#ff5d8f;font-weight:800}.iex[open] summary::before{content:'▾'}.iex summary::-webkit-details-marker{display:none}.ixt{font-weight:800}.ixm{font-size:12.5px;color:var(--mut);padding:1px 8px;border:1px solid var(--line);border-radius:999px}.iex[open]{border-color:#ff5d8f66;background:#16141a}
-.icomo summary{cursor:pointer}.irow{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin:6px 0}
+.icomo summary{cursor:pointer}.itrs{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}.itrs button{font-size:13.5px;padding:5px 12px}.itrs button.on{border-color:#ff5d8f;color:#fff;background:#2a1620}.dg.gx{color:#cfd3da}.irow{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin:6px 0}
 .in.fora .idt{fill:#1a1c20;stroke:#c9a0ff;stroke-width:2;stroke-dasharray:3 2}.in.fora text{fill:#e4d2ff}
 .in.prox .ipr{stroke:#39e0c0;stroke-width:2.6;animation:iprox .5s ease-in-out infinite alternate}@keyframes iprox{from{opacity:.45}to{opacity:1}}
 .in.off{opacity:.28}.in.off.prox .ipr{opacity:.3}
@@ -2619,7 +2619,10 @@ Object.assign(SRC, {
   jgTargets: ['JG Music Lessons: How to confidently solo over chord progressions with chord tones', 'https://jgmusiclessons.com/how-to-use-chord-tones-to-get-better-at-improvising/'],
   pgGuide: ['Premier Guitar (Levi Clay): Beyond Blues, how to use guide tones', 'https://www.premierguitar.com/beyond-blues-how-to-use-guide-tones'],
   pgTarget: ['Premier Guitar (Dennis McCumber): Deep Blues, target tones', 'https://www.premierguitar.com/deep-blues-target-tones-tighten-up-your-blues-soloing'],
-  wikiAvoid: ['Wikipedia: Avoid note', 'https://en.wikipedia.org/wiki/Avoid_note']
+  wikiAvoid: ['Wikipedia: Avoid note', 'https://en.wikipedia.org/wiki/Avoid_note'],
+  fcChrom: ['Fundamental Changes: Chromatic approach notes', 'https://www.fundamental-changes.com/chromatic-approach-notes/'],
+  pgNct: ['Premier Guitar: Fretboard Workshop, non-chord tone soloing', 'https://www.premierguitar.com/articles/19955-fretboard-workshop-non-chord-tone-soloing'],
+  gwChrom: ['Guitar World: chromatic approaches in blues soloing', 'https://www.guitarworld.com/lessons/chromatic-blues-solo-approaches']
 });
 const IMP_FR = 17, IMP_W = 50, IMP_X0 = 40, IMP_Y0 = 22, IMP_SG = 22;
 const impX = (f) => f === 0 ? IMP_X0 - 17 : IMP_X0 + (f - 0.5) * IMP_W;
@@ -2882,6 +2885,28 @@ function improPhrases(ti) {
       info.push({ chord: C.name, t1: [impNome(D, P[A[i]].pc, C), degOf(C, P[A[i]].pc)], t3: [impNome(D, P[B[i]].pc, C), degOf(C, P[B[i]].pc)] });
     }
     out.push({ kind: 'C', sub: 'colcheias', evs, tg: tgC, A, B, info, P });
+    // Mesma base (alvos nos tempos 1 e 3), mudando só como a frase CHEGA no próximo acorde (tempo 4):
+    // 'ta' meio tom acima (nota de fora resolvendo para baixo), 'tb' meio tom abaixo (cromática subindo), 'te' cercadura (escala acima + meio tom abaixo)
+    const tm = TUNINGS[D.U].midi, cl = (x) => Math.max(0, Math.min(len - 1, x));
+    const chrom = (t, d) => { const m = P[t].midi + d; if (P[t].f + d >= 0) return { s: P[t].s, f: P[t].f + d, midi: m }; for (const k of [P[t].s - 1, P[t].s + 1]) { if (k < 0 || k > 5) continue; const f = m - tm[k]; if (f >= 0 && f <= 22) return { s: k, f, midi: m }; } return null; };
+    for (const kind of ['ta', 'tb', 'te']) {
+      const ev2 = [], inf = [];
+      for (let i = 0; i < n; i++) {
+        const nx = A[(i + 1) % n], C = D.chords[i], N = D.chords[(i + 1) % n];
+        const ap = chrom(nx, kind === 'ta' ? 1 : -1);
+        let x2 = kind === 'tb' ? nx - 1 : nx + 1; if (ap && P[cl(x2)] && P[cl(x2)].midi === ap.midi) x2 = kind === 'tb' ? nx - 2 : nx + 2; x2 = cl(x2);
+        let x1 = B[i] + Math.sign(x2 - B[i]); if (x1 === x2 || x1 === B[i]) x1 = B[i] + (x2 >= B[i] ? -1 : 1); x1 = cl(x1);
+        if (i) ev2.push({ bar: true });
+        [A[i], ...impFill(A[i], B[i], len), B[i], x1].forEach(k => ev2.push(ev(k)));
+        if (kind === 'te' || !ap) { ev2.push(ev(x2)); }
+        else { const mid2 = cl(kind === 'ta' ? nx + 1 : nx - 1); ev2.push(ev(P[mid2].midi === ap.midi ? x2 : mid2)); }
+        const last = ap || P[cl(kind === 'tb' ? nx - 1 : nx + 1)];
+        ev2.push({ chord: [{ s: last.s, f: String(last.f) }] });
+        const apc = last.midi % 12;
+        inf.push({ chord: N.name, de: impNome(D, apc, N), fora: !D.scale.has(apc), para: impNome(D, P[nx].pc, N), deg: degOf(N, P[nx].pc) });
+      }
+      out.push({ kind, sub: 'colcheias', evs: ev2, tg: tgC, A, B, info: inf, P, chromOk: true });
+    }
   }
   return { D, sh, out };
 }
@@ -2902,12 +2927,29 @@ function improExamplesHtml(ti) {
 }
 function IMP_COMO(ti) {
   let ex = ''; try {
-    const r = improPhrases(ti), D = r.D, x = r.out[2], b0 = Math.max(40, Math.round(D.bpm * 0.75 / 5) * 5);
-    const rota = `<div class="iroute">${x.info.map(i => `<span class="irs"><small>${esc(i.chord)}</small><span><b class="dg ${impG(i.t1[1] || 'x')}">${esc(i.t1[0])}</b><b class="dg ${impG(i.t3[1] || 'x')}">${esc(i.t3[0])}</b></span><em>tempo 1 · tempo 3</em></span>`).join('<i class="iarw">→</i>')}</div>`;
-    ex = `<h4 class="ihx">Na prática: a ideia acima tocando com a base</h4><p class="small">Colcheias. Nos tempos 1 e 3 cai uma nota do acorde (as cores abaixo); entre elas, notas da escala de passagem; e a chegada no próximo acorde é sempre pela nota vizinha. Aperte Play e acompanhe no mapa: o anel branco mostra a nota, as setas mostram a troca.</p>${rota}${tabBlock(x.evs, D.U, b0, x.sub, D.bpm * 2, { prog: D.chords.map(c => c.name) })}`;
+    const r = improPhrases(ti), D = r.D, b0 = Math.max(40, Math.round(D.bpm * 0.75 / 5) * 5), prog = { prog: D.chords.map(c => c.name) };
+    const TR = [
+      ['C', 'Passo pela escala', 'Chega na nota do acorde pela nota vizinha da escala. É o jeito mais "dentro" e cantado.'],
+      ['ta', 'Meio tom acima', 'No último contratempo antes da troca toca a nota meio tom ACIMA do alvo (muitas vezes fora da escala) e cai no alvo no tempo 1. A tensão resolve descendo.'],
+      ['tb', 'Meio tom abaixo', 'Aproximação cromática por baixo: a nota meio tom ABAIXO do alvo, no contratempo, empurra a frase para cima até a nota do acorde novo.'],
+      ['te', 'Cercadura', 'Cerca o alvo: nota da escala acima, depois meio tom abaixo, e só então o alvo. Soa como um "rodeio" antes de pousar, muito usado em blues, jazz e rock.']
+    ];
+    const pick = (k) => r.out.find(x => x.kind === k);
+    const rotaC = (x) => `<div class="iroute">${x.info.map(i => `<span class="irs"><small>${esc(i.chord)}</small><span><b class="dg ${impG(i.t1[1] || 'x')}">${esc(i.t1[0])}</b><b class="dg ${impG(i.t3[1] || 'x')}">${esc(i.t3[0])}</b></span><em>tempo 1 · tempo 3</em></span>`).join('<i class="iarw">→</i>')}</div>`;
+    const rotaT = (x) => `<div class="iroute">${x.info.map(i => `<span class="irs"><small>chegando em ${esc(i.chord)}</small><span><b class="dg ${i.fora ? 'gx fo' : 'gx'}">${esc(i.de)}</b> → <b class="dg ${impG(i.deg || 'x')}">${esc(i.para)}</b></span><em>${i.fora ? 'fora da escala · ' : ''}${esc(impGx(i.deg))} no tempo 1</em></span>`).join('')}</div>`;
+    ex = `<h4 class="ihx">Na prática: 4 jeitos de trocar de acorde</h4><p class="small">Os 4 usam a mesma base e o mesmo esqueleto (nota do acorde nos tempos 1 e 3, colcheias). O que muda é só o tempo 4: como a frase chega no próximo acorde. Escolha um, aperte Play e acompanhe no mapa.</p>
+    <div class="itrs" role="tablist">${TR.map((t, i) => `<button class="ghost${i ? '' : ' on'}" data-itr="${t[0]}">${i + 1}. ${t[1]}</button>`).join('')}</div>
+    ${TR.map((t, i) => { const x = pick(t[0]); return `<div class="itrp" data-itrp="${t[0]}"${i ? ' hidden' : ''}><p class="small"><b>${t[1]}:</b> ${t[2]}</p>${t[0] === 'C' ? rotaC(x) : rotaT(x)}${tabBlock(x.evs, D.U, b0, x.sub, D.bpm * 2, prog)}</div>`; }).join('')}`;
   } catch (e) { }
-  return `<details class="icomo"><summary><b>Como pensar o improviso</b> <small class="muted">(abrir: explicação + exemplo tocando)</small></summary><p>Você pode passar por qualquer nota da escala, em qualquer região do braço. As notas mais firmes para cair no tempo 1 e para terminar uma frase são as do acorde que está tocando: no mapa, tônica em vermelho, 3ª em amarelo, 5ª em azul e 7ª em roxo. A 3ª é a que mais "canta" o acorde, porque diz se ele é maior ou menor.</p><p>Os pontos cinza são passagem. Os de anel vermelho ficam meio tom acima de uma nota do acorde e soam tensos: use de passagem e resolva meio tom abaixo. Dois tempos antes da troca, os alvos do próximo acorde ganham anel verde-água e as setas mostram o caminho mais curto; a nota com anel branco é comum aos dois acordes e pode ficar parada.</p>${ex}<p class="src">Fontes: ${srcLinks(['jgTargets', 'pgGuide', 'pgTarget', 'wikiAvoid', 'nct'])}</p></details>`;
+  return `<details class="icomo"><summary><b>Como pensar o improviso</b> <small class="muted">(abrir: explicação + 4 tipos de troca tocando)</small></summary><p>Você pode passar por qualquer nota da escala, em qualquer região do braço. As notas mais firmes para cair no tempo 1 e para terminar uma frase são as do acorde que está tocando: no mapa, tônica em vermelho, 3ª em amarelo, 5ª em azul e 7ª em roxo. A 3ª é a que mais "canta" o acorde, porque diz se ele é maior ou menor.</p><p>Os pontos cinza são passagem. Os de anel vermelho ficam meio tom acima de uma nota do acorde e soam tensos: use de passagem e resolva meio tom abaixo. Dois tempos antes da troca, os alvos do próximo acorde ganham anel verde-água e as setas mostram o caminho mais curto; a nota com anel branco é comum aos dois acordes e pode ficar parada.</p>${ex}<p class="src">Fontes: ${srcLinks(['jgTargets', 'pgGuide', 'pgTarget', 'wikiAvoid', 'nct', 'fcChrom', 'pgNct', 'gwChrom'])}</p></details>`;
 }
+
+// abas dos tipos de troca no "Como pensar": troca o painel e para o som do painel que sumiu
+document.addEventListener('click', (e) => {
+  const b = e.target.closest && e.target.closest('[data-itr]'); if (!b) return; const box = b.closest('.icomo'); if (!box) return;
+  box.querySelectorAll('[data-itr]').forEach(x => x.classList.toggle('on', x === b));
+  box.querySelectorAll('[data-itrp]').forEach(p => { const show = p.dataset.itrp === b.dataset.itr; if (!show && PL_CUR && PL_CUR.root && p.contains(PL_CUR.root)) plStop(PL_CUR); p.hidden = !show; });
+});
 
 // ===== Placar de notas e medidor de bend (com a guitarra ligada) =====
 const SC = { P: null, fO: null, fP: null };

@@ -22,6 +22,11 @@ const { chromium } = require(process.env.PW || 'playwright');
       out.push('Como pensar: ' + await p.$eval('#b-impro .icomo', e => e.querySelector('.iroute').textContent.replace(/\s+/g, ' ') + ' | player ' + !!e.querySelector('[data-pl]')));
       const pc = await p.$eval('#b-impro .icomo [data-pl]', e => e.dataset.pl); await p.click(`[data-pl="${pc}"] [data-pplay]`); await p.waitForTimeout(5500);
       out.push('Como pensar tocando, anel no mapa: ' + await p.$$eval('#b-impro .ilive .icur', x => x.length));
+      await p.click('#b-impro [data-itr="ta"]'); await p.waitForTimeout(200);
+      out.push('aba meio tom acima: ' + await p.$eval('#b-impro [data-itrp="ta"]', e => (e.hidden ? 'escondida ' : 'visível ') + e.querySelector('.iroute').textContent.replace(/\s+/g, ' ') + ' | tab ' + e.querySelector('pre.tab').textContent.split('\n').slice(0, 7).join(' / ').slice(0, 300)));
+      const pt = await p.$eval('#b-impro [data-itrp="ta"] [data-pl]', e => e.dataset.pl); await p.click(`[data-pl="${pt}"] [data-pplay]`); await p.waitForTimeout(800);
+      await p.click('#b-impro [data-itr="te"]'); await p.waitForTimeout(300);
+      out.push('trocou p/ cercadura, ainda tocando: ' + await p.$$eval("[data-pplay]", x => x.some(e => e.textContent === "Pausar")) + ' | ' + await p.$eval('#b-impro [data-itrp="te"]', e => e.querySelector('.iroute').textContent.replace(/\s+/g, ' ')));
       await p.click('#b-impro .icomo summary'); await p.waitForTimeout(300); out.push('fechou Como pensar, tocando: ' + await p.$$eval("[data-pplay]", x => x.some(e => e.textContent === "Pausar")));
     }
     await p.close();
