@@ -173,57 +173,20 @@ function handPlan(tl) {
     return { p, notes: ns, sup };
   });
 }
-// Mão 3D. Imagens feitas no Blender (modelo de mão WebXR Input Profiles "generic-hand", licença MIT, (c) 2019 Amazon),
-// uma por posição de mão. O diagrama é a vista de frente do braço girada (agudas em cima): a palma fica acima da 1ª corda,
-// os dedos descem até as casas e o polegar fica escondido atrás do braço. HAND3D (hand3d.js): nome -> [x, y, largura, altura]
-// na imagem de referência, em que o dedo 1 fica na casa 2 (HAND3D_P0) e a 1ª corda em y = 0.
-const H3D_DIR = 'hand3d/', H3D_PRE = {}, H3D_PICK = {};
-// dedos que apertam nesta posição: corda mais grave de cada dedo, desvio da casa "própria" (dedo 1 = casa p) e pestana
-function h3dFingers(hp) {
-  const by = {};
-  const add = (nt) => { if (!nt.fin) return; const k = nt.f - hp.p + 1, o = by[nt.fin]; if (!o) by[nt.fin] = { s: nt.s, d: k - nt.fin, ss: [nt.s] }; else { o.ss.push(nt.s); if (nt.s < o.s) { o.s = nt.s; o.d = k - nt.fin; } } };
-  hp.notes.forEach(add); (hp.sup || []).forEach(add);
-  Object.values(by).forEach(o => { o.d = Math.max(-2, Math.min(1, o.d)); const hi = Math.max(...o.ss); if (hi - o.s >= 2) o.b = hi; });
-  return by;
-}
-function h3dName(by) { return Object.keys(by).sort().map(k => { const o = by[k]; return `${k}${o.s}${o.d < 0 ? 'm' : 'p'}${Math.abs(o.d)}${o.b !== undefined ? 'b' + o.b : ''}`; }).join('_') || 'idle'; }
-function h3dParse(n) { const by = {}; if (n !== 'idle') n.split('_').forEach(t => { const m = /^(\d)(\d)([mp])(\d)(?:b(\d))?$/.exec(t); if (m) by[m[1]] = { s: +m[2], d: (m[3] === 'm' ? -1 : 1) * +m[4], b: m[5] === undefined ? undefined : +m[5] }; }); return by; }
-// posição que não foi renderizada: usa a mais parecida (mesmos dedos, cordas e casas mais próximas)
-function h3dPick(by) {
-  const n = h3dName(by); if (typeof HAND3D === 'undefined') return null; if (HAND3D[n]) return n; if (H3D_PICK[n]) return H3D_PICK[n];
-  let best = 'idle', bc = Infinity;
-  Object.keys(HAND3D).forEach(m => {
-    const o = h3dParse(m); let c = 0;
-    for (let k = 1; k <= 4; k++) { const x = by[k], y = o[k]; if (!x && !y) continue; if (!x || !y) { c += 4; continue; } c += Math.abs(x.s - y.s) * 1.2 + Math.abs(x.d - y.d) * 1.5 + ((x.b === undefined) !== (y.b === undefined) ? 2 : 0); }
-    if (c < bc) { bc = c; best = m; }
-  });
-  return (H3D_PICK[n] = best);
-}
-function h3dPreload(P) { if (typeof HAND3D === 'undefined' || !P.hand) return; P.hand.forEach(hp => { const n = h3dPick(h3dFingers(hp)); if (n && !H3D_PRE[n]) { const im = new Image(); im.decoding = 'async'; im.src = H3D_DIR + n + '.webp'; H3D_PRE[n] = im; } }); }
-// imagem da mão no passo i (com o deslocamento do bend e do slide) e o número de cada dedo que aperta
+// A mão desenhada foi retirada a pedido do usuário (2026-12-17). Fica só o número do dedo junto de cada nota.
+function h3dPreload(P) { }
 function hand3d(P, i, tips, kind) {
   const hp = P.hand && P.hand[i]; if (!hp || P.showHand === false) return null;
-  const by = h3dFingers(hp), n = h3dPick(by); if (!n) return null;
-  const g = P.g, box = HAND3D[n], ox = g.lx(0) + (hp.p - HAND3D_P0) * g.FW, oy = g.Y0;
-  let dx = 0, dy = 0, badges = '';
+  const g = P.g; let dx = 0, dy = 0, badges = '';
   const act = new Map(); hp.notes.forEach(nt => { if (nt.fin && (!act.has(nt.fin) || nt.s < act.get(nt.fin).s)) act.set(nt.fin, Object.assign({ sup: false }, nt)); });
   (hp.sup || []).forEach(nt => { if (nt.fin && !act.has(nt.fin)) act.set(nt.fin, Object.assign({ sup: true }, nt)); });
   act.forEach(nt => { const t = tips.get(nt.s + ':' + nt.f); if (!t || kind === 'h' || kind === 'p') return; const ex = t.x - g.fx(nt.f), ey = t.y - g.sy(nt.s); if (Math.abs(ex) > Math.abs(dx)) dx = ex; if (Math.abs(ey) > Math.abs(dy)) dy = ey; });
-  // número do dedo: no canto de cima à esquerda da bolinha da nota (lado do traste de trás, onde fica a ponta do dedo); dedo de apoio do bend fica sobre a corda
+  // número do dedo: no canto de cima à esquerda da bolinha da nota; dedo de apoio do bend fica sobre a corda
   act.forEach((nt, k) => { const x = g.fx(nt.f) + dx - (nt.sup ? 4 : 15), y = g.sy(nt.s) + (nt.sup ? dy * 0.85 : dy - 14); badges += `<g class="f3b${nt.sup ? ' sup' : ''}"><circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${nt.sup ? 7 : 8.5}"/><text x="${x.toFixed(1)}" y="${(y + (nt.sup ? 3.4 : 4)).toFixed(1)}">${k}</text></g>`; });
-  return { href: H3D_DIR + n + '.webp', x: ox + box[0], y: oy + box[1], w: box[2], h: box[3], tr: dx || dy ? `translate(${dx.toFixed(1)} ${(dy * 0.85).toFixed(1)})` : '', badges };
+  return { badges };
 }
-function h3dImgHtml(r) { return r ? `<image href="${r.href}" x="${r.x}" y="${r.y}" width="${r.w}" height="${r.h}"${r.tr ? ` transform="${r.tr}"` : ''} preserveAspectRatio="none"/>` : ''; }
-// atualiza a imagem já existente (sem recriar a cada quadro) e devolve os números dos dedos para a camada de cima
-function h3dDraw(P, i, tips, kind) {
-  const r = hand3d(P, i, tips, kind), el = P.h3dEl; if (!el) return r ? r.badges : '';
-  let im = el.querySelector('image');
-  if (!r) { if (im) im.remove(); return ''; }
-  if (!im) { el.innerHTML = h3dImgHtml(r); return r.badges; }
-  if (im.getAttribute('href') !== r.href) { im.setAttribute('href', r.href); im.setAttribute('x', r.x); im.setAttribute('y', r.y); im.setAttribute('width', r.w); im.setAttribute('height', r.h); }
-  if ((im.getAttribute('transform') || '') !== r.tr) { if (r.tr) im.setAttribute('transform', r.tr); else im.removeAttribute('transform'); }
-  return r.badges;
-}
+function h3dImgHtml(r) { return ''; }
+function h3dDraw(P, i, tips, kind) { const r = hand3d(P, i, tips, kind); return r ? r.badges : ''; }
 function readyHand(P) {
   if (P.showHand === false || !P.hand || !P.hand.length) return { img: '', front: '' };
   const st = P.tl.steps[0], g = P.g, r = hand3d(P, 0, new Map(), st && st.kind);
@@ -358,7 +321,7 @@ function playerHtml(id, evs, tuning, o) {
   <div class="pside"><div class="ppick"></div><p class="ptech">Pronto</p><p class="psub">Aperte Play ou use os botões de passo.</p><p class="pcount mono">0 / ${tl.steps.length}</p><p class="plad small"${o.alvo > o.bpm ? '' : ' hidden'}>${o.alvo > o.bpm ? `Subir BPM sozinho: começa em ${o.bpm} e sobe 5 a cada 3 voltas limpas até ${o.alvo}.` : ''}</p><p class="pfb"></p></div></div>
   <div class="pctl"><button class="primary" data-pplay="${id}">Play</button><button class="ghost sq" data-pstep="${id}" data-d="-1" aria-label="Passo anterior">◀</button><button class="ghost sq" data-pstep="${id}" data-d="1" aria-label="Próximo passo">▶</button>
   <select data-pbpm="${id}" aria-label="Andamento">${sp.map(([v, l]) => `<option value="${v}"${v === o.bpm ? ' selected' : ''}>${l}</option>`).join('')}</select>
-  ${o.alvo > o.bpm ? `<label class="inline small" title="Começa no BPM escolhido e sobe 5 BPM a cada 3 voltas limpas seguidas, até o alvo"><input type="checkbox" data-plad="${id}" checked> Subir BPM sozinho</label>` : ''}${o.prog ? `<label class="inline small"><input type="checkbox" data-pbase="${id}" checked> Base junto</label>` : ''}<label class="inline small"><input type="checkbox" data-ploop="${id}" checked> Repetir</label><label class="inline small"><input type="checkbox" data-phand="${id}" checked> Mão e dedos</label><label class="inline small"><input type="checkbox" data-pcnt="${id}" checked> Contagem</label><label class="inline small"><input type="checkbox" data-pclk="${id}"> Clique junto</label><label class="inline small"><input type="checkbox" data-psyn="${id}" checked> Som do exemplo</label>${MIC_OK ? `<label class="inline small sclab"><input type="checkbox" data-pscore="${id}"> Placar (guitarra ligada)</label>` : ''}
+  ${o.alvo > o.bpm ? `<label class="inline small" title="Começa no BPM escolhido e sobe 5 BPM a cada 3 voltas limpas seguidas, até o alvo"><input type="checkbox" data-plad="${id}" checked> Subir BPM sozinho</label>` : ''}${o.prog ? `<label class="inline small"><input type="checkbox" data-pbase="${id}" checked> Base junto</label>` : ''}<label class="inline small"><input type="checkbox" data-ploop="${id}" checked> Repetir</label><label class="inline small"><input type="checkbox" data-phand="${id}" checked> Número dos dedos</label><label class="inline small"><input type="checkbox" data-pcnt="${id}" checked> Contagem</label><label class="inline small"><input type="checkbox" data-pclk="${id}"> Clique junto</label><label class="inline small"><input type="checkbox" data-psyn="${id}" checked> Som do exemplo</label>${MIC_OK ? `<label class="inline small sclab"><input type="checkbox" data-pscore="${id}"> Placar (guitarra ligada)</label>` : ''}
   <button class="ghost" data-copy="${id}">Copiar tab</button></div>
   <div class="pscore" hidden></div>
   <pre class="tab tabhl">${tabh}</pre>
