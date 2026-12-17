@@ -769,7 +769,7 @@ window.addEventListener('hashchange', () => { route(); if (!location.hash.starts
 
 // ---------- Timer dos blocos e sessão guiada ----------
 const TM = { id: null, left: 0, btn: null };
-const SES = { on: false, i: 0, paused: false };
+const SES = { on: false, i: 0, paused: false, k: -1, plan: [], total: 0 };
 const fmtT = (x) => `${Math.floor(x / 60)}:${String(x % 60).padStart(2, '0')}`;
 function stopTimer() { if (TM.id) clearInterval(TM.id); TM.id = null; if (TM.btn && document.body.contains(TM.btn)) { TM.btn.textContent = TM.btn.tagName === 'BUTTON' ? `Iniciar ${TM.btn.dataset.timer}:00` : `${TM.btn.dataset.timer} min`; TM.btn.classList.remove('run'); } TM.btn = null; renderStat(); }
 // cronômetro do bloco; left = segundos restantes (para retomar uma sessão pausada)
@@ -779,7 +779,7 @@ function startTimer(btn, left) {
   TM.btn = btn; TM.left = left !== undefined ? left : +btn.dataset.timer * 60; btn.classList.add('run');
   document.querySelectorAll('.block').forEach(b => b.classList.toggle('active', b === btn.closest('.block')));
   TM.tick = () => {
-    btn.textContent = btn.tagName === 'BUTTON' ? `${fmtT(TM.left)} · parar` : `${fmtT(TM.left)} restantes`; renderStat(); if (SES.on) { sesSave(); renderSesBar(); }
+    btn.textContent = btn.tagName === 'BUTTON' ? `${fmtT(TM.left)} · parar` : `${fmtT(TM.left)} restantes`; renderStat(); if (SES.on) { sesSave(); renderSesBar(); sesAuto(); }
     if (TM.left-- <= 0) {
       stopTimer(); btn.textContent = 'Tempo esgotado'; ac(); const t = A.ctx.currentTime; blip(t, 880, 0.4, 0.2); blip(t + 0.25, 1320, 0.4, 0.3);
       if (SES.on) { stopAll(); runBlock(SES.i + 1); }
@@ -804,16 +804,18 @@ function runBlock(i, left) {
   if (!bl) { endSession(true); return; }
   SES.i = i; SES.paused = false; showBlock(i, true);
   const chip = bl.querySelector('[data-met][data-alvo]'); if (chip) loadChip(chip, false);
-  const tb = bl.querySelector('[data-timer]'); TM.btn = null; startTimer(tb, left);
+  const tb = bl.querySelector('[data-timer]'); TM.btn = null; SES.k = -1; SES.plan = sesPlan(bl); SES.total = +tb.dataset.timer * 60; startTimer(tb, left);
   renderSesBtn(); renderSesBar();
 }
 function sesPause(p) {
   if (!SES.on) return;
-  if (p) { SES.paused = true; if (TM.id) clearInterval(TM.id); TM.id = null; stopAll(); sesSave(); if (TM.btn) TM.btn.textContent = `${fmtT(Math.max(0, TM.left))} · pausado`; }
-  else { SES.paused = false; if (!TM.id && TM.tick) { TM.tick(); TM.id = setInterval(TM.tick, 1000); } }
+  if (p) { SES.paused = true; if (TM.id) clearInterval(TM.id); TM.id = null; clearTimeout(SES.startT); SES.wait = false; if (window.speechSynthesis) speechSynthesis.cancel(); stopAll(); sesSave(); if (TM.btn) TM.btn.textContent = `${fmtT(Math.max(0, TM.left))} · pausado`; }
+  else { SES.paused = false; SES.k = -1; if (!TM.id && TM.tick) { TM.tick(); TM.id = setInterval(TM.tick, 1000); } }
   renderSesBar(); renderSesBtn();
 }
 function endSession(done) {
+  clearTimeout(SES.startT); SES.wait = false; if (window.speechSynthesis) speechSynthesis.cancel(); const an = $('#sesann'); if (an) an.classList.remove('on');
+  if (done) { sesAnnounce('Sessão concluída', 'Boa! Os BPM das voltas limpas já ficaram registrados.', 0); sesSay('Sessão concluída. Mandou bem!'); setTimeout(() => { const a = $('#sesann'); if (a) a.classList.remove('on'); }, 5000); }
   SES.on = false; SES.paused = false; stopTimer(); stopAll(); if (done) sesClear(); renderSesBtn(); renderSesBar();
   const st = $('#sesstat'); if (st && done) st.textContent = 'Sessão concluída. Os BPM das voltas limpas já ficaram registrados; marque o dia como feito.';
 }
@@ -828,7 +830,7 @@ function renderSesBar() {
   let bar = $('#sesbar');
   if (!SES.on) { if (bar) bar.remove(); document.body.classList.remove('ses-on'); return; }
   const bs = [...document.querySelectorAll('.blocks .block')], bl = bs[SES.i]; if (!bl) return;
-  if (!bar) { document.body.insertAdjacentHTML('beforeend', `<div id="sesbar" role="region" aria-label="Controles da sessão guiada"><div class="sesinfo"><span class="sesn"></span><b class="sest"></b><span class="sestm"></span></div><div class="sesbtns"><button class="ghost" data-sesc="prev" title="Bloco anterior">⏮</button><button class="primary" data-sesc="pause"></button><button class="ghost" data-sesc="restart" title="Recomeça o bloco atual do zero">↺ Reiniciar bloco</button><button class="ghost" data-sesc="next" title="Próximo bloco">⏭</button><button class="ghost" data-sesc="stop" title="Para e guarda onde você parou">■ Parar</button></div></div>`); bar = $('#sesbar'); document.body.classList.add('ses-on'); }
+  if (!bar) { document.body.insertAdjacentHTML('beforeend', `<div id="sesbar" role="region" aria-label="Controles da sessão guiada"><div class="sesinfo"><span class="sesn"></span><b class="sest"></b><span class="sestm"></span></div><div class="sesbtns"><button class="ghost" data-sesc="prev" title="Bloco anterior">⏮</button><button class="primary" data-sesc="pause"></button><button class="ghost" data-sesc="restart" title="Recomeça o bloco atual do zero">↺ Reiniciar bloco</button><button class="ghost" data-sesc="next" title="Próximo bloco">⏭</button><button class="ghost" data-sesc="stop" title="Para e guarda onde você parou">■ Parar</button><label class="inline small"><input type="checkbox" id="ses-voz"${store.settings.sesVoz === false ? '' : ' checked'}> Avisos em voz</label></div></div>`); bar = $('#sesbar'); document.body.classList.add('ses-on'); }
   bar.style.setProperty('--bc', bl.style.getPropertyValue('--bc')); const mb = $('#metbar'); document.documentElement.style.setProperty('--mbh', (mb ? mb.offsetHeight : 0) + 'px');
   bar.querySelector('.sesn').textContent = `Bloco ${SES.i + 1} de ${bs.length}`;
   bar.querySelector('.sest').textContent = bl.querySelector('.bband h2').textContent;
@@ -847,6 +849,61 @@ document.addEventListener('click', (e) => {
   else if (c === 'next') { stopAll(); runBlock(SES.i + 1); }
   else if (c === 'stop') { sesSave(); endSession(false); }
 });
+// ---------- Piloto automático: dentro de cada bloco, um exercício depois do outro, com aviso antes de cada um ----------
+const SES_DICA = {
+  warm: 'Mãos relaxadas, pulso solto. Siga a animação e a contagem; o BPM sobe sozinho a cada 3 voltas limpas.',
+  main: 'Toque junto com a animação, devagar e limpo. Diga o nome das notas enquanto toca.',
+  apply: 'Toque junto com o exemplo. Capriche nas técnicas marcadas na tab.',
+  rev: 'Revisão: toque junto e tente chegar no BPM alvo.',
+  teoria: 'Leia com calma. Se tiver diagrama, toque as notas na guitarra enquanto lê.',
+  impro: 'A base vai tocar em loop. Improvise com a escala do dia e caia numa nota do acorde (as cores do mapa) no tempo 1 de cada troca.'
+};
+function sesTitle(pl, bl) {
+  let n = pl;
+  while (n && n !== bl) { let sb = n.previousElementSibling; while (sb) { if (/^H[34]$/.test(sb.tagName)) return sb.textContent.trim(); const hs = sb.querySelectorAll ? sb.querySelectorAll('h3,h4') : []; if (hs.length) return hs[hs.length - 1].textContent.trim(); sb = sb.previousElementSibling; } n = n.parentElement; }
+  return '';
+}
+// passos do bloco: players visíveis (fora de abas fechadas), ou a base no Improviso, ou só leitura
+function sesPlan(bl) {
+  const key = (bl.id || '').replace('b-', ''), name = bl.querySelector('.bband h2').textContent;
+  if (key === 'impro') { const bt = bl.querySelector('[data-bt]'); return [{ kind: 'base', el: bt, title: name, tip: SES_DICA.impro }]; }
+  const pls = [...bl.querySelectorAll('.player[data-pl]')].filter(p => !p.closest('details:not([open])') && !p.closest('[hidden]'));
+  if (!pls.length) return [{ kind: 'read', title: name, tip: SES_DICA[key] || SES_DICA.teoria }];
+  return pls.map(p => ({ kind: 'pl', el: p, id: p.dataset.pl, title: sesTitle(p, bl) || name, tip: SES_DICA[key] || '' }));
+}
+function sesSay(txt) {
+  if (store.settings.sesVoz === false || !window.speechSynthesis) return;
+  try { speechSynthesis.cancel(); const u = new SpeechSynthesisUtterance(txt); u.lang = 'pt-BR'; u.rate = 1.05; const v = speechSynthesis.getVoices().find(x => /^pt/i.test(x.lang)); if (v) u.voice = v; speechSynthesis.speak(u); } catch (e) { }
+}
+function sesAnnounce(head, body, secs) {
+  let a = $('#sesann'); if (!a) { document.body.insertAdjacentHTML('beforeend', '<div id="sesann" role="status" aria-live="polite"><div class="sah"></div><div class="sab"></div><div class="sac"></div></div>'); a = $('#sesann'); }
+  a.querySelector('.sah').textContent = head; a.querySelector('.sab').textContent = body; a.classList.add('on');
+  let n = secs; const c = a.querySelector('.sac'); c.textContent = n ? `Começa em ${n}…` : '';
+  clearInterval(SES.annT); SES.annT = setInterval(() => { n--; if (n > 0) c.textContent = `Começa em ${n}…`; else { clearInterval(SES.annT); a.classList.remove('on'); } }, 1000);
+}
+// chamado a cada segundo pelo cronômetro: decide qual passo do bloco deve estar ativo e troca quando for a hora
+function sesAuto() {
+  if (!SES.on || SES.paused || !SES.plan.length) return;
+  const n = SES.plan.length, el = SES.total - Math.max(0, TM.left), per = SES.total / n, k = Math.min(n - 1, Math.floor(el / per));
+  if (k === SES.k) return;
+  SES.k = k; const st = SES.plan[k], bs = document.querySelectorAll('.blocks .block').length;
+  stopAll();
+  const head = n > 1 ? `Bloco ${SES.i + 1} de ${bs} · Exercício ${k + 1} de ${n}` : `Bloco ${SES.i + 1} de ${bs}`;
+  const what = st.kind === 'read' ? `${st.title}` : `Iniciaremos: ${st.title}`;
+  sesAnnounce(head, `${what}. ${st.tip}`, st.kind === 'read' ? 6 : 5);
+  sesSay(`${n > 1 ? 'Exercício ' + (k + 1) + '. ' : ''}${what}. ${st.tip}`);
+  if (st.el) st.el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+  if (st.kind === 'read') return;
+  SES.wait = true; clearTimeout(SES.startT);
+  SES.startT = setTimeout(() => { SES.wait = false; if (!SES.on || SES.paused || SES.plan[SES.k] !== st) return; st.started = true; sesStart(st); }, 5000);
+}
+function sesStart(st) {
+  if (st.kind === 'base') { if (st.el && !MET.on) st.el.click(); return; }
+  const b = st.el.querySelector('[data-pplay]'); if (!b || b.textContent.startsWith('Paus')) return;
+  const rp = st.el.querySelector('[data-ploop]'); if (rp && !rp.checked) rp.checked = true;
+  b.click();
+}
+document.addEventListener('change', (e) => { if (e.target && e.target.id === 'ses-voz') { store.settings.sesVoz = e.target.checked; saveLocal(); if (!e.target.checked && window.speechSynthesis) speechSynthesis.cancel(); } });
 // ---------- Um som por vez: qualquer coisa que começa a tocar para todo o resto ----------
 const LOOSE = { bus: null };
 function looseBus() { ac(); if (!LOOSE.bus) { LOOSE.bus = A.ctx.createGain(); LOOSE.bus.connect(A.out); } return LOOSE.bus; }
