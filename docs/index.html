@@ -149,7 +149,7 @@ textarea{width:100%;max-width:640px;font-family:"JetBrains Mono",monospace;font-
 .fb .adot.tapd circle{fill:#111;stroke:#fff;stroke-width:3}.fb .adot.tapd text{fill:#fff}
 .fb .adot.off circle{fill:#6b7078}
 .fb .ripple{fill:none;stroke:#fff;stroke-width:2}
-.fb .hand .palm{fill:rgba(224,172,130,.2);stroke:rgba(224,172,130,.55);stroke-width:1.2}.fb .hand .fing{stroke:rgba(224,172,130,.3);stroke-width:14;stroke-linecap:round}.fb .hand .fing.on{stroke:rgba(240,184,138,.72)}.fb .hand .fing.sup{stroke:rgba(240,184,138,.45)}.fb .hand .ftip{fill:#f0b88a;stroke:#0d0e10;stroke-width:1.2}.fb .hand .ftip.sup{fill:#b98d6a}.fb .hand .fnum2{font:700 11px Inter,sans-serif;text-anchor:middle;fill:#1a1208}.fb .hand .fnum2.idle{fill:rgba(238,234,226,.6)}
+.fb .hand{opacity:.94}.fb .hand .palm{stroke:none}.fb .hand .tendon{fill:none;stroke:rgba(120,70,48,.28);stroke-width:2.2;stroke-linecap:round}.fb .hand .shine{fill:none;stroke:rgba(255,236,222,.22);stroke-linecap:round;stroke-linejoin:round}.fb .hand .skin{fill:#dfac88;stroke:#5b3a28;stroke-width:1.1;stroke-linejoin:round}.fb .hand .fg.idle .skin{fill:#cf9c79}.fb .hand .fg.sup .skin{fill:#d6a27f}.fb .hand .crease{fill:none;stroke:rgba(110,62,40,.5);stroke-width:1;stroke-linecap:round}.fb .hand .nail{fill:#f4d6c4;stroke:rgba(130,80,58,.55);stroke-width:.8}.fb .hand .knk{fill:rgba(255,236,222,.28)}.fb .hand .fbadge{fill:#141518;stroke:#f4d6c4;stroke-width:1.4}.fb .hand .fg.idle .fbadge{fill:rgba(20,21,24,.75);stroke:rgba(244,214,196,.6)}.fb .hand .fbn{font:700 11px Inter,sans-serif;text-anchor:middle;fill:#fff}.fb .hand .fg.idle .fbn{font-size:9.5px;fill:rgba(255,255,255,.8)}.fb .thumb path{stroke:#5b3a28;stroke-width:1.1;opacity:.92}
 .plad{margin:.4rem 0 0;padding:.35rem .5rem;border-left:3px solid var(--acc,#7fb2ff);background:rgba(127,178,255,.07)}details.later{margin:.6rem 0}details.later summary{cursor:pointer;font-weight:600}
 .fb .nextring{fill:none;stroke:#7fb2ff;stroke-width:2;stroke-dasharray:4 4;opacity:.9}
 .fb .arc{fill:none;stroke:#7fb2ff;stroke-width:3;stroke-linecap:round}.fb .arclab{fill:#7fb2ff;font:700 14px Inter;text-anchor:middle}
@@ -1617,8 +1617,12 @@ function animBoard(tl, tuning, ctx, hand) {
   // o braço mostra também as casas onde a mão fica (dedos de apoio do bend e dedos livres)
   const hf = []; (hand || []).forEach(h => { if (h.notes.some(n => n.f > 0) || (h.sup && h.sup.length)) { hf.push(h.p, Math.min(22, h.p + 3)); } });
   const P = [...pos.values()], g = geom(P.map(p => p.f).concat(hf)), tm = TUNINGS[tuning].midi;
+  const u = g.uid = Math.random().toString(36).slice(2, 7);
   let h = `<svg viewBox="0 -50 ${g.W} ${g.H + 50}" class="fb anim" style="max-width:${Math.round(g.W * 1.45)}px" role="img" aria-label="Braço animado">`;
-  h += `<rect x="${g.X0}" y="${g.Y0 - 12}" width="${g.lx(g.hi) - g.X0}" height="${g.SH * 5 + 24}" rx="3" class="wood"/>`;
+  h += `<defs><linearGradient id="hp${u}" gradientUnits="userSpaceOnUse" x1="0" y1="-50" x2="0" y2="${g.Y0 - 34}"><stop offset="0" stop-color="#d9a47f" stop-opacity="0"/><stop offset=".3" stop-color="#d9a47f" stop-opacity=".12"/><stop offset=".7" stop-color="#dba783" stop-opacity=".7"/><stop offset="1" stop-color="#dfac88" stop-opacity=".97"/></linearGradient>`
+    + `<linearGradient id="ht${u}" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#b98263"/><stop offset=".5" stop-color="#d8a582"/><stop offset="1" stop-color="#b07a5c"/></linearGradient>`
+    + `<filter id="hs${u}" x="-30%" y="-30%" width="160%" height="160%"><feDropShadow dx="0" dy="3" stdDeviation="2.4" flood-color="#000" flood-opacity=".55"/></filter></defs>`;
+  h += `<g class="hthumb"></g><rect x="${g.X0}" y="${g.Y0 - 12}" width="${g.lx(g.hi) - g.X0}" height="${g.SH * 5 + 24}" rx="3" class="wood"/>`;
   for (let k = g.start + 1; k <= g.hi; k++) {
     const cx = (g.lx(k - 1) + g.lx(k)) / 2, my = g.Y0 + g.SH * 2.5;
     if ([3, 5, 7, 9, 15, 17, 19, 21].includes(k)) h += `<circle cx="${cx}" cy="${my}" r="5" class="inlay"/>`;
@@ -1678,18 +1682,60 @@ function handPlan(tl) {
     return { p, notes: ns, sup };
   });
 }
+// Mão desenhada. O diagrama é a vista de frente do braço girada (agudas em cima): a palma fica acima da 1ª corda,
+// os dedos descem até as casas e o polegar fica atrás do braço, aparecendo um pouco abaixo da 6ª corda.
+const HAND_W = [0, 20, 21, 20, 17];        // largura de cada dedo na base (indicador, médio, anelar, mínimo)
+const HAND_KY = [0, 5, 0, 3, 11];          // nós dos dedos: o médio é o mais alto, o mínimo o mais baixo
+function handFinger(K, T, w0, w1) {
+  const dx = T.x - K.x, dy = T.y - K.y, L = Math.hypot(dx, dy) || 1, N = 16;
+  const C1 = { x: K.x + dx * 0.12, y: K.y + L * 0.45 }, C2 = { x: T.x - dx * 0.08, y: T.y - L * 0.3 };
+  const pts = []; for (let i = 0; i <= N; i++) { const t = i / N, u = 1 - t; pts.push({ x: u * u * u * K.x + 3 * u * u * t * C1.x + 3 * u * t * t * C2.x + t * t * t * T.x, y: u * u * u * K.y + 3 * u * u * t * C1.y + 3 * u * t * t * C2.y + t * t * t * T.y }); }
+  const nrm = pts.map((q, i) => { const a = pts[Math.max(0, i - 1)], b = pts[Math.min(N, i + 1)], tx = b.x - a.x, ty = b.y - a.y, tl = Math.hypot(tx, ty) || 1; return { x: -ty / tl, y: tx / tl }; });
+  // largura: afina até a ponta e engrossa de leve nas articulações
+  const wid = (i) => { const t = i / N; return (w0 + (w1 - w0) * t) * (1 + 0.06 * Math.exp(-((t - 0.38) ** 2) / 0.004) + 0.05 * Math.exp(-((t - 0.68) ** 2) / 0.004)) / 2; };
+  const Lp = pts.map((q, i) => [q.x + nrm[i].x * wid(i), q.y + nrm[i].y * wid(i)]), Rp = pts.map((q, i) => [q.x - nrm[i].x * wid(i), q.y - nrm[i].y * wid(i)]);
+  const F = (q) => q[0].toFixed(1) + ' ' + q[1].toFixed(1), r = (wid(N)).toFixed(1);
+  const d = `M${F(Lp[0])} ${Lp.slice(1).map(q => 'L' + F(q)).join(' ')} A${r} ${r} 0 0 0 ${F(Rp[N])} ${Rp.slice(0, N).reverse().map(q => 'L' + F(q)).join(' ')} Z`;
+  // ponto a uma distância da ponta (para unha e número)
+  const back = (dist) => { let acc = 0; for (let i = N; i > 0; i--) { const sl = Math.hypot(pts[i].x - pts[i - 1].x, pts[i].y - pts[i - 1].y); if (acc + sl >= dist) { const k = (dist - acc) / sl; return { x: pts[i].x + (pts[i - 1].x - pts[i].x) * k, y: pts[i].y + (pts[i - 1].y - pts[i].y) * k, n: nrm[i], a: Math.atan2(pts[i].y - pts[i - 1].y, pts[i].x - pts[i - 1].x) * 180 / Math.PI }; } acc += sl; } return { x: pts[0].x, y: pts[0].y, n: nrm[0], a: 90 }; };
+  const crease = (t) => { const i = Math.round(t * N), q = pts[i], n = nrm[i], w = wid(i) * 0.62; return `M${(q.x + n.x * w).toFixed(1)} ${(q.y + n.y * w).toFixed(1)} Q${(q.x + (pts[Math.min(N, i + 1)].x - q.x) * 0.6).toFixed(1)} ${(q.y + (pts[Math.min(N, i + 1)].y - q.y) * 0.6).toFixed(1)} ${(q.x - n.x * w).toFixed(1)} ${(q.y - n.y * w).toFixed(1)}`; };
+  return { d, pts, back, crease, L };
+}
 function handSvg(P, i, tips) {
-  const hp = P.hand && P.hand[i]; if (!hp || P.showHand === false) return '';
-  const g = P.g, top = g.Y0 - 12, cx = (k) => g.fx(Math.min(g.hi, Math.max(1, hp.p + k)));
-  const x0 = cx(0) - g.FW * 0.45, x1 = cx(3) + g.FW * 0.45, act = new Map();
-  hp.notes.forEach(nt => { if (nt.fin) act.set(nt.fin, nt); }); (hp.sup || []).forEach(nt => { if (!act.has(nt.fin)) act.set(nt.fin, Object.assign({ sup: true }, nt)); });
-  let h = `<g class="hand"><rect x="${x0.toFixed(1)}" y="${top - 46}" width="${(x1 - x0).toFixed(1)}" height="34" rx="16" class="palm"/>`;
-  for (let k = 1; k <= 4; k++) {
-    const nt = act.get(k), bx = cx(k - 1);
-    if (nt) { const t = tips.get(nt.s + ':' + nt.f) || { x: g.fx(nt.f), y: g.sy(nt.s) }, ty = t.y - 21, c = nt.sup ? 'sup' : 'on'; h += `<line x1="${bx.toFixed(1)}" y1="${top - 20}" x2="${t.x.toFixed(1)}" y2="${ty.toFixed(1)}" class="fing ${c}"/><circle cx="${t.x.toFixed(1)}" cy="${ty.toFixed(1)}" r="9" class="ftip ${c}"/><text x="${t.x.toFixed(1)}" y="${(ty + 4).toFixed(1)}" class="fnum2">${k}</text>`; }
-    else h += `<line x1="${bx.toFixed(1)}" y1="${top - 20}" x2="${bx.toFixed(1)}" y2="${top - 6}" class="fing idle"/><text x="${bx.toFixed(1)}" y="${top - 25}" class="fnum2 idle">${k}</text>`;
+  const hp = P.hand && P.hand[i]; if (!hp || P.showHand === false) return { front: '', thumb: '' };
+  const g = P.g, u = g.uid, top = g.Y0 - 12, bot = g.Y0 + g.SH * 5 + 12, col = (k) => g.fx(Math.min(g.hi, Math.max(1, hp.p + k)));
+  // dedo que aperta -> nota mais grave dele (pestana: a ponta fica na corda mais grave)
+  const act = new Map(), add = (nt, sup) => { if (!nt.fin) return; const o = act.get(nt.fin); if (!o || nt.s < o.s) act.set(nt.fin, Object.assign({ sup }, nt)); };
+  hp.notes.forEach(nt => add(nt, false)); (hp.sup || []).forEach(nt => { if (!act.has(nt.fin)) add(nt, true); });
+  const tipOf = (nt) => tips.get(nt.s + ':' + nt.f) || { x: g.fx(nt.f), y: g.sy(nt.s) };
+  const tipsF = {}; act.forEach((nt, k) => { tipsF[k] = Object.assign({}, tipOf(nt)); });
+  // dois dedos na mesma casa (ex.: anelar e mínimo do power chord): lado a lado
+  const ks = [...act.keys()].sort(); ks.forEach((k, j) => { const o = ks[j - 1]; if (o && Math.abs(tipsF[k].x - tipsF[o].x) < 6) { tipsF[o].x -= 7; tipsF[k].x += 7; } });
+  const deep = ks.length ? Math.max(...ks.map(k => tipsF[k].y)) : g.sy(5);
+  const kY = Math.max(-28, Math.min(top - 26, deep - 150));
+  const xc = (col(0) + col(3)) / 2, sp = Math.min(g.FW * 0.74, 46);
+  const K = [null, 1, 2, 3, 4].map(k => k && { x: xc + (k - 2.5) * sp, y: kY + HAND_KY[k] });
+  // palma (some para cima, a mão continua fora do quadro)
+  const L0 = K[1].x - HAND_W[1] / 2 - 7, R0 = K[4].x + HAND_W[4] / 2 + 9;
+  const pl = `M${L0.toFixed(1)} ${(K[1].y + 8).toFixed(1)} C${(L0 - 3).toFixed(1)} ${(K[1].y - 12).toFixed(1)} ${(L0 + 4).toFixed(1)} ${(kY - 28).toFixed(1)} ${(L0 + 16).toFixed(1)} -54 L${(R0 - 20).toFixed(1)} -54 C${(R0 - 6).toFixed(1)} ${(kY - 28).toFixed(1)} ${(R0 + 2).toFixed(1)} ${(K[4].y - 10).toFixed(1)} ${R0.toFixed(1)} ${(K[4].y + 6).toFixed(1)} ${[4, 3, 2, 1].map(k => `Q${K[k].x.toFixed(1)} ${(K[k].y + 13).toFixed(1)} ${(k > 1 ? (K[k].x + K[k - 1].x) / 2 : L0).toFixed(1)} ${(k > 1 ? Math.max(K[k].y, K[k - 1].y) + 8 : K[1].y + 8).toFixed(1)}`).join(' ')} Z`;
+  let h = `<g class="hand" filter="url(#hs${u})"><path class="palm" fill="url(#hp${u})" d="${pl}"/>`;
+  h += [1, 2, 3, 4].map(k => `<path class="tendon" d="M${K[k].x.toFixed(1)} ${(K[k].y - 2).toFixed(1)} Q${(K[k].x + (2.5 - k) * 3).toFixed(1)} ${(K[k].y - 16).toFixed(1)} ${(xc + (k - 2.5) * sp * 0.55).toFixed(1)} ${(kY - 30).toFixed(1)}"/>`).join('');
+  const fingers = [];
+  for (let k = 4; k >= 1; k--) {
+    const on = act.has(k), nt = act.get(k), T = on ? tipsF[k] : { x: col(k - 1) + (k - 2.5) * 3, y: top + 3 };
+    const f = handFinger(K[k], T, HAND_W[k], HAND_W[k] * 0.78), cls = on ? (nt.sup ? 'sup' : 'on') : 'idle';
+    const nail = f.back(on ? 15 : 7), badge = f.back(on ? Math.min(34, f.L * 0.55) : Math.min(16, f.L * 0.5));
+    const hl = f.pts.slice(1, Math.round(f.pts.length * 0.8)).map((q, j) => (j ? 'L' : 'M') + q.x.toFixed(1) + ' ' + q.y.toFixed(1)).join(' ');
+    let fh = `<g class="fg ${cls}"><path class="skin" d="${f.d}"/><path class="shine" d="${hl}" style="stroke-width:${(HAND_W[k] * 0.28).toFixed(1)}"/><path class="crease" d="${f.crease(0.36)}"/><path class="crease" d="${f.crease(0.66)}"/>`;
+    fh += `<ellipse class="nail" cx="${nail.x.toFixed(1)}" cy="${nail.y.toFixed(1)}" rx="${(HAND_W[k] * 0.27).toFixed(1)}" ry="${(HAND_W[k] * 0.36).toFixed(1)}" transform="rotate(${(nail.a - 90).toFixed(1)} ${nail.x.toFixed(1)} ${nail.y.toFixed(1)})"/>`;
+    fh += `<ellipse class="knk" cx="${K[k].x.toFixed(1)}" cy="${(K[k].y + 3).toFixed(1)}" rx="${(HAND_W[k] * 0.36).toFixed(1)}" ry="3.6"/>`;
+    fh += `<circle class="fbadge" cx="${badge.x.toFixed(1)}" cy="${badge.y.toFixed(1)}" r="${on ? 8.5 : 7}"/><text class="fbn" x="${badge.x.toFixed(1)}" y="${(badge.y + (on ? 4 : 3.4)).toFixed(1)}">${k}</text></g>`;
+    fingers.push([on ? 1 : 0, fh]);
   }
-  return h + '</g>';
+  h += fingers.filter(x => !x[0]).map(x => x[1]).join('') + fingers.filter(x => x[0]).map(x => x[1]).join('') + '</g>';
+  // polegar atrás do braço, mais ou menos atrás do dedo médio
+  const tx = K[2].x - sp * 0.2, thumb = `<g class="thumb"><path fill="url(#ht${u})" d="M${(tx - 16).toFixed(1)} ${bot - 30} C${(tx - 17).toFixed(1)} ${bot + 6} ${(tx - 8).toFixed(1)} ${bot + 13} ${tx.toFixed(1)} ${bot + 13} C${(tx + 9).toFixed(1)} ${bot + 13} ${(tx + 17).toFixed(1)} ${bot + 5} ${(tx + 15).toFixed(1)} ${bot - 30} Z"/></g>`;
+  return { front: h, thumb };
 }
 const FIN_NOME = ['', 'indicador', 'médio', 'anelar', 'mínimo'];
 function handTxt(P, idx) {
@@ -1716,8 +1762,8 @@ function dotSvg(P, x, y, s, f, cls, scale) {
 function drawFrame(P, idx, prog, el) {
   const g = P.g, st = P.tl.steps[idx], fx = P.fxl, strs = P.strs;
   strs.forEach((p, s) => p.setAttribute('d', `M${g.xL} ${g.sy(s)} L${g.xR + 24} ${g.sy(s)}`));
-  if (!st) { fx.innerHTML = ''; return; }
-  let h = ''; const tips = new Map(), H = () => handSvg(P, idx, tips);
+  if (!st) { fx.innerHTML = ''; if (P.thumbEl) P.thumbEl.innerHTML = ''; return; }
+  let h = ''; const tips = new Map(), H = () => { const r = handSvg(P, idx, tips); if (P.thumbEl) P.thumbEl.innerHTML = r.thumb; return r.front; };
   const nx = P.tl.steps[idx + 1];
   if (nx && nx.kind !== 'b' && nx.kind !== 'r') { (nx.kind === 'chord' ? nx.notes : [nx]).forEach(n => { h += `<circle cx="${g.fx(n.f)}" cy="${g.sy(n.s)}" r="15" class="nextring"/>`; }); }
   const vibY = (x) => x.vib && prog > 1 / x.slots ? Math.sin(el * 2 * Math.PI * 5.5) * 3.2 : 0;
@@ -1844,7 +1890,7 @@ document.addEventListener('change', (e) => {
   const syn = r.querySelector('[data-psyn]'), clk = r.querySelector('[data-pclk]'); if (syn) syn.checked = false; if (clk) clk.checked = true;
 });
 function plRoot(id) { return document.querySelector(`[data-pl="${id}"]`); }
-function plBind(P) { P.root = plRoot(P.id); if (!P.root) return false; const hc = P.root.querySelector('[data-phand]'); P.showHand = !hc || hc.checked; P.fxl = P.root.querySelector('.fxl'); P.strs = [...P.root.querySelectorAll('[data-str]')].sort((a, b) => a.dataset.str - b.dataset.str); return true; }
+function plBind(P) { P.root = plRoot(P.id); if (!P.root) return false; const hc = P.root.querySelector('[data-phand]'); P.showHand = !hc || hc.checked; P.thumbEl = P.root.querySelector('.hthumb'); P.fxl = P.root.querySelector('.fxl'); P.strs = [...P.root.querySelectorAll('[data-str]')].sort((a, b) => a.dataset.str - b.dataset.str); return true; }
 function plStop(P, keep) {
   if (!P) return; if (P.sc && typeof SC !== 'undefined' && SC.P === P) scEnd(P, true); P.playing = false; cancelAnimationFrame(P.raf);
   if (A.out && P.bus) { try { P.bus.gain.setTargetAtTime(0, A.ctx.currentTime, 0.02); } catch (e) { } }
