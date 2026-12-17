@@ -96,7 +96,7 @@ function scheduleSteps(tl, tuning, t0, slot, out) {
 // Geometria do braço (igual ao diagrama estático)
 function geom(fr) {
   const minF = Math.min(...fr), maxF = Math.max(...fr, 0);
-  let start = minF === 0 ? 0 : Math.max(0, minF - 1); const hi = Math.max(maxF, start + 6);
+  const start = 0, hi = Math.min(24, Math.max(12, maxF)); void minF; // braço inteiro da casa 0 até pelo menos a 12
   const FW = 62, SH = 30, X0 = start === 0 ? 58 : 40, Y0 = 34, n = hi - start;
   const g = { start, hi, FW, SH, X0, Y0, W: X0 + n * FW + 30, H: Y0 + SH * 5 + 46 };
   g.lx = (k) => X0 + (k - start) * FW; g.sy = (s) => Y0 + (5 - s) * SH;

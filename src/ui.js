@@ -226,8 +226,9 @@ function fretboard(notes, opts) {
   const tm = TUNINGS[tuning].midi, rp = notePc(rootName), lab = cordaLabels(tuning);
   const fr = notes.map(n => n.f);
   const minF = voicing ? Math.min(...fr.filter(f => f > 0), 99) : Math.min(...fr), maxF = Math.max(...fr, 0);
-  let start = voicing ? (maxF <= 4 ? 0 : Math.max(0, (minF === 99 ? 1 : minF) - 1)) : (minF === 0 ? 0 : minF - 1);
-  const hi = Math.max(maxF, start + 4);
+  // acordes ficam compactos; braços de escala/exercício/música mostram sempre da casa 0 até pelo menos a 12 (ou até a casa mais alta usada)
+  let start = voicing ? (maxF <= 4 ? 0 : Math.max(0, (minF === 99 ? 1 : minF) - 1)) : 0;
+  const hi = voicing ? Math.max(maxF, start + 4) : Math.min(24, Math.max(12, maxF, opts.hi || 0));
   const FW = 58, SH = 30, X0 = start === 0 || voicing ? 58 : 40, Y0 = 26, n = hi - start, W = X0 + n * FW + 16, H = Y0 + SH * 5 + 44;
   const lx = (k) => X0 + (k - start) * FW, sy = (s) => Y0 + (5 - s) * SH;
   let g = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Diagrama do braço" class="fb" style="max-width:${Math.round(W * 1.15)}px">`;
@@ -249,7 +250,7 @@ function fretboard(notes, opts) {
     const pc = nt.midi % 12, info = map[pc] || { nome: SHARP[pc], grau: '?' };
     const isRoot = !opts.noRoot && pc === rp;
     const txt = label === 'grau' ? info.grau : label === 'dedo' ? (fingers && fingers.get(nt) !== undefined ? (fingers.get(nt) === 0 ? 'o' : fingers.get(nt)) : '') : info.nome;
-    g += `<g class="dot${isRoot ? ' root' : ''}${opts.dim && opts.dim(nt) ? ' dim' : ''}"><circle cx="${cx}" cy="${cy}" r="12.5"/><text x="${cx}" y="${cy + 4.5}">${esc(txt)}</text></g>`;
+    g += `<g data-k="${nt.s}:${nt.f}" class="dot${isRoot ? ' root' : ''}${opts.dim && opts.dim(nt) ? ' dim' : ''}"><circle cx="${cx}" cy="${cy}" r="12.5"/><text x="${cx}" y="${cy + 4.5}">${esc(txt)}</text></g>`;
   }
   return g + '</svg>';
 }

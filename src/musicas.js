@@ -68,28 +68,42 @@ async function musOpen(id) {
   const api = MUS.api = new lib.AlphaTabApi(el, {
     core: { fontDirectory: base + 'font/' },
     display: { scale: innerWidth < 600 ? 0.75 : 0.95, staveProfile: rec.stave || 'Tab' },
-    player: { enablePlayer: true, enableCursor: true, enableAnimatedBeatCursor: true, enableUserInteraction: true, soundFont: base + 'soundfont/sonivox.sf3', scrollElement: $('#mus-paper'), scrollOffsetY: -30 }
+    player: { enablePlayer: true, enableCursor: true, enableAnimatedBeatCursor: true, enableUserInteraction: true, soundFont: base + 'soundfont/sonivox.sf3', bufferTimeInMilliseconds: 1500, scrollElement: $('#mus-paper'), scrollOffsetY: -30 }
   });
-  api.error.on(e => { msg.textContent = 'Não consegui ler este arquivo' + (e && e.message ? ': ' + e.message : '.') + ' Se for MusicXML, tente exportar em Guitar Pro.'; });
-  api.scoreLoaded.on(score => {
-    msg.textContent = '';
-    const tr = score.tracks, str = (t) => t.staves[0] && t.staves[0].isStringed && t.staves[0].tuning.length >= 4; let guit = tr.findIndex(t => str(t) && t.staves[0].tuning.length === 6); if (guit < 0) guit = tr.findIndex(str);
-    const ti = rec.track != null && tr[rec.track] ? rec.track : Math.max(0, guit);
-    $('#mus-track').innerHTML = tr.map((t, i) => `<option value="${i}"${i === ti ? ' selected' : ''}>${esc(t.name || 'Faixa ' + (i + 1))}</option>`).join('');
-    if (ti !== 0 || tr.length > 1) api.renderTracks([tr[ti]]);
-    musTrack(tr[ti]); musStaveFix(tr[ti]);
+  api.error.on(e => {
+    console.warn('alphaTab', e);
+    // com a partitura já aberta, um erro de desenho não quer dizer que o arquivo é ruim
+    msg.textContent = api.score ? 'A partitura teve um problema ao redesenhar. Troque de faixa ou de modo para tentar de novo.' : 'Não consegui ler este arquivo' + (e && e.message ? ': ' + e.message : '.') + ' Se for MusicXML, tente exportar em Guitar Pro.';
   });
+  api.scoreLoaded.on(score => { try { musLoaded(api, rec, score); } catch (e) { console.warn(e); } });
   api.playerReady.on(() => { MUS.ready = true; const b = $('#mus-play'); if (b) { b.disabled = false; b.textContent = 'Play'; } musApplyOpts(); });
   api.playerStateChanged.on(e => { const b = $('#mus-play'); if (b && MUS.ready) b.textContent = e.state === 1 ? 'Pausar' : 'Play'; });
-  api.playedBeatChanged.on(b => musBeat(b));
-  api.beatMouseDown.on(b => musBeat(b));
+  api.playedBeatChanged.on(b => { try { musBeat(b); } catch (e) { console.warn(e); } });
+  api.beatMouseDown.on(b => { try { musBeat(b); } catch (e) { console.warn(e); } });
   api.load(new Uint8Array(rec.data));
 }
-// faixa sem tablatura (voz, teclado, bateria): no modo "Só tab" não haveria nada para desenhar, então mostra a partitura e avisa
-function musStaveFix(t) {
-  const st = t && t.staves[0], sel = $('#mus-stave'); if (!st || !sel) return;
-  const has = st.isStringed && st.tuning.length >= 4; [...sel.options].forEach(o => { if (o.value !== 'Score') o.disabled = !has; });
-  if (!has && sel.value !== 'Score') { sel.value = 'Score'; MUS.api.settings.display.staveProfile = MUS.lib.StaveProfile.Score; MUS.api.updateSettings(); MUS.api.render(); const m = $('#mus-msg'); if (m) m.textContent = 'Esta faixa não tem tablatura (não é de instrumento de cordas). Escolha a faixa da guitarra em "Faixa" para ver a tab.'; }
+function musLoaded(api, rec, score) {
+    $('#mus-msg').textContent = '';
+    const tr = score.tracks, str = (t) => musModes(t).Tab; let guit = tr.findIndex(t => str(t) && t.staves[0].tuning.length === 6); if (guit < 0) guit = tr.findIndex(str);
+    const ti = rec.track != null && tr[rec.track] ? rec.track : Math.max(0, guit);
+    $('#mus-track').innerHTML = tr.map((t, i) => `<option value="${i}"${i === ti ? ' selected' : ''}>${esc(t.name || 'Faixa ' + (i + 1))}</option>`).join('');
+    // escolhe o modo que a faixa consegue mostrar ANTES de desenhar (o leitor quebra com "staves" quando o modo não tem nada para desenhar)
+    musProfile(tr[ti], rec.stave || 'Tab', true); api.renderTracks([tr[ti]]);
+    musTrack(tr[ti]);
+}
+// Modos possíveis para a faixa: tab só se a faixa tiver tablatura; partitura só se tiver pauta. Um modo vazio quebra o leitor.
+function musModes(t) {
+  const st = t && t.staves[0]; if (!st) return { Tab: false, ScoreTab: false, Score: true };
+  const tab = !!(st.isStringed && !st.isPercussion && !t.isPercussion && st.tuning.length >= 4 && st.showTablature !== false), sc = st.showStandardNotation !== false;
+  return { Tab: tab, ScoreTab: tab || sc, Score: sc || !tab };
+}
+function musProfile(t, want, silent) {
+  const ok = musModes(t), sel = $('#mus-stave'), lib = MUS.lib; let use = ok[want] ? want : ok.Tab ? 'Tab' : ok.ScoreTab ? 'ScoreTab' : 'Score';
+  if (sel) { [...sel.options].forEach(o => { o.disabled = !ok[o.value]; }); sel.value = use; }
+  const prof = use === 'Score' && !ok.Tab && !(t.staves[0] && t.staves[0].showStandardNotation !== false) ? 'Default' : use;
+  MUS.api.settings.display.staveProfile = lib.StaveProfile[prof]; MUS.api.updateSettings();
+  const m = $('#mus-msg'); if (m) m.textContent = use !== want && !silent ? (ok.Tab ? 'Esta faixa não tem partitura; mostrando a tab.' : 'Esta faixa não tem tablatura (não é de instrumento de cordas). Escolha a faixa da guitarra em "Faixa" para ver a tab.') : (use !== want ? (ok.Tab ? '' : 'Esta faixa não tem tablatura. Escolha a faixa da guitarra em "Faixa" para ver a tab.') : '');
+  return use;
 }
 // Afinação e capotraste da faixa, comparados com a sua guitarra
 function musTrack(t) {
@@ -99,7 +113,8 @@ function musTrack(t) {
   const n = st.tuning.length, midi = st.tuning.slice().reverse();
   if (n !== 6) { box.hidden = false; box.textContent = `Esta faixa tem ${n} cordas; por enquanto o braço animado mostra só guitarras de 6 cordas.`; $('#mus-board').innerHTML = ''; return; }
   const k = afinKeyFor(midi, 'Afinação do arquivo'), U = userAfin(), u = uniformDiff(TUNINGS[k].midi, TUNINGS[U].midi);
-  MUS.tk = { k, capo: st.capo || 0, d: u || 0 };
+  let hi = 0; st.bars.forEach(b => b.voices.forEach(v => v.beats.forEach(bt => bt.notes.forEach(nn => { if (!nn.isDead && nn.fret > hi) hi = nn.fret; }))));
+  MUS.tk = { k, capo: st.capo || 0, d: u || 0, hi: Math.min(24, hi) }; MUS.bar = null;
   const p = [`Afinação da música: <b>${esc(TUNINGS[k].nome)}</b>${st.capo ? `, com capotraste na casa ${st.capo}` : ''}.`];
   if (k === U) p.push('É a mesma da sua guitarra.');
   else {
@@ -125,9 +140,12 @@ function musBeat(beat) {
   const map = {}; for (let pc = 0; pc < 12; pc++) map[pc] = { nome: (afinOff(TUNINGS[tk.k].midi) < 0 ? FLAT_NM : SHARP)[pc], grau: '' };
   const t = TUNINGS[tk.k].midi, notes = [], seen = new Map();
   const add = (n, cur) => { if (n.isDead || n.string < 1 || n.string > 6) return; const s = n.string - 1, k = s + ':' + n.fret; if (seen.has(k)) { if (cur) seen.get(k).cur = true; return; } const o = { s, f: n.fret, midi: t[s] + tk.capo + n.fret, cur }; seen.set(k, o); notes.push(o); };
-  beat.voice.bar.voices.forEach(v => v.beats.forEach(b => b.notes.forEach(n => add(n, false))));
+  const bar = beat.voice.bar;
+  bar.voices.forEach(v => v.beats.forEach(b => b.notes.forEach(n => add(n, false))));
   beat.notes.forEach(n => add(n, true));
-  board.innerHTML = notes.length ? fretboard(notes, { tuning: tk.k, map, rootName: 'C', noRoot: true, dim: (o) => !o.cur }) : '';
+  // mesmo compasso: só acende/apaga as bolinhas (redesenhar o braço a cada nota pesava e podia engasgar o som)
+  if (MUS.bar === bar && board.firstElementChild) board.querySelectorAll('g.dot').forEach(g => { const o = seen.get(g.dataset.k); g.classList.toggle('dim', !(o && o.cur)); });
+  else { MUS.bar = bar; board.innerHTML = fretboard(notes.length ? notes : [], { tuning: tk.k, map, rootName: 'C', noRoot: true, dim: (o) => !o.cur, hi: tk.hi }); }
   const tx = beat.notes.map(n => {
     if (n.isDead) return `${7 - n.string}ª corda abafada (x)`;
     const tc = [];
@@ -156,8 +174,8 @@ document.addEventListener('change', (e) => {
   const t = e.target;
   if (t.id === 'mus-file') { musAdd([...t.files]); t.value = ''; return; }
   if (!MUS.api) return;
-  if (t.id === 'mus-track') { const tr = MUS.api.score.tracks[+t.value]; MUS.api.renderTracks([tr]); musTrack(tr); musStaveFix(tr); musSave({ track: +t.value }); return; }
-  if (t.id === 'mus-stave') { MUS.api.settings.display.staveProfile = MUS.lib.StaveProfile[t.value]; MUS.api.updateSettings(); MUS.api.render(); musSave({ stave: t.value }); return; }
+  if (t.id === 'mus-track') { const tr = MUS.api.score.tracks[+t.value]; musProfile(tr, (MUS.rec && MUS.rec.stave) || $('#mus-stave').value); MUS.api.renderTracks([tr]); musTrack(tr); musSave({ track: +t.value }); return; }
+  if (t.id === 'mus-stave') { const tr = MUS.api.tracks[0]; musSave({ stave: musProfile(tr, t.value) }); MUS.api.render(); return; }
   if (t.id === 'mus-speed') musSave({ speed: +t.value });
   if (t.id === 'mus-alt') musSave({ alt: t.checked });
   if (['mus-speed', 'mus-loop', 'mus-count', 'mus-met', 'mus-alt'].includes(t.id)) musApplyOpts();
