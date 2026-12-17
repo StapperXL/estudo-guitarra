@@ -704,8 +704,11 @@ function viewSettings() {
    <label>Minutos por sessão <select name="min">${[30, 35, 40, 45, 60].map(v => `<option ${v === s.min ? 'selected' : ''}>${v}</option>`).join('')}</select></label>
    <label>Afinação da sua guitarra <select name="afin">${afinOpts(U, '')}</select></label>
    <label>Exercícios de Drop e Open <select name="afmodo"><option value="fixa"${afinFixa() ? ' selected' : ''}>Tocar tudo na afinação da guitarra</option><option value="auto"${afinFixa() ? '' : ' selected'}>Seguir a afinação de cada exercício</option></select></label>
+   <label>Sons de resultado e troca de BPM <select name="sfx">${[['0', 'Desligados'], ['0.4', 'Baixo'], ['0.7', 'Médio'], ['1', 'Alto']].map(([v, n]) => `<option value="${v}"${+v === sfxVol() ? ' selected' : ''}>${n}</option>`).join('')}</select></label>
    <label>Rótulo das notas <select name="rot">${[['nota', 'Nome da nota'], ['grau', 'Grau'], ['dedo', 'Dedo sugerido']].map(([k, n]) => `<option value="${k}" ${k === s.rot ? 'selected' : ''}>${n}</option>`).join('')}</select></label>
   </form>
+  <div class="row sfxrow"><span class="muted">Ouvir:</span><button type="button" class="ghost" data-sfxt="win">100% (vitória)</button><button type="button" class="ghost" data-sfxt="pass">Passou</button><button type="button" class="ghost" data-sfxt="fail">Reprovou</button><button type="button" class="ghost" data-sfxt="bpm">Troca de BPM</button></div>
+  <p class="muted small">Os sons de 100%, passou (90% ou mais) e reprovou tocam no fim de cada volta quando o placar está ligado (guitarra conectada, no site): sem o placar o app não tem como saber se você acertou. O som de troca de BPM toca quando a escada sobe o andamento, com ou sem placar.</p>
   <p>Tudo segue a afinação da guitarra: diagramas, licks, aquecimentos, acordes, técnicas, treino de ouvido, afinador e placar. Quando a afinação desce ou sobe todas as cordas por igual (Eb, D, C# padrão), as casas ficam iguais às escritas e o app mostra as notas que soam de verdade. Por padrão todos os exercícios ficam na afinação da guitarra (os escritos em Drop ou Open são refeitos para ela), e trocar a afinação no menu de qualquer exercício troca em todos. Se preferir "Seguir a afinação de cada exercício", os de Drop D ou Open D5 pedem essa afinação na altura da sua (com a guitarra em Eb: Drop Db e Open D5 ½ tom abaixo). <span class="src">Fontes: ${srcLinks(['fretjamDown', 'wikiTun'])}</span></p>
   <h2>Afinações do Mark Tremonti</h2><p class="muted">Creed, Alter Bridge e Tremonti. "Entrevista" é a palavra dele; "Ultimate Guitar" é transcrição feita por fãs, útil mas sem confirmação oficial.</p>
   <div class="tablewrap scroll"><table class="aftab"><thead><tr><th>Afinação</th><th>Músicas</th><th>Fonte</th><th></th></tr></thead><tbody>${AFIN_TREMONTI.map(x => `<tr><td><b>${esc(TUNINGS[x.k].curto)}</b><br><span class="mono small">${esc(TUNINGS[x.k].cordas.join(' '))}</span></td><td>${esc(x.musicas)}</td><td class="small">${srcLinks(x.src)}</td><td>${U === x.k ? '<span class="ok small">em uso</span>' : `<button class="chip" data-afset="${x.k}">Usar</button>`}</td></tr>`).join('')}</tbody></table></div>
@@ -817,6 +820,7 @@ document.addEventListener('click', (e) => {
   if (ds.go !== undefined) { location.hash = DAYS[+ds.go].id; return; }
   if (ds.tompos) { tomPatch(ds.day, ds.tompos, { pc: +ds.pc, lo: +ds.lo }); refreshDay([ds.tompos]); return; }
   if (ds.afset) { setGuitarAfin(ds.afset); return; }
+  if (ds.sfxt) { sfx(ds.sfxt, 0, true); return; }
   if (ds.afcopy !== undefined) { store.settings.afinCustom = TUNINGS[userAfin()].midi.slice(); store.settings.v = Date.now(); syncAfin(); persist('settings'); const y = scrollY; route(); scrollTo(0, y); return; }
   if (ds.done) { const r = store.days[ds.done]; setDone(ds.done, !(r && r.done)); route(); return; }
   if (ds.timer) { startTimer(t); return; }
@@ -858,7 +862,7 @@ document.addEventListener('change', (e) => {
     else { const iv = mod12(+t.value - +t.dataset.ref), old = rec.tom || {}; rec.tom = {}; t.dataset.blks.split(',').forEach(x => { const [k, opc] = x.split(':'); if (iv) rec.tom[k] = { pc: mod12(+opc + iv) }; }); Object.entries(old).forEach(([k, v]) => { if (v.af) rec.tom[k] = Object.assign(rec.tom[k] || {}, { af: v.af }); }); }
     rec.ts = Date.now(); persist(day); refreshDay(null); return;
   }
-  if (t.closest('#setf')) { const fd = new FormData($('#setf')), af = fd.get('afin'); store.settings.min = +fd.get('min'); store.settings.rot = fd.get('rot'); const md = fd.get('afmodo'); if (md && (md === 'auto') === afinFixa()) { setAfinModo(md, af); return; } if (af !== store.settings.afin) { setGuitarAfin(af); return; } store.settings.v = Date.now(); persist('settings'); setCloud(cloud.status); }
+  if (t.closest('#setf')) { const fd = new FormData($('#setf')), af = fd.get('afin'); store.settings.min = +fd.get('min'); store.settings.rot = fd.get('rot'); if (fd.get('sfx') !== null) store.settings.sfx = +fd.get('sfx'); const md = fd.get('afmodo'); if (md && (md === 'auto') === afinFixa()) { setAfinModo(md, af); return; } if (af !== store.settings.afin) { setGuitarAfin(af); return; } store.settings.v = Date.now(); persist('settings'); setCloud(cloud.status); }
   if (t.id === 'metbpm') { MET.bpm = clampBpm(t.value); saveMet(); renderMet(); }
   if (t.id === 'metsub') { MET.sub = +t.value; saveMet(); }
   if (t.id === 'metbeats') { MET.beats = +t.value; saveMet(); renderMet(); }

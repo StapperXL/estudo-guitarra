@@ -457,6 +457,9 @@ function plPlay(P, again, tNext) {
         P.ended = true; P.lastCnt = 0;
         const sum = P.sc && SC.P === P ? scEnd(P, true) : null;
         ladPass(P, sum);
+        const gr = sfxGrade(sum); if (gr) sfx(gr);
+        // troca de BPM: a subida termina no tempo 1 da contagem no andamento novo
+        if (P.lad && P.lad.up && rep()) sfx('bpm', P.next - 0.2);
         if (!rep()) { plStop(P); return; }
         if (!P.restOn) restClicks();
         drawFrame(P, -1, 0, 0); setInfo(P, -1); P.root.querySelector('.ptech').textContent = 'Fim da volta';
@@ -481,6 +484,57 @@ function plPlay(P, again, tNext) {
   P.raf = requestAnimationFrame(loop);
 }
 function plStopSound(P) { if (P.bus) try { P.bus.gain.setTargetAtTime(0, A.ctx.currentTime, 0.015); } catch (e) { } }
+// Sons curtos de resultado, sintetizados aqui (nada copiado): vitória (100%), êxito (passou), reprovação e troca de BPM
+const SFX_DEF = 0.7;
+function sfxVol() { const v = store.settings.sfx; return v === undefined || v === null ? SFX_DEF : +v; }
+function sfxGrade(sum) {
+  if (!sum || !sum.full || sum.acc === null) return null;                 // sem placar o app não sabe se acertou
+  if (sum.acc >= 0.999 && (!sum.bends || sum.bOk === sum.bends)) return 'win';
+  return sum.acc >= LAD_OK ? 'pass' : 'fail';                           // mesmo limite da escada de BPM (90%)
+}
+function sfx(kind, at, force) {
+  if (window.__sfxLog) window.__sfxLog.push({ k: kind, at: at || null, now: A.ctx ? A.ctx.currentTime : 0 });
+  const vol = sfxVol() || (force ? SFX_DEF : 0); if (!vol) return; ac();
+  sfxSynth(kind, A.ctx, A.out, Math.max(at || 0, A.ctx.currentTime + 0.02), vol);
+}
+function sfxSynth(kind, c, dest, t, vol) {
+  const out = c.createGain(); out.gain.value = vol; out.connect(dest);
+  // nota com envelope; tipo, filtro passa-baixa opcional e leve desafinação para encorpar
+  const note = (f, t1, d, o) => {
+    o = o || {}; const g = c.createGain(), pk = o.g || 0.2, at1 = o.a || 0.008;
+    g.gain.setValueAtTime(0.0001, t1); g.gain.exponentialRampToValueAtTime(pk, t1 + at1); g.gain.exponentialRampToValueAtTime(0.0001, t1 + d);
+    let dst = g;
+    if (o.lp) { const fl = c.createBiquadFilter(); fl.type = 'lowpass'; fl.Q.value = 0.8; fl.frequency.setValueAtTime(o.lp[0], t1); fl.frequency.exponentialRampToValueAtTime(o.lp[1], t1 + Math.min(d, 0.12)); fl.frequency.exponentialRampToValueAtTime(o.lp[2] || o.lp[0], t1 + d); fl.connect(g); dst = fl; }
+    g.connect(out);
+    (o.det || [0]).forEach(dc => { const os = c.createOscillator(); os.type = o.type || 'triangle'; os.frequency.setValueAtTime(f, t1); os.detune.value = dc; if (o.to) os.frequency.exponentialRampToValueAtTime(o.to, t1 + (o.glide || d)); os.connect(dst); os.start(t1); os.stop(t1 + d + 0.03); });
+  };
+  const noise = (t1, d, f0, f1, pk) => {
+    const n = Math.ceil(c.sampleRate * d), b = c.createBuffer(1, n, c.sampleRate), x = b.getChannelData(0); for (let i = 0; i < n; i++) x[i] = Math.random() * 2 - 1;
+    const src = c.createBufferSource(), fl = c.createBiquadFilter(), g = c.createGain(); src.buffer = b; fl.type = 'bandpass'; fl.Q.value = 1.2;
+    fl.frequency.setValueAtTime(f0, t1); fl.frequency.exponentialRampToValueAtTime(f1, t1 + d);
+    g.gain.setValueAtTime(0.0001, t1); g.gain.exponentialRampToValueAtTime(pk, t1 + d * 0.75); g.gain.exponentialRampToValueAtTime(0.0001, t1 + d);
+    src.connect(fl).connect(g).connect(out); src.start(t1); src.stop(t1 + d + 0.02);
+  };
+  const hz = (m) => 440 * Math.pow(2, (m - 69) / 12);
+  if (kind === 'win') {          // arpejo rápido de metais e acorde maior aberto com brilho: ~0,9 s
+    [67, 72, 76].forEach((m, i) => note(hz(m), t + i * 0.07, 0.12, { type: 'sawtooth', g: 0.09, det: [-6, 6], lp: [900, 3200, 1400] }));
+    const t2 = t + 0.21;
+    [72, 76, 79, 84].forEach(m => note(hz(m), t2, 0.68, { type: 'sawtooth', g: 0.06, a: 0.02, det: [-8, 0, 8], lp: [1200, 4200, 1500] }));
+    note(hz(48), t2, 0.5, { type: 'sine', g: 0.32, a: 0.004, to: hz(43), glide: 0.25 });
+    [96, 91, 100].forEach((m, i) => note(hz(m), t2 + 0.02 + i * 0.05, 0.3, { type: 'triangle', g: 0.035 }));
+  } else if (kind === 'pass') {  // dois sinos subindo uma quarta: ~0,4 s
+    note(hz(79), t, 0.26, { type: 'triangle', g: 0.3 }); note(hz(91), t, 0.18, { type: 'sine', g: 0.09 });
+    note(hz(84), t + 0.09, 0.32, { type: 'triangle', g: 0.32 }); note(hz(96), t + 0.09, 0.22, { type: 'sine', g: 0.1 });
+  } else if (kind === 'fail') {  // duas notas graves descendo meio tom, a segunda caindo: ~0,5 s
+    note(hz(57), t, 0.17, { type: 'square', g: 0.26, lp: [700, 1100, 500] });
+    note(hz(56), t + 0.17, 0.34, { type: 'square', g: 0.26, lp: [700, 1000, 300], to: hz(53), glide: 0.34 });
+  } else if (kind === 'bpm') {   // subida curta que cai no tempo 1 da contagem nova: ~0,3 s
+    noise(t, 0.2, 800, 5200, 0.16);
+    note(520, t, 0.22, { type: 'sine', g: 0.26, a: 0.12, to: 1560, glide: 0.2 });
+    note(hz(88), t + 0.2, 0.12, { type: 'triangle', g: 0.16, a: 0.003 });
+  }
+  if (c === A.ctx) setTimeout(() => { try { out.disconnect(); } catch (e) { } }, (t - c.currentTime + 1.5) * 1000);
+}
 function clickTo(out, t, strong) { const c = A.ctx, o = c.createOscillator(), e = c.createGain(); o.type = 'square'; o.frequency.value = strong ? 1760 : 1175; e.gain.setValueAtTime(strong ? 0.35 : 0.22, t); e.gain.exponentialRampToValueAtTime(0.0001, t + 0.05); o.connect(e).connect(out); o.start(t); o.stop(t + 0.07); }
 function plStep(P, d) {
   ac(); if (P.playing) { plStopSound(P); plStop(P, true); }
