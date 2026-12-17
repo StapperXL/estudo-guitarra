@@ -11,7 +11,7 @@ const { chromium } = require(process.env.PW || 'playwright');
   // 1) mão e dedos no passo a passo
   const W = '#b-warm';
   await p.click(`${W} [data-pstep][data-d="1"]`); await p.waitForTimeout(250); await p.click(`${W} [data-pstep][data-d="1"]`); await p.waitForTimeout(250);
-  out.push('mão: ' + JSON.stringify(await p.$eval(W, r => ({ palma: r.querySelectorAll('.hand .palm').length, dedoAtivo: [...r.querySelectorAll('.hand .ftip.on')].map(c => c.nextElementSibling.textContent), texto: r.querySelector('.psub').textContent }))));
+  out.push('mão: ' + JSON.stringify(await p.$eval(W, r => ({ mao3d: (r.querySelector('.h3d image') || { getAttribute: () => '' }).getAttribute('href'), dedos: [...r.querySelectorAll('.f3b:not(.sup) text')].map(t => t.textContent), texto: r.querySelector('.psub').textContent }))));
   // 2) escada: começa 5 abaixo do alvo, sem placar (toda volta completa conta)
   const opts = await p.$$eval(`${W} [data-pbpm] option`, o => o.map(x => +x.value)), alvo = opts[opts.length - 1], ini = opts[opts.length - 2];
   await p.selectOption(`${W} [data-pbpm]`, String(ini)); await p.uncheck(`${W} [data-pcnt]`);

@@ -93,6 +93,25 @@ input,select,textarea{font:16px Inter,sans-serif;padding:8px 10px;border:1px sol
 .tomcyc{font-weight:600}
 .tomnote{font-size:14px;background:#0d0e10;border-left:3px solid var(--red);padding:8px 12px;max-width:none}
 .resumo{margin:16px 0 4px;padding:12px 14px;border:1px solid var(--line);border-left:3px solid var(--ok);border-radius:8px;background:#15171a}
+.imap{margin:14px 0;padding:12px;border:1px solid var(--line);border-radius:10px;background:#121316}
+.ihead{display:flex;gap:12px;align-items:stretch;flex-wrap:wrap}.ihead>div{flex:1 1 220px;padding:8px 12px;border-radius:8px;background:#1a1c20;border:1px solid var(--line);display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 10px}
+.ilab{font-size:12px;text-transform:uppercase;letter-spacing:.06em;color:var(--mut);width:100%}.ich{font-size:26px;line-height:1.1}.itg{font-size:13.5px}.itg small{color:var(--mut)}.itg .ifo{color:#c9a0ff}.icnt{font-size:13px;color:#7fd4ff;font-weight:700}
+.inow{border-left:3px solid #f0a030!important}.inext{border-left:3px solid #3a3d44!important;opacity:.75;transition:opacity .15s,border-color .15s}.inext.vem{opacity:1;border-left-color:#4cc3ff!important}
+.ihead .ibeats{flex:0 0 auto;align-items:center;gap:6px;flex-wrap:nowrap}.ibeats i{width:12px;height:12px;border-radius:50%;background:#2a2d33;display:block}.ibeats i.on{background:#f0a030;box-shadow:0 0 8px #f0a030}.imap.pre .ibeats i.on{background:#7fd4ff;box-shadow:0 0 8px #7fd4ff}
+.ichips,.ishapes{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:10px 0 6px}.ichips button,.ishapes button{padding:4px 10px;font-size:13px}.ichips button.on,.ishapes button.on{border-color:#f0a030;color:#fff;background:#2a2116}.ishapes small{color:var(--mut)}
+.iboard{overflow-x:auto}.iboard svg{width:100%;min-width:760px;height:auto;display:block}
+.iwood{fill:#2b1d14}.iinl{fill:#4a382b}.ifr{stroke:#8d8f96;stroke-width:1.6}.inut{stroke:#e9e2d0;stroke-width:5}.istr{stroke:#c8c2b4}.isl{font:600 11px Inter,sans-serif;fill:var(--mut)}.ifn{font:600 11px Inter,sans-serif;fill:var(--mut);text-anchor:middle}
+.in text{font:800 10.5px Inter,sans-serif;text-anchor:middle;fill:#111;pointer-events:none}.in .ipr{fill:none;stroke:none}
+.in.pass .idt{transform:scale(.5);fill:#9aa0aa}.in.tens .idt{transform:scale(.5);fill:#9aa0aa;stroke:#ff5a4e;stroke-width:5}.in.oos .idt{display:none}
+.in.alvo .idt{fill:#f0a030;stroke:#ffe1a8;stroke-width:1.2}.in.raiz .idt{fill:#e8553d;stroke:#ffd0c4;stroke-width:1.6}.in.raiz text{fill:#fff}
+.in.fora .idt{fill:#1a1c20;stroke:#c9a0ff;stroke-width:2;stroke-dasharray:3 2}.in.fora text{fill:#e4d2ff}
+.in.prox .ipr{stroke:#4cc3ff;stroke-width:2.6;animation:iprox .5s ease-in-out infinite alternate}@keyframes iprox{from{opacity:.45}to{opacity:1}}
+.in.off{opacity:.12}.in.off.prox .ipr{opacity:.3}
+.ileg{display:flex;flex-wrap:wrap;gap:4px 14px;margin-top:6px;color:var(--mut)}.ileg .lg{display:inline-block;width:12px;height:12px;border-radius:50%;margin-right:5px;vertical-align:-2px}
+.lg.raiz{background:#e8553d}.lg.alvo{background:#f0a030}.lg.pass{width:8px;height:8px;background:#9aa0aa;vertical-align:0}.lg.tens{width:8px;height:8px;background:#9aa0aa;box-shadow:0 0 0 2px #ff5a4e;vertical-align:0}.lg.fora{border:2px dashed #c9a0ff}.lg.prox{border:2.5px solid #4cc3ff}
+.icomo{margin:10px 0;padding:10px 14px;border-left:3px solid #f0a030;background:#17161a;border-radius:8px}.icomo p{margin:.35em 0;max-width:85ch}.icomo .src{font-size:12.5px;color:var(--mut)}
+.ihx{margin:18px 0 4px}.iex{margin:8px 0;border:1px solid var(--line);border-radius:8px;padding:6px 12px}.iex summary{cursor:pointer;padding:4px 0}
+.namusica{margin:12px 0;padding:10px 14px;border:1px solid var(--line);border-left:3px solid #d9a441;border-radius:8px;background:#17161a}.namusica i{font-style:normal;font-weight:700}.namusica ul{margin:.4em 0;padding-left:1.2em}.namusica .src{margin:.4em 0 0;font-size:12.5px;color:var(--mut)}
 .resumo h4{margin:0 0 4px;font-size:15px}.resumo p{margin:.3em 0;max-width:80ch}.resumo.curto{padding:8px 14px}
 .task{background:var(--panel2);border-left:3px solid var(--red);padding:8px 12px}
 .chords{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:12px}.chord{border:1px solid var(--line);border-radius:10px;background:var(--panel2);padding:6px 10px}.chord .fb{min-width:0}
@@ -150,7 +169,7 @@ textarea{width:100%;max-width:640px;font-family:"JetBrains Mono",monospace;font-
 .fb .adot.tapd circle{fill:#111;stroke:#fff;stroke-width:3}.fb .adot.tapd text{fill:#fff}
 .fb .adot.off circle{fill:#6b7078}
 .fb .ripple{fill:none;stroke:#fff;stroke-width:2}
-.fb .hand{opacity:.94}.fb .hand .palm{stroke:none}.fb .hand .tendon{fill:none;stroke:rgba(120,70,48,.28);stroke-width:2.2;stroke-linecap:round}.fb .hand .shine{fill:none;stroke:rgba(255,236,222,.22);stroke-linecap:round;stroke-linejoin:round}.fb .hand .skin{fill:#dfac88;stroke:#5b3a28;stroke-width:1.1;stroke-linejoin:round}.fb .hand .fg.idle .skin{fill:#cf9c79}.fb .hand .fg.sup .skin{fill:#d6a27f}.fb .hand .crease{fill:none;stroke:rgba(110,62,40,.5);stroke-width:1;stroke-linecap:round}.fb .hand .nail{fill:#f4d6c4;stroke:rgba(130,80,58,.55);stroke-width:.8}.fb .hand .knk{fill:rgba(255,236,222,.28)}.fb .hand .fbadge{fill:#141518;stroke:#f4d6c4;stroke-width:1.4}.fb .hand .fg.idle .fbadge{fill:rgba(20,21,24,.75);stroke:rgba(244,214,196,.6)}.fb .hand .fbn{font:700 11px Inter,sans-serif;text-anchor:middle;fill:#fff}.fb .hand .fg.idle .fbn{font-size:9.5px;fill:rgba(255,255,255,.8)}.fb .thumb path{stroke:#5b3a28;stroke-width:1.1;opacity:.92}
+.fb .h3d image{pointer-events:none}.f3b circle{fill:#141518;stroke:#f4d6c4;stroke-width:1.4}.f3b text{font:700 11px Inter,sans-serif;text-anchor:middle;fill:#fff}.f3b.sup circle{fill:rgba(20,21,24,.8);stroke:rgba(244,214,196,.6)}.f3b.sup text{font-size:9.5px;fill:rgba(255,255,255,.85)}
 .plad{margin:.4rem 0 0;padding:.35rem .5rem;border-left:3px solid var(--acc,#7fb2ff);background:rgba(127,178,255,.07)}details.later{margin:.6rem 0}details.later summary{cursor:pointer;font-weight:600}
 .fb .nextring{fill:none;stroke:#7fb2ff;stroke-width:2;stroke-dasharray:4 4;opacity:.9}
 .fb .arc{fill:none;stroke:#7fb2ff;stroke-width:3;stroke-linecap:round}.fb .arclab{fill:#7fb2ff;font:700 14px Inter;text-anchor:middle}

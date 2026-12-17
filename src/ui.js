@@ -109,8 +109,8 @@ const A = { ctx: null };
 function ac() { if (!A.ctx) { A.ctx = new (window.AudioContext || window.webkitAudioContext)(); A.out = A.ctx.createGain(); A.out.gain.value = 0.8; A.out.connect(A.ctx.destination); } if (A.ctx.state === 'suspended') A.ctx.resume(); return A.ctx; }
 const hz = (m) => 440 * Math.pow(2, (m - 69) / 12);
 function blip(t, f, g, d = 0.05) { const c = A.ctx, o = c.createOscillator(), e = c.createGain(); o.frequency.value = f; o.type = 'square'; e.gain.setValueAtTime(g, t); e.gain.exponentialRampToValueAtTime(0.0001, t + d); o.connect(e).connect(A.out); o.start(t); o.stop(t + d + 0.02); }
-function noise(t, d, g, hp) { const c = A.ctx, b = c.createBuffer(1, c.sampleRate * d, c.sampleRate), x = b.getChannelData(0); for (let i = 0; i < x.length; i++) x[i] = Math.random() * 2 - 1; const s = c.createBufferSource(); s.buffer = b; const f = c.createBiquadFilter(); f.type = 'highpass'; f.frequency.value = hp; const e = c.createGain(); e.gain.setValueAtTime(g, t); e.gain.exponentialRampToValueAtTime(0.0001, t + d); s.connect(f).connect(e).connect(A.out); s.start(t); }
-function kick(t) { const c = A.ctx, o = c.createOscillator(), e = c.createGain(); o.frequency.setValueAtTime(140, t); o.frequency.exponentialRampToValueAtTime(45, t + 0.15); e.gain.setValueAtTime(0.9, t); e.gain.exponentialRampToValueAtTime(0.0001, t + 0.3); o.connect(e).connect(A.out); o.start(t); o.stop(t + 0.32); }
+function noise(t, d, g, hp, out) { const c = A.ctx, b = c.createBuffer(1, c.sampleRate * d, c.sampleRate), x = b.getChannelData(0); for (let i = 0; i < x.length; i++) x[i] = Math.random() * 2 - 1; const s = c.createBufferSource(); s.buffer = b; const f = c.createBiquadFilter(); f.type = 'highpass'; f.frequency.value = hp; const e = c.createGain(); e.gain.setValueAtTime(g, t); e.gain.exponentialRampToValueAtTime(0.0001, t + d); s.connect(f).connect(e).connect(out || A.out); s.start(t); }
+function kick(t, out) { const c = A.ctx, o = c.createOscillator(), e = c.createGain(); o.frequency.setValueAtTime(140, t); o.frequency.exponentialRampToValueAtTime(45, t + 0.15); e.gain.setValueAtTime(0.9, t); e.gain.exponentialRampToValueAtTime(0.0001, t + 0.3); o.connect(e).connect(out || A.out); o.start(t); o.stop(t + 0.32); }
 function pluck(t, m, dur, glide) {
   const c = A.ctx, o = c.createOscillator(), f = c.createBiquadFilter(), e = c.createGain();
   o.type = 'sawtooth'; o.frequency.setValueAtTime(hz(m), t);
@@ -119,9 +119,9 @@ function pluck(t, m, dur, glide) {
   e.gain.setValueAtTime(0.0001, t); e.gain.linearRampToValueAtTime(0.28, t + 0.005); e.gain.exponentialRampToValueAtTime(0.0001, t + dur + 0.25);
   o.connect(f).connect(e).connect(A.out); o.start(t); o.stop(t + dur + 0.3);
 }
-function pad(t, ms, dur) {
+function pad(t, ms, dur, out) {
   const c = A.ctx;
-  ms.forEach((m, i) => { for (const det of [-6, 6]) { const o = c.createOscillator(), f = c.createBiquadFilter(), e = c.createGain(); o.type = i === 0 ? 'triangle' : 'sawtooth'; o.frequency.value = hz(m); o.detune.value = det; f.type = 'lowpass'; f.frequency.value = i === 0 ? 400 : 1400; e.gain.setValueAtTime(0.0001, t); e.gain.linearRampToValueAtTime(i === 0 ? 0.12 : 0.035, t + 0.03); e.gain.setValueAtTime(i === 0 ? 0.1 : 0.03, t + dur - 0.08); e.gain.linearRampToValueAtTime(0.0001, t + dur); o.connect(f).connect(e).connect(A.out); o.start(t); o.stop(t + dur + 0.05); } });
+  ms.forEach((m, i) => { for (const det of [-6, 6]) { const o = c.createOscillator(), f = c.createBiquadFilter(), e = c.createGain(); o.type = i === 0 ? 'triangle' : 'sawtooth'; o.frequency.value = hz(m); o.detune.value = det; f.type = 'lowpass'; f.frequency.value = i === 0 ? 400 : 1400; e.gain.setValueAtTime(0.0001, t); e.gain.linearRampToValueAtTime(i === 0 ? 0.12 : 0.035, t + 0.03); e.gain.setValueAtTime(i === 0 ? 0.1 : 0.03, t + dur - 0.08); e.gain.linearRampToValueAtTime(0.0001, t + dur); o.connect(f).connect(e).connect(out || A.out); o.start(t); o.stop(t + dur + 0.05); } });
 }
 const SUBN = (sub) => /sextina/.test(sub) ? 6 : /semicolcheia/.test(sub) ? 4 : /tercina/.test(sub) ? 3 : /semínima/.test(sub) ? 1 : 2;
 
@@ -137,7 +137,7 @@ function schedStart(mode, prog) {
   A.out.gain.value = MET.vol / 100 * 1.2;
   MET.next = A.ctx.currentTime + 0.08; MET.timer = setInterval(sched, 25); renderMet();
 }
-function schedStop() { if (MET.timer) clearInterval(MET.timer); MET.timer = null; MET.on = false; lightBeat(-1, false); renderMet(); document.querySelectorAll('[data-bt]').forEach(b => b.textContent = 'Tocar acompanhamento'); document.querySelectorAll('.prog').forEach(p => p.classList.remove('playing')); }
+function schedStop() { if (MET.timer) clearInterval(MET.timer); MET.timer = null; MET.on = false; lightBeat(-1, false); renderMet(); document.querySelectorAll('[data-bt]').forEach(b => b.textContent = 'Tocar acompanhamento'); document.querySelectorAll('.prog').forEach(p => p.classList.remove('playing')); if (typeof improStop === 'function') improStop(); }
 // Explosão de velocidade: alguns compassos mais rápidos alternados com compassos no andamento normal
 const inBurst = () => MET.mode === 'click' && MET.burst.on && (MET.bar % (MET.burst.norm + MET.burst.rap)) >= MET.burst.norm;
 const curBpm = () => Math.min(300, MET.bpm + (inBurst() ? MET.burst.mais : 0));
@@ -156,6 +156,7 @@ function sched() {
     if (MET.pre > 0) {
       const t = MET.next, n = MET.preN - MET.pre + 1, delay = Math.max(0, (t - c.currentTime) * 1000);
       blip(t, n === 1 ? 2349 : 1976, 0.42, 0.06); setTimeout(() => showCount(n, MET.preN), delay);
+      if (MET.mode === 'band') { const key = MET.prog.join(','), bt = n - 1; setTimeout(() => improBeat(key, -1, bt), delay); }
       MET.pre--; MET.next += 60 / MET.bpm; continue;
     }
     const click = MET.mode === 'click', beats = click ? MET.beats : 4, subs = click ? MET.sub : 2;
@@ -171,7 +172,7 @@ function sched() {
       if (s === 0 && (b === 1 || b === 3)) noise(t, 0.18, 0.35, 1200);
       noise(t, 0.04, 0.08, 7000);
     }
-    if (s === 0) { const bb = b, mm = muted, delay = Math.max(0, (t - c.currentTime) * 1000); setTimeout(() => lightBeat(bb, mm), delay); }
+    if (s === 0) { const bb = b, mm = muted, delay = Math.max(0, (t - c.currentTime) * 1000); setTimeout(() => lightBeat(bb, mm), delay); if (!click) { const key = MET.prog.join(','), br = MET.bar; setTimeout(() => improBeat(key, br, bb), delay); } }
     MET.next += stepDur; MET.s++;
   }
 }
@@ -258,7 +259,7 @@ function tabBlock(evs, tuning, bpm, sub, alvo, opt) {
   opt = opt || {};
   const id = 'p' + Math.random().toString(36).slice(2, 8);
   const ctx = opt.root ? { root: opt.root, map: degreeMap(opt.root, degsFor(opt.esc)) } : null;
-  return playerHtml(id, evs, tuning, { bpm, alvo: alvo || bpm, sub, pick: opt.pick, ctx, ex: opt.ex, day: opt.day, blk: opt.blk });
+  return playerHtml(id, evs, tuning, { bpm, alvo: alvo || bpm, sub, pick: opt.pick, ctx, ex: opt.ex, day: opt.day, blk: opt.blk, prog: opt.prog });
 }
 const TABS = {};
 function bpmSt(exId, alvo) {
@@ -495,13 +496,13 @@ function viewDay(idx, parts) {
   // 3 aplicação
   if (d.apply) {
     const l = LICKS[d.apply], lex = lickEx(d.apply), tl = tz.apply = tomTab(d.id, 'apply', l.tom, l.esc, l.tab, l.afin || 'std');
-    blocks.push(['apply', 'Aplicação musical', mins.apply, () => `${tomBar(tl, d.id, true)}<h3>${esc(l.nome)}</h3><p class="muted">${esc(nomeNota(tl.root))}, ${esc(escNome(l.esc))}${l.acordes ? ' · acordes ' + l.acordes.map(c => tl.root !== l.tom ? transChord(c, l.tom, tl.root) : c).join(' – ') : ''}</p><p>${linkTec(esc(l.dica))}</p>${tabBlock(tl.evs, tl.tuning, l.bpm[0], l.sub, l.bpm[1], { root: tl.root, esc: l.esc, ex: lex.id, day: d.id, blk: 'apply' })}${bpmRow(lex, d.id)}<p class="legend">h = hammer-on · p = pull-off · b = bend até a casa indicada · r = solta o bend · / = slide · ~ = vibrato · t = tapping · PM = palm mute · [ ] = notas juntas. <a href="#tecnicas">Ver todas as técnicas animadas</a></p>${resumoHtml(resumoEsc(l.esc), seen, 3, tecsHtml(l.tab))}`]);
+    blocks.push(['apply', 'Aplicação musical', mins.apply, () => `${tomBar(tl, d.id, true)}<h3>${esc(l.nome)}</h3><p class="muted">${esc(nomeNota(tl.root))}, ${esc(escNome(l.esc))}${l.acordes ? ' · acordes ' + l.acordes.map(c => tl.root !== l.tom ? transChord(c, l.tom, tl.root) : c).join(' – ') : ''}</p><p>${linkTec(esc(l.dica))}</p>${aplicHtml(d.apply)}${tabBlock(tl.evs, tl.tuning, l.bpm[0], l.sub, l.bpm[1], { root: tl.root, esc: l.esc, ex: lex.id, day: d.id, blk: 'apply' })}${bpmRow(lex, d.id)}<p class="legend">h = hammer-on · p = pull-off · b = bend até a casa indicada · r = solta o bend · / = slide · ~ = vibrato · t = tapping · PM = palm mute · [ ] = notas juntas. <a href="#tecnicas">Ver todas as técnicas animadas</a></p>${resumoHtml(resumoEsc(l.esc), seen, 3, tecsHtml(l.tab))}`]);
   }
   else blocks.push(['apply', 'Aplicação musical', mins.apply, () => {
     if (mm.kind !== 'ear') return '<p>Hoje a aplicação é o próprio exercício acima.</p>';
-    if (mm.ear.mode === 'int') { const ex = intEx(d), tn = userAfin(); return `<p>Depois do treino de ouvido, toque cada intervalo do dia na guitarra a partir de 3 notas diferentes (6ª corda, casas 3, 5 e 8): primeiro a nota grave, depois a do intervalo. Cante antes de tocar.</p>${tabBlock(intEvs(mm.ear.set, tn), tn, ex.bpm[0], ex.sub, ex.bpm[1], { ex: ex.id, day: d.id, blk: 'apply' })}${bpmRow(ex, d.id)}`; }
+    if (mm.ear.mode === 'int') { const ex = intEx(d), tn = userAfin(); return `<p>Depois do treino de ouvido, toque cada intervalo do dia na guitarra a partir de 3 notas diferentes (6ª corda, casas 3, 5 e 8): primeiro a nota grave, depois a do intervalo. Cante antes de tocar.</p>${tabBlock(intEvs(mm.ear.set, tn), tn, ex.bpm[0], ex.sub, ex.bpm[1], { ex: ex.id, day: d.id, blk: 'apply' })}${bpmRow(ex, d.id)}${intMusHtml(mm.ear.set)}`; }
     const ex = riffEx(d), rr = riffRun(mm.ear.id);
-    return `<p>Depois de tirar o riff de ouvido, toque-o a partir de 3 notas diferentes (o mesmo desenho 2 e 5 casas acima).</p><details class="later"><summary>Abrir depois do treino de ouvido (mostra a tab)</summary>${tabBlock(rr.evs, rr.tuning, ex.bpm[0], ex.sub, ex.bpm[1], { ex: ex.id, day: d.id, blk: 'apply' })}${bpmRow(ex, d.id)}</details>`;
+    return `<p>Depois de tirar o riff de ouvido, toque-o a partir de 3 notas diferentes (o mesmo desenho 2 e 5 casas acima).</p><details class="later"><summary>Abrir depois do treino de ouvido (mostra a tab)</summary>${tabBlock(rr.evs, rr.tuning, ex.bpm[0], ex.sub, ex.bpm[1], { ex: ex.id, day: d.id, blk: 'apply' })}${bpmRow(ex, d.id)}${aplicHtml(mm.ear.id)}</details>`;
   }]);
   // revisão automática
   if (d.revisao) {
@@ -518,7 +519,7 @@ function viewDay(idx, parts) {
     <div class="prog" data-prog="${esc(im.prog.join(','))}">${im.prog.map(c => `<span>${esc(c)}</span>`).join('')}</div>
     ${d.tarefa ? `<p class="task"><b>Tarefa:</b> ${esc(d.tarefa)}</p>` : `<p>Um acorde por compasso, em loop. Use a escala do dia; termine frases em notas do acorde que está soando.</p>`}
     <div class="row"><button data-bt="${esc(im.prog.join(','))}" data-bpm="${im.bpm}">Tocar acompanhamento</button><a class="btnlink" href="https://www.youtube.com/results?search_query=${q}" target="_blank" rel="noopener">Buscar backing track no YouTube</a></div>
-    <p class="muted small">O acompanhamento embutido é simples (bateria, baixo e acordes sintetizados). A busca no YouTube não aponta para um vídeo específico: escolha uma faixa no mesmo tom e BPM.</p>${resumoHtml(RESUMO.impro, seen, nImpro)}${resumoHtml(resumoEsc(im.esc), seen, nImpro)}`]);
+    <p class="muted small">O acompanhamento embutido é simples (bateria, baixo e acordes sintetizados). A busca no YouTube não aponta para um vídeo específico: escolha uma faixa no mesmo tom e BPM.</p>${improMapHtml(ti)}${IMP_COMO()}${improExamplesHtml(ti)}${resumoHtml(RESUMO.impro, seen, nImpro)}${resumoHtml(resumoEsc(im.esc), seen, nImpro)}`]);
 
   // corpo dos blocos (em ordem, para o resumo saber o que já apareceu)
   const bodies = blocks.map(b => b[3]());
@@ -536,7 +537,7 @@ function viewDay(idx, parts) {
   <button class="done ${rec.done ? 'is' : ''}" data-done="${d.id}">${rec.done ? 'Feito em ' + fmtDate(rec.at) + ' (desfazer)' : 'Marcar dia como feito'}</button></div>${tomDay}</section>`;
   if (parts) return { head, blocks, bodies };
   let h = head;
-  h += `<section class="blocks band">${blocks.map(([k, t, mn], i) => `<article class="block" id="b-${k}"><header><span class="bn">${i + 1}</span><h2>${esc(t)}</h2><span class="mins">${mn} min</span><button class="timer" data-timer="${mn}" data-bk="${k}">Iniciar ${mn}:00</button></header><div class="body">${bodies[i]}</div></article>`).join('')}</section>`;
+  h += `<section class="blocks band">${blocks.map(([k, t, mn], i) => `<article class="block" id="b-${k}"><header><span class="bn">${i + 1}</span><h2>${esc(t)}</h2>${k === 'impro' ? `<span class="mins">${mn} min</span><button class="timer" data-timer="${mn}" data-bk="${k}">Iniciar ${mn}:00</button>` : `<span class="mins" data-timer="${mn}">${mn} min</span>`}</header><div class="body">${bodies[i]}</div></article>`).join('')}</section>`;
   return h;
 }
 function mainTitle(d) { return { scale: 'Escala do dia', tech: 'Técnica principal', chords: 'Acordes e ritmo', quiz: 'Teoria aplicada', ear: 'Treino de ouvido' }[d.main.kind]; }
@@ -743,13 +744,13 @@ window.addEventListener('hashchange', () => { route(); if (!location.hash.starts
 const TM = { id: null, left: 0, btn: null };
 const SES = { on: false, i: 0 };
 const fmtT = (x) => `${Math.floor(x / 60)}:${String(x % 60).padStart(2, '0')}`;
-function stopTimer() { if (TM.id) clearInterval(TM.id); TM.id = null; if (TM.btn && document.body.contains(TM.btn)) { TM.btn.textContent = `Iniciar ${TM.btn.dataset.timer}:00`; TM.btn.classList.remove('run'); } TM.btn = null; renderStat(); }
+function stopTimer() { if (TM.id) clearInterval(TM.id); TM.id = null; if (TM.btn && document.body.contains(TM.btn)) { TM.btn.textContent = TM.btn.tagName === 'BUTTON' ? `Iniciar ${TM.btn.dataset.timer}:00` : `${TM.btn.dataset.timer} min`; TM.btn.classList.remove('run'); } TM.btn = null; renderStat(); }
 function startTimer(btn) {
   const same = TM.btn === btn; stopTimer(); if (same) { if (SES.on) endSession(false); return; }
   TM.btn = btn; TM.left = +btn.dataset.timer * 60; btn.classList.add('run');
   document.querySelectorAll('.block').forEach(b => b.classList.toggle('active', b === btn.closest('.block')));
   const tick = () => {
-    btn.textContent = `${fmtT(TM.left)} · parar`; renderStat();
+    btn.textContent = btn.tagName === 'BUTTON' ? `${fmtT(TM.left)} · parar` : `${fmtT(TM.left)} restantes`; renderStat();
     if (TM.left-- <= 0) {
       stopTimer(); btn.textContent = 'Tempo esgotado'; ac(); const t = A.ctx.currentTime; blip(t, 880, 0.4, 0.2); blip(t + 0.25, 1320, 0.4, 0.3);
       if (SES.on) { if (MET.on) schedStop(); runBlock(SES.i + 1); }
