@@ -1737,6 +1737,12 @@ function handSvg(P, i, tips) {
   const tx = K[2].x - sp * 0.2, thumb = `<g class="thumb"><path fill="url(#ht${u})" d="M${(tx - 16).toFixed(1)} ${bot - 30} C${(tx - 17).toFixed(1)} ${bot + 6} ${(tx - 8).toFixed(1)} ${bot + 13} ${tx.toFixed(1)} ${bot + 13} C${(tx + 9).toFixed(1)} ${bot + 13} ${(tx + 17).toFixed(1)} ${bot + 5} ${(tx + 15).toFixed(1)} ${bot - 30} Z"/></g>`;
   return { front: h, thumb };
 }
+function readyHand(P) {
+  if (P.showHand === false || !P.hand || !P.hand.length) return { front: '', thumb: '' };
+  const st = P.tl.steps[0], g = P.g, r = handSvg(P, 0, new Map());
+  const rings = st ? (st.kind === 'chord' ? st.notes : [st]).map(n => `<circle cx="${g.fx(n.f)}" cy="${g.sy(n.s)}" r="15" class="nextring"/>`).join('') : '';
+  return { front: r.front + rings, thumb: r.thumb };
+}
 const FIN_NOME = ['', 'indicador', 'médio', 'anelar', 'mínimo'];
 function handTxt(P, idx) {
   const hp = P.hand && P.hand[idx], st = P.tl.steps[idx]; if (!hp || !st) return '';
@@ -1762,7 +1768,7 @@ function dotSvg(P, x, y, s, f, cls, scale) {
 function drawFrame(P, idx, prog, el) {
   const g = P.g, st = P.tl.steps[idx], fx = P.fxl, strs = P.strs;
   strs.forEach((p, s) => p.setAttribute('d', `M${g.xL} ${g.sy(s)} L${g.xR + 24} ${g.sy(s)}`));
-  if (!st) { fx.innerHTML = ''; if (P.thumbEl) P.thumbEl.innerHTML = ''; return; }
+  if (!st) { const r = readyHand(P); fx.innerHTML = r.front; if (P.thumbEl) P.thumbEl.innerHTML = r.thumb; return; }
   let h = ''; const tips = new Map(), H = () => { const r = handSvg(P, idx, tips); if (P.thumbEl) P.thumbEl.innerHTML = r.thumb; return r.front; };
   const nx = P.tl.steps[idx + 1];
   if (nx && nx.kind !== 'b' && nx.kind !== 'r') { (nx.kind === 'chord' ? nx.notes : [nx]).forEach(n => { h += `<circle cx="${g.fx(n.f)}" cy="${g.sy(n.s)}" r="15" class="nextring"/>`; }); }
@@ -1851,6 +1857,8 @@ function playerHtml(id, evs, tuning, o) {
   const tl = buildTimeline(evs, o.pick), hand = handPlan(tl);
   const b = animBoard(tl, tuning, o.ctx, hand);
   PL[id] = { id, evs, tuning, tl, hand, g: b.g, ctx: o.ctx, bpm0: o.bpm, alvo: o.alvo || o.bpm, sub: o.sub, idx: -1, playing: false, ex: o.ex, day: o.day, blk: o.blk };
+  // a mão já aparece parada na primeira nota, antes de apertar Play
+  const rh = readyHand(PL[id]); b.svg = b.svg.replace('<g class="hthumb"></g>', `<g class="hthumb">${rh.thumb}</g>`).replace('<g class="fxl"></g>', `<g class="fxl">${rh.front}</g>`);
   const { blocks, names } = tabBlocks(evs, tuning);
   const tabh = blocks.map(bl => {
     const pm = bl.pm.some(x => x.t.trim()) ? `    ${bl.pm.map(x => `<span data-c="${x.c}">${esc(x.t)}</span>`).join('')}\n` : '';
