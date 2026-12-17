@@ -49,11 +49,11 @@ const CHORDS = {
 };
 
 function parseDeg(d) { // 'b3' -> {step:2, semi:3}
-  const m = /^(bb|b|#|)(\d+)$/.exec(d);
+  const m = /^(bb|b|##|#|)(\d+)$/.exec(d);
   const n = parseInt(m[2], 10);
   const step = (n - 1) % 7, oct = Math.floor((n - 1) / 7);
   let semi = MAJ_SEMI[step] + 12 * oct;
-  semi += m[1] === 'b' ? -1 : m[1] === 'bb' ? -2 : m[1] === '#' ? 1 : 0;
+  semi += m[1] === 'b' ? -1 : m[1] === 'bb' ? -2 : m[1] === '#' ? 1 : m[1] === '##' ? 2 : 0;
   return { step, semi };
 }
 function notePc(name) {
@@ -154,6 +154,8 @@ function fingering(notes, kind) {
   if (kind === 'nps') {
     for (let s = 0; s < 6; s++) {
       const ns = notes.filter(n => n.s === s).sort((a, b) => a.f - b.f);
+      // posição aberta: corda solta = 0, demais notas um dedo por casa
+      if (ns.length && ns[0].f === 0) { ns.forEach(n => out.set(n, n.f === 0 ? 0 : Math.max(1, Math.min(4, n.f)))); continue; }
       if (ns.length === 2) {
         const g = ns[1].f - ns[0].f;
         out.set(ns[0], 1); out.set(ns[1], g >= 3 ? 4 : g === 2 ? 3 : 2);

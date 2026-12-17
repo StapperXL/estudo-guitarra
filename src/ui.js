@@ -220,7 +220,7 @@ function fretboard(notes, opts) {
   const minF = voicing ? Math.min(...fr.filter(f => f > 0), 99) : Math.min(...fr), maxF = Math.max(...fr, 0);
   let start = voicing ? (maxF <= 4 ? 0 : Math.max(0, (minF === 99 ? 1 : minF) - 1)) : (minF === 0 ? 0 : minF - 1);
   const hi = Math.max(maxF, start + 4);
-  const FW = 58, SH = 30, X0 = start === 0 ? 58 : 40, Y0 = 26, n = hi - start, W = X0 + n * FW + 16, H = Y0 + SH * 5 + 44;
+  const FW = 58, SH = 30, X0 = start === 0 || voicing ? 58 : 40, Y0 = 26, n = hi - start, W = X0 + n * FW + 16, H = Y0 + SH * 5 + 44;
   const lx = (k) => X0 + (k - start) * FW, sy = (s) => Y0 + (5 - s) * SH;
   let g = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Diagrama do braço" class="fb" style="max-width:${Math.round(W * 1.15)}px">`;
   g += `<rect x="${X0}" y="${Y0 - 12}" width="${n * FW}" height="${SH * 5 + 24}" rx="3" class="wood"/>`;
@@ -233,7 +233,7 @@ function fretboard(notes, opts) {
   for (let k = start; k <= hi; k++) g += `<line x1="${lx(k)}" x2="${lx(k)}" y1="${Y0 - 12}" y2="${Y0 + SH * 5 + 12}" class="${k === 0 ? 'nut' : 'fret'}"/>`;
   for (let s = 0; s < 6; s++) {
     g += `<line x1="${X0 - (start === 0 ? 30 : 0)}" x2="${lx(hi)}" y1="${sy(s)}" y2="${sy(s)}" class="str" stroke-width="${(0.8 + (5 - s) * 0.32).toFixed(2)}"/>`;
-    g += `<text x="${start === 0 ? 12 : X0 - 22}" y="${sy(s) + 5}" class="sname">${SHARP[tm[s] % 12]}</text>`;
+    g += `<text x="${start === 0 || voicing ? 12 : X0 - 22}" y="${sy(s) + 5}" class="sname">${SHARP[tm[s] % 12]}</text>`;
   }
   if (voicing) voicing.forEach((f, s) => { if (f === 'x') g += `<text x="${X0 - 18}" y="${sy(s) + 5}" class="mute">×</text>`; });
   for (const nt of notes) {
@@ -266,41 +266,146 @@ function scaleOf(e) { return degsFor(e); }
 // ---------- Páginas ----------
 function blockMinutes(rev) { const base = rev ? { warm: 6, main: 8, apply: 6, rev: 7, teoria: 4, impro: 9 } : { warm: 7, main: 10, apply: 8, teoria: 5, impro: 10 }; const f = store.settings.min / 40; return Object.fromEntries(Object.entries(base).map(([k, v]) => [k, Math.max(2, Math.round(v * f))])); }
 
+// ---------- Tom (transposição por exercício) ----------
+function tomGet(dayId, blk) { const r = store.days[dayId]; return (r && r.tom && r.tom[blk]) || null; }
+function tomSet(dayId, blk, v) {
+  const rec = store.days[dayId] || (store.days[dayId] = {});
+  rec.tom = rec.tom || {};
+  if (v) rec.tom[blk] = v; else delete rec.tom[blk];
+  rec.ts = Date.now(); persist(dayId);
+}
+// Bloco escrito como tab (aquecimento, técnica, lick): desloca todas as casas
+function tomTab(dayId, blk, origRoot, escala, tab) {
+  const st = tomGet(dayId, blk), opc = notePc(origRoot), pc = st ? st.pc : opc;
+  const degs = degsFor(escala), root = rootFor(origRoot, pc, degs), evs0 = parseTab(tab);
+  const pos = tabShiftOptions(evs0, opc, pc), lo0 = Math.min(...tabFrets(evs0, false));
+  let i = st && st.lo != null ? pos.findIndex(o => o.lo === st.lo) : -1;
+  if (i < 0) i = nearestIdx(pos, lo0);
+  const k = pos[i].k;
+  return { blk, kind: 'tab', origRoot, root, pc, opc, degs, k, evs: shiftTab(evs0, k), pos, posIdx: i, trans: k !== 0, swap: true, openFret: k > 0 && tabFrets(evs0, true).includes(0) };
+}
+// Diagrama de escala/arpejo: refaz o desenho na tônica nova, em cada região onde ele cabe
+function tomDiag(dayId, blk, g, afin) {
+  const st = tomGet(dayId, blk), opc = notePc(g.root), pc = st ? st.pc : opc;
+  const degs = degsFor(g.esc), root = rootFor(g.root, pc, degs), tn = g.tuning || afin;
+  const os = g.type === 'map' ? { lo: g.lo, hi: g.hi } : fretSpan(resolveDiag(g, tn).notes);
+  let pos = diagPositions(g, tn, root), i = -1;
+  if (st && st.lo != null) i = pos.findIndex(p => p.lo === st.lo);
+  if (i < 0 && pc === opc) {
+    i = pos.findIndex(p => p.lo === os.lo && p.hi === os.hi);
+    if (i < 0) { pos = [...pos, { lo: os.lo, hi: os.hi, diag: g }].sort((x, y) => x.lo - y.lo); i = pos.findIndex(p => p.diag === g); }
+    else pos[i] = Object.assign({}, pos[i], { diag: g });
+  }
+  if (i < 0 && pos.length) i = nearestIdx(pos, os.lo);
+  const diag = i >= 0 ? pos[i].diag : Object.assign({}, g, { root });
+  return { blk, kind: 'diag', origRoot: g.root, root, pc, opc, degs, diag, pos, posIdx: i, trans: diag !== g };
+}
+function tomChords(dayId, mm) {
+  const st = tomGet(dayId, 'main'), cx = chordsCtx(mm.nomes), opc = notePc(cx.root), pc = st ? st.pc : opc;
+  const root = rootFor(cx.root, pc, cx.degs), vs = mm.nomes.map(n => findVoicing(mm.afin, n));
+  const all = vs.flat().filter(f => f !== 'x'), pos = shiftOptions(Math.min(...all), Math.max(...all), opc, pc);
+  let i = st && st.lo != null ? pos.findIndex(o => o.lo === st.lo) : -1;
+  if (i < 0) i = nearestIdx(pos, Math.min(...all));
+  const k = pos[i].k;
+  return { blk: 'main', kind: 'chords', origRoot: cx.root, root, pc, opc, degs: cx.degs, k, pos, posIdx: i, trans: k !== 0, openFret: k > 0 && all.includes(0),
+    chords: mm.nomes.map((n, j) => ({ nome: k ? transChord(n, cx.root, root) : n, frets: shiftVoicing(vs[j], k) })) };
+}
+function tomImpro(dayId, im) {
+  const st = tomGet(dayId, 'impro'), c = parseChord(im.tom), opc = notePc(c.root), pc = st ? st.pc : opc;
+  const root = rootFor(c.root, pc, degsFor(im.esc));
+  const t = { blk: 'impro', kind: 'impro', origRoot: c.root, root, pc, opc, trans: root !== c.root, im };
+  if (t.trans) t.im = Object.assign({}, im, { tom: transChord(im.tom, c.root, root), prog: im.prog.map(x => transChord(x, c.root, root)) });
+  return t;
+}
+const posLabel = (p) => `casas ${p.lo}–${p.hi}`;
+function tomNote(t) {
+  if (!t.trans) return '';
+  const p = [];
+  if (t.root !== t.origRoot) p.push(`Transposto de ${esc(nomeNota(t.origRoot))} para <b>${esc(nomeNota(t.root))}</b>.`);
+  if (t.k) p.push(`Tudo ${Math.abs(t.k)} casa${Math.abs(t.k) > 1 ? 's' : ''} ${t.k > 0 ? 'acima' : 'abaixo'} do original.`);
+  if (t.openFret) p.push(t.kind === 'chords' ? `As cordas soltas viraram notas presas na casa ${t.k}. Atalho: com capotraste na casa ${t.k}, as formas originais soam neste tom (<a href="${SRC.capo[1]}" target="_blank" rel="noopener">capotraste</a>).` : `As cordas soltas do original agora são presas na casa ${t.k}.`);
+  if (t.swap && t.root !== t.origRoot) p.push(`A dica cita o tom original; troque as notas assim: ${noteSwap(t.origRoot, t.root, t.degs).map(([x, y]) => `${esc(x)} → ${esc(y)}`).join(', ')}.`);
+  return `<p class="tomnote">${p.join(' ')}</p>`;
+}
+function tomBar(t, dayId) {
+  let h = `<div class="tombar"><label class="tomsel"><span>Tom</span><select data-tom="${t.blk}" data-day="${dayId}" data-opc="${t.opc}">${PC_LABEL.map((l, pc) => `<option value="${pc}"${pc === t.pc ? ' selected' : ''}>${l}${pc === t.opc ? ' · original' : ''}</option>`).join('')}</select></label>`;
+  if (t.pos && t.pos.length > 1) h += `<div class="tompos" role="group" aria-label="Região do braço"><span>Região do braço</span><div class="lblrow">${t.pos.map((p, i) => `<button class="seg${i === t.posIdx ? ' on' : ''}" data-tompos="${t.blk}" data-day="${dayId}" data-pc="${t.pc}" data-lo="${p.lo}" aria-pressed="${i === t.posIdx}">${posLabel(p)}</button>`).join('')}</div></div>`;
+  else if (t.pos && t.pos.length === 1) h += `<span class="muted small">${t.pos[0].hi - t.pos[0].lo >= 11 ? 'Braço inteiro, ' + posLabel(t.pos[0]) : posLabel(t.pos[0]) + ': a única região em que cabe num braço de 22 casas'}</span>`;
+  return h + '</div>' + tomNote(t);
+}
+// Resumo "o que é e para que serve" (o mesmo tema aparece completo só uma vez por dia)
+function resumoHtml(r, seen, n, extra) {
+  if (!r) return extra ? `<aside class="resumo">${extra}</aside>` : '';
+  if (seen.has(r)) return `<aside class="resumo curto"><p><b>Resumo:</b> ${esc(r.t)}, explicado no bloco ${seen.get(r)} acima.</p>${extra || ''}</aside>`;
+  seen.set(r, n);
+  return `<aside class="resumo"><h4>Resumo: ${esc(r.t)}</h4><p><b>O que é.</b> ${esc(r.o)}</p><p><b>Para que serve.</b> ${esc(r.a)}</p>${extra || ''}<p class="src">Fontes: ${srcLinks(r.src)}</p></aside>`;
+}
+const TEC_ANCHOR = { bend: 'bend', vibrato: 'vibrato', legato: 'legato', slide: 'slide', tap: 'tapping', palm: 'palmmute' };
+function tecsHtml(tab) {
+  const ts = tabTecs(tab); if (!ts.length) return '';
+  return `<p><b>Técnicas neste trecho.</b> ${ts.map(([, key, nome, desc]) => `<a href="#tec-${TEC_ANCHOR[key || 'slide']}">${nome}</a> (${esc(desc)})`).join('; ')}.</p>`;
+}
+function mainResumo(d) {
+  const mm = d.main;
+  if (mm.kind === 'scale') return resumoEsc(mm.diag.esc);
+  if (mm.kind === 'tech') return RESUMO.tec[WARM_TEC[mm.warm]];
+  if (mm.kind === 'chords') return mm.afin === 'dropD' ? RESUMO.acordes.dropD : mm.afin === 'openD5' ? RESUMO.acordes.openD5 : mm.nomes.every(n => /5$/.test(n)) ? RESUMO.acordes.power : RESUMO.acordes.sus;
+  if (mm.kind === 'quiz') return ['campo', 'grau', 'funcao'].includes(mm.quiz.tipo) ? RESUMO.quiz.campo : RESUMO.quiz.tom;
+  if (mm.kind === 'ear') return mm.ear.mode === 'int' ? RESUMO.ear.int : RESUMO.ear.riff;
+  return null;
+}
+
 function viewDay(idx) {
   const d = DAYS[idx], m = MODS[d.mod - 1], rec = store.days[d.id] || {}, afin = store.settings.afin, mins = blockMinutes(d.revisao);
-  const exs = exercisesOf(d); const ex = Object.fromEntries(exs.map(e => [e.id, e]));
-  let h = `<section class="dayhead band"><div class="crumbs"><a href="#plano">Módulo ${m.n}: ${esc(m.nome)}</a><span>Semana ${d.sem} de ${PLAN.weeks.length} · Dia ${d.dia} de 5</span></div>
-  <h1>${esc(d.titulo)}</h1><p class="sub">${esc(d.semTitulo)} · ${Object.values(mins).reduce((a, b) => a + b, 0)} min${d.revisao ? ' · dia de revisão' : ''}</p>
-  <div class="daynav"><button class="primary" data-ses="">Iniciar sessão guiada</button><button class="ghost" data-go="${idx - 1}" ${idx === 0 ? 'disabled' : ''}>Dia anterior</button><button class="ghost" data-go="${nextIdx()}">Estudo de hoje</button><button class="ghost" data-go="${idx + 1}" ${idx === DAYS.length - 1 ? 'disabled' : ''}>Próximo dia</button>
-  <button class="done ${rec.done ? 'is' : ''}" data-done="${d.id}">${rec.done ? 'Feito em ' + fmtDate(rec.at) + ' (desfazer)' : 'Marcar dia como feito'}</button></div></section>`;
-
-  // Bloco principal (desenho) primeiro na tela como figura
+  const seen = new Map(), tz = {};
   const blocks = [];
   // 1 aquecimento
   const wid = dayWarm(d), w = WARM[wid], wex = warmEx(wid, d.sem);
-  blocks.push(['warm', 'Aquecimento e técnica', mins.warm, `<h3>${esc(wex.nome)}</h3><p>${linkTec(esc(w.dica))}</p>${tabBlock(parseTab(w.tab), 'std', wex.bpm[0], wex.sub, wex.bpm[1], { pick: w.pick, root: w.esc && w.esc[0], esc: w.esc && w.esc[1], ex: wex.id, day: d.id })}${bpmRow(wex, d.id)}<p class="src">Fonte: ${srcLinks(w.src)}</p>`]);
+  const tw = w.esc ? (tz.warm = tomTab(d.id, 'warm', w.esc[0], w.esc[1], w.tab)) : null;
+  blocks.push(['warm', 'Aquecimento e técnica', mins.warm, () => `${tw ? tomBar(tw, d.id) : ''}<h3>${esc(wex.nome)}</h3><p>${linkTec(esc(w.dica))}</p>${tabBlock(tw ? tw.evs : parseTab(w.tab), 'std', wex.bpm[0], wex.sub, wex.bpm[1], { pick: w.pick, root: tw ? tw.root : undefined, esc: w.esc && w.esc[1], ex: wex.id, day: d.id })}${bpmRow(wex, d.id)}<p class="src">Fonte: ${srcLinks(w.src)}</p>${resumoHtml(RESUMO.tec[WARM_TEC[wid]], seen, 1)}`]);
   // 2 principal
-  blocks.push(['main', mainTitle(d), mins.main, mainBody(d, afin)]);
+  const mm = d.main;
+  const tm = mm.kind === 'scale' ? tomDiag(d.id, 'main', mm.diag, afin) : mm.kind === 'tech' && WARM[mm.warm].esc ? tomTab(d.id, 'main', WARM[mm.warm].esc[0], WARM[mm.warm].esc[1], WARM[mm.warm].tab) : mm.kind === 'chords' ? tomChords(d.id, mm) : null;
+  if (tm) tz.main = tm;
+  blocks.push(['main', mainTitle(d), mins.main, () => mainBody(d, afin, tm) + resumoHtml(mainResumo(d), seen, 2)]);
   // 3 aplicação
-  if (d.apply) { const l = LICKS[d.apply], lex = lickEx(d.apply); blocks.push(['apply', 'Aplicação musical', mins.apply, `<h3>${esc(l.nome)}</h3><p class="muted">${esc(nomeNota(l.tom))}, ${esc(escNome(l.esc))}${l.acordes ? ' · acordes ' + l.acordes.join(' – ') : ''}</p><p>${linkTec(esc(l.dica))}</p>${tabBlock(parseTab(l.tab), l.afin || 'std', l.bpm[0], l.sub, l.bpm[1], { root: l.tom, esc: l.esc, ex: lex.id, day: d.id })}${bpmRow(lex, d.id)}<p class="legend">h = hammer-on · p = pull-off · b = bend até a casa indicada · r = solta o bend · / = slide · ~ = vibrato · t = tapping · PM = palm mute · [ ] = notas juntas. <a href="#tecnicas">Ver todas as técnicas animadas</a></p>`]); }
-  else blocks.push(['apply', 'Aplicação musical', mins.apply, `<p>Hoje a aplicação é o próprio treino de ouvido acima: depois de acertar, toque cada intervalo/riff na guitarra a partir de 3 notas diferentes.</p>`]);
+  if (d.apply) {
+    const l = LICKS[d.apply], lex = lickEx(d.apply), tl = tz.apply = tomTab(d.id, 'apply', l.tom, l.esc, l.tab);
+    blocks.push(['apply', 'Aplicação musical', mins.apply, () => `${tomBar(tl, d.id)}<h3>${esc(l.nome)}</h3><p class="muted">${esc(nomeNota(tl.root))}, ${esc(escNome(l.esc))}${l.acordes ? ' · acordes ' + l.acordes.map(c => tl.root !== l.tom ? transChord(c, l.tom, tl.root) : c).join(' – ') : ''}</p><p>${linkTec(esc(l.dica))}</p>${tabBlock(tl.evs, l.afin || 'std', l.bpm[0], l.sub, l.bpm[1], { root: tl.root, esc: l.esc, ex: lex.id, day: d.id })}${bpmRow(lex, d.id)}<p class="legend">h = hammer-on · p = pull-off · b = bend até a casa indicada · r = solta o bend · / = slide · ~ = vibrato · t = tapping · PM = palm mute · [ ] = notas juntas. <a href="#tecnicas">Ver todas as técnicas animadas</a></p>${resumoHtml(resumoEsc(l.esc), seen, 3, tecsHtml(l.tab))}`]);
+  }
+  else blocks.push(['apply', 'Aplicação musical', mins.apply, () => `<p>Hoje a aplicação é o próprio treino de ouvido acima: depois de acertar, toque cada intervalo/riff na guitarra a partir de 3 notas diferentes.</p>`]);
   // revisão automática
   if (d.revisao) {
     const pend = pendingReview(idx).slice(0, 6);
-    blocks.push(['rev', 'Revisão automática da semana', mins.rev, pend.length ? `<p>Exercícios das semanas anteriores que ficaram abaixo do BPM alvo no último registro (os mais distantes do alvo primeiro):</p>${pend.map(p => `<div class="revitem"><h3>${esc(p.ex.nome)}</h3><p class="muted">Visto pela primeira vez em <a href="#${p.ex.firstDay}">${p.ex.firstDay.replace('s', 'semana ').replace('d', ', dia ')}</a></p>${bpmRow(p.ex, d.id)}</div>`).join('')}` : `<p>Nada abaixo do alvo até aqui. Use este tempo para tocar o lick da semana no BPM alvo 3 vezes seguidas sem erro.</p>`]);
+    blocks.push(['rev', 'Revisão automática da semana', mins.rev, () => pend.length ? `<p>Exercícios das semanas anteriores que ficaram abaixo do BPM alvo no último registro (os mais distantes do alvo primeiro):</p>${pend.map(p => `<div class="revitem"><h3>${esc(p.ex.nome)}</h3><p class="muted">Visto pela primeira vez em <a href="#${p.ex.firstDay}">${p.ex.firstDay.replace('s', 'semana ').replace('d', ', dia ')}</a></p>${bpmRow(p.ex, d.id)}</div>`).join('')}` : `<p>Nada abaixo do alvo até aqui. Use este tempo para tocar o lick da semana no BPM alvo 3 vezes seguidas sem erro.</p>`]);
   }
   // 4 teoria
   const th = T[d.teoria];
-  blocks.push(['teoria', 'Teoria rápida', mins.teoria, `<h3>${esc(th[0])}</h3><p>${linkTec(esc(th[1]))}</p><p class="src">Fonte: ${srcLinks(th[2])}</p>`]);
+  blocks.push(['teoria', 'Teoria rápida', mins.teoria, () => `<h3>${esc(th[0])}</h3><p>${linkTec(esc(th[1]))}</p><p class="src">Fonte: ${srcLinks(th[2])}</p>`]);
   // 5 improviso
-  const im = d.impro, q = encodeURIComponent(`${im.estilo} backing track ${im.tom} ${im.bpm} bpm`);
-  blocks.push(['impro', 'Improviso sobre base', mins.impro, `<div class="impro"><div class="kv"><span>Tom</span><b>${esc(im.tom)}</b></div><div class="kv"><span>Escala</span><b>${esc(escNome(im.esc))}</b></div><div class="kv"><span>BPM</span><b>${im.bpm}</b></div><div class="kv"><span>Estilo</span><b>${esc(im.estilo)}</b></div></div>
+  const ti = tz.impro = tomImpro(d.id, d.impro), im = ti.im, q = encodeURIComponent(`${im.estilo} backing track ${im.tom} ${im.bpm} bpm`);
+  const nImpro = blocks.length + 1;
+  blocks.push(['impro', 'Improviso sobre base', mins.impro, () => `${tomBar(ti, d.id)}<div class="impro"><div class="kv"><span>Tom</span><b>${esc(im.tom)}</b></div><div class="kv"><span>Escala</span><b>${esc(escNome(im.esc))}</b></div><div class="kv"><span>BPM</span><b>${im.bpm}</b></div><div class="kv"><span>Estilo</span><b>${esc(im.estilo)}</b></div></div>
     <div class="prog" data-prog="${esc(im.prog.join(','))}">${im.prog.map(c => `<span>${esc(c)}</span>`).join('')}</div>
     ${d.tarefa ? `<p class="task"><b>Tarefa:</b> ${esc(d.tarefa)}</p>` : `<p>Um acorde por compasso, em loop. Use a escala do dia; termine frases em notas do acorde que está soando.</p>`}
     <div class="row"><button data-bt="${esc(im.prog.join(','))}" data-bpm="${im.bpm}">Tocar acompanhamento</button><a class="btnlink" href="https://www.youtube.com/results?search_query=${q}" target="_blank" rel="noopener">Buscar backing track no YouTube</a></div>
-    <p class="muted small">O acompanhamento embutido é simples (bateria, baixo e acordes sintetizados). A busca no YouTube não aponta para um vídeo específico: escolha uma faixa no mesmo tom e BPM.</p>`]);
+    <p class="muted small">O acompanhamento embutido é simples (bateria, baixo e acordes sintetizados). A busca no YouTube não aponta para um vídeo específico: escolha uma faixa no mesmo tom e BPM.</p>${resumoHtml(RESUMO.impro, seen, nImpro)}${resumoHtml(resumoEsc(im.esc), seen, nImpro)}`]);
 
-  h += `<section class="blocks band">${blocks.map(([k, t, mn, body], i) => `<article class="block" id="b-${k}"><header><span class="bn">${i + 1}</span><h2>${esc(t)}</h2><span class="mins">${mn} min</span><button class="timer" data-timer="${mn}" data-bk="${k}">Iniciar ${mn}:00</button></header><div class="body">${body}</div></article>`).join('')}</section>`;
+  // corpo dos blocos (em ordem, para o resumo saber o que já apareceu)
+  const bodies = blocks.map(b => b[3]());
+  // Tom do dia: aplica o mesmo intervalo a todos os exercícios
+  const ref = tz.main || tz.apply || tz.impro;
+  const ivs = Object.values(tz).map(t => mod12(t.pc - t.opc)), same = ivs.every(v => v === ivs[0]);
+  const anyTom = rec.tom && Object.keys(rec.tom).length;
+  const dsel = !anyTom ? '' : same ? String(mod12(ref.opc + ivs[0])) : 'mix';
+  const blks = Object.entries(tz).map(([k, t]) => k + ':' + t.opc).join(',');
+  const tomDay = `<label class="tomday"><span>Tom do dia</span><select data-tomday="${d.id}" data-ref="${ref.opc}" data-blks="${blks}"><option value=""${dsel === '' ? ' selected' : ''}>Original (${esc(PC_LABEL[ref.opc])})</option>${dsel === 'mix' ? '<option value="mix" selected disabled>Cada exercício num tom</option>' : ''}${PC_LABEL.map((l, pc) => `<option value="${pc}"${dsel === String(pc) ? ' selected' : ''}>${l}</option>`).join('')}</select></label>`;
+
+  let h = `<section class="dayhead band"><div class="crumbs"><a href="#plano">Módulo ${m.n}: ${esc(m.nome)}</a><span>Semana ${d.sem} de ${PLAN.weeks.length} · Dia ${d.dia} de 5</span></div>
+  <h1>${esc(d.titulo)}</h1><p class="sub">${esc(d.semTitulo)} · ${Object.values(mins).reduce((a, b) => a + b, 0)} min${d.revisao ? ' · dia de revisão' : ''}${ref.root !== ref.origRoot ? ` · <b class="tomtag">tocando em ${esc(nomeNota(ref.root))}</b>` : ''}</p>
+  <div class="daynav"><button class="primary" data-ses="">Iniciar sessão guiada</button><button class="ghost" data-go="${idx - 1}" ${idx === 0 ? 'disabled' : ''}>Dia anterior</button><button class="ghost" data-go="${nextIdx()}">Estudo de hoje</button><button class="ghost" data-go="${idx + 1}" ${idx === DAYS.length - 1 ? 'disabled' : ''}>Próximo dia</button>
+  <button class="done ${rec.done ? 'is' : ''}" data-done="${d.id}">${rec.done ? 'Feito em ' + fmtDate(rec.at) + ' (desfazer)' : 'Marcar dia como feito'}</button></div>${tomDay}</section>`;
+  h += `<section class="blocks band">${blocks.map(([k, t, mn], i) => `<article class="block" id="b-${k}"><header><span class="bn">${i + 1}</span><h2>${esc(t)}</h2><span class="mins">${mn} min</span><button class="timer" data-timer="${mn}" data-bk="${k}">Iniciar ${mn}:00</button></header><div class="body">${bodies[i]}</div></article>`).join('')}</section>`;
   return h;
 }
 function mainTitle(d) { return { scale: 'Escala do dia', tech: 'Técnica principal', chords: 'Acordes e ritmo', quiz: 'Teoria aplicada', ear: 'Treino de ouvido' }[d.main.kind]; }
@@ -317,37 +422,38 @@ function diagHtml(g, afin, extraEx) {
   <p class="legend">Notas: ${legend}. Tônica em vermelho.${r.kind === 'map' ? ' Mapa completo da região: sem digitação fixa; os dedos indicam a posição mais próxima.' : ''}</p></div>`;
 }
 const FBS = {};
-function mainBody(d, afin) {
+function mainBody(d, afin, t) {
   const mm = d.main;
   if (mm.kind === 'scale') {
-    let h = diagHtml(mm.diag, afin);
+    const g = t ? t.diag : mm.diag;
+    let h = (t ? tomBar(t, d.id) : '') + diagHtml(g, afin);
     const ex = scaleEx(d);
     if (ex) {
-      const r = resolveDiag(mm.diag, afin);
+      const r = resolveDiag(g, afin);
       if (r.kind !== 'map' || r.seqNotes) {
         const ns = seqExercise(r.seqNotes || r.notes, mm.seq);
-        h += `<h3>Exercício: ${esc(SEQ_INFO[mm.seq].nome)}</h3><p>${mm.seq === 'ascdesc' ? 'Suba e desça o desenho inteiro.' : mm.seq === 'six' ? 'Grupos de 6 notas subindo de 2 em 2 (ideia de agrupamento usada por Tremonti); comece cada grupo com palhetada para baixo.' : 'Mostrado subindo; depois faça descendo, espelhado.'} Palhetada alternada, notas iguais em volume.</p>${tabBlock(tabFromNotes(ns), r.tuning, ex.bpm[0], ex.sub, ex.bpm[1], { root: mm.diag.root, esc: mm.diag.esc, ex: ex.id, day: d.id })}${bpmRow(ex, d.id)}`;
+        h += `<h3>Exercício: ${esc(SEQ_INFO[mm.seq].nome)}</h3><p>${mm.seq === 'ascdesc' ? 'Suba e desça o desenho inteiro.' : mm.seq === 'six' ? 'Grupos de 6 notas subindo de 2 em 2 (ideia de agrupamento usada por Tremonti); comece cada grupo com palhetada para baixo.' : 'Mostrado subindo; depois faça descendo, espelhado.'} Palhetada alternada, notas iguais em volume.</p>${tabBlock(tabFromNotes(ns), r.tuning, ex.bpm[0], ex.sub, ex.bpm[1], { root: g.root, esc: g.esc, ex: ex.id, day: d.id })}${bpmRow(ex, d.id)}`;
       }
     } else h += `<p>Toque todas as notas da região devagar, falando o nome (ou grau) de cada uma. Depois improvise só com elas sobre o drone.</p>`;
     return h;
   }
   if (mm.kind === 'tech') {
-    const w = WARM[mm.warm], ex = warmEx(mm.warm, d.sem);
-    const g = w.esc ? { type: 'map', root: w.esc[0], esc: w.esc[1], lo: 0, hi: 0 } : null;
-    let h = `<h3>${esc(ex.nome)}</h3><p>${linkTec(esc(w.dica))}</p>${tabBlock(parseTab(w.tab), 'std', ex.bpm[0], ex.sub, ex.bpm[1], { pick: w.pick, root: w.esc && w.esc[0], esc: w.esc && w.esc[1], ex: ex.id, day: d.id })}${bpmRow(ex, d.id)}`;
-    if (w.esc) { const ns = []; const tm = TUNINGS.std.midi; tabNotes(parseTab(w.tab)).forEach(n => (n.f.match(/\d+/g) || []).forEach(f => { const k = n.s + ':' + f; if (!ns.find(x => x.k === k)) ns.push({ k, s: n.s, f: +f, midi: tm[n.s] + (+f) }); }));
-      const id = 'f' + Math.random().toString(36).slice(2, 8); FBS[id] = { notes: ns, opts: { tuning: 'std', map: degreeMap(w.esc[0], degsFor(w.esc[1])), rootName: w.esc[0], fingers: fingering(ns, 'pos') } };
-      h = `<div class="fig"><div class="fighead"><h3>Notas usadas no exercício</h3><p class="muted">${esc(nomeNota(w.esc[0]))}, ${esc(escNome(w.esc[1]))}</p></div><div class="fbwrap" data-fb="${id}">${fretboard(ns, Object.assign({ label: store.settings.rot }, FBS[id].opts))}</div><div class="lblrow">${['nota', 'grau', 'dedo'].map(x => `<button class="seg ${store.settings.rot === x ? 'on' : ''}" data-rot="${x}">${x === 'nota' ? 'Notas' : x === 'grau' ? 'Graus' : 'Dedos'}</button>`).join('')}</div></div>` + h;
+    const w = WARM[mm.warm], ex = warmEx(mm.warm, d.sem), evs = t ? t.evs : parseTab(w.tab), wr = t ? t.root : w.esc && w.esc[0];
+    let h = `<h3>${esc(ex.nome)}</h3><p>${linkTec(esc(w.dica))}</p>${tabBlock(evs, 'std', ex.bpm[0], ex.sub, ex.bpm[1], { pick: w.pick, root: wr, esc: w.esc && w.esc[1], ex: ex.id, day: d.id })}${bpmRow(ex, d.id)}`;
+    if (w.esc) { const ns = []; const tm = TUNINGS.std.midi; tabNotes(evs).forEach(n => (n.f.match(/\d+/g) || []).forEach(f => { const k = n.s + ':' + f; if (!ns.find(x => x.k === k)) ns.push({ k, s: n.s, f: +f, midi: tm[n.s] + (+f) }); }));
+      const id = 'f' + Math.random().toString(36).slice(2, 8); FBS[id] = { notes: ns, opts: { tuning: 'std', map: degreeMap(wr, degsFor(w.esc[1])), rootName: wr, fingers: fingering(ns, 'pos') } };
+      h = `<div class="fig"><div class="fighead"><h3>Notas usadas no exercício</h3><p class="muted">${esc(nomeNota(wr))}, ${esc(escNome(w.esc[1]))}</p></div><div class="fbwrap" data-fb="${id}">${fretboard(ns, Object.assign({ label: store.settings.rot }, FBS[id].opts))}</div><div class="lblrow">${['nota', 'grau', 'dedo'].map(x => `<button class="seg ${store.settings.rot === x ? 'on' : ''}" data-rot="${x}">${x === 'nota' ? 'Notas' : x === 'grau' ? 'Graus' : 'Dedos'}</button>`).join('')}</div></div>` + h;
     }
-    return h + `<p class="src">Fonte: ${srcLinks(w.src)}</p>`;
+    return (t ? tomBar(t, d.id) : '') + h + `<p class="src">Fonte: ${srcLinks(w.src)}</p>`;
   }
   if (mm.kind === 'chords') {
-    const cards = mm.nomes.map(n => {
-      const fr = findVoicing(mm.afin, n), ns = voicingNotes(fr, mm.afin), c = parseChord(n);
+    const list = t ? t.chords : mm.nomes.map(n => ({ nome: n, frets: findVoicing(mm.afin, n) }));
+    const cards = list.map(({ nome: n, frets: fr }) => {
+      const ns = voicingNotes(fr, mm.afin), c = parseChord(n);
       const id = 'f' + Math.random().toString(36).slice(2, 8); FBS[id] = { notes: ns, opts: { tuning: mm.afin, map: degreeMap(c.root, c.degs), rootName: c.root, voicing: fr, fingers: fingering(ns, 'pos') } };
       return `<div class="chord"><h3>${esc(n)}</h3><p class="muted">${esc(CHORDS[c.q].nome)} · ${fr.map(x => x).join(' ')}</p><div class="fbwrap" data-fb="${id}">${fretboard(ns, Object.assign({ label: store.settings.rot }, FBS[id].opts))}</div></div>`;
     }).join('');
-    return `<p class="muted">Afinação: ${esc(TUNINGS[mm.afin].nome)}. Casas da 6ª para a 1ª corda; x = corda abafada.</p><div class="chords">${cards}</div><div class="lblrow">${['nota', 'grau', 'dedo'].map(x => `<button class="seg ${store.settings.rot === x ? 'on' : ''}" data-rot="${x}">${x === 'nota' ? 'Notas' : x === 'grau' ? 'Graus' : 'Dedos'}</button>`).join('')}</div><h3>Exercício</h3><p>Troque entre os acordes no metrônomo: primeiro 1 acorde por compasso (4 palhetadas), depois 2 por compasso. Mão da palhetada nunca para.</p>${bpmRow(chordEx(d), d.id)}<p class="src">Fontes: ${srcLinks(['power', 'sus', 'add', mm.afin === 'dropD' ? 'dropD' : mm.afin === 'openD5' ? 'mrTunings' : 'palm'])}</p>`;
+    return `${t ? tomBar(t, d.id) : ''}<p class="muted">Afinação: ${esc(TUNINGS[mm.afin].nome)}. Casas da 6ª para a 1ª corda; x = corda abafada.</p><div class="chords">${cards}</div><div class="lblrow">${['nota', 'grau', 'dedo'].map(x => `<button class="seg ${store.settings.rot === x ? 'on' : ''}" data-rot="${x}">${x === 'nota' ? 'Notas' : x === 'grau' ? 'Graus' : 'Dedos'}</button>`).join('')}</div><h3>Exercício</h3><p>Troque entre os acordes no metrônomo: primeiro 1 acorde por compasso (4 palhetadas), depois 2 por compasso. Mão da palhetada nunca para.</p>${bpmRow(chordEx(d), d.id)}<p class="src">Fontes: ${srcLinks(['power', 'sus', 'add', mm.afin === 'dropD' ? 'dropD' : mm.afin === 'openD5' ? 'mrTunings' : 'palm'])}</p>`;
   }
   if (mm.kind === 'quiz') {
     const qs = quiz(mm.quiz, d.sem * 10 + d.dia);
@@ -513,6 +619,7 @@ document.addEventListener('click', (e) => {
   const t = e.target.closest('button, a'); if (!t) return;
   const ds = t.dataset;
   if (ds.go !== undefined) { location.hash = DAYS[+ds.go].id; return; }
+  if (ds.tompos) { tomSet(ds.day, ds.tompos, { pc: +ds.pc, lo: +ds.lo }); const y = window.scrollY; route(); window.scrollTo(0, y); return; }
   if (ds.done) { const r = store.days[ds.done]; setDone(ds.done, !(r && r.done)); route(); return; }
   if (ds.timer) { startTimer(t); return; }
   if (ds.met) { loadChip(t, true); return; }
@@ -543,6 +650,13 @@ document.addEventListener('submit', (e) => {
 });
 document.addEventListener('change', (e) => {
   const t = e.target;
+  if (t.dataset && t.dataset.tom) { const pc = +t.value; tomSet(t.dataset.day, t.dataset.tom, pc === +t.dataset.opc ? null : { pc }); const y = window.scrollY; route(); window.scrollTo(0, y); return; }
+  if (t.dataset && t.dataset.tomday) {
+    const day = t.dataset.tomday, rec = store.days[day] || (store.days[day] = {});
+    if (t.value === '') rec.tom = {};
+    else { const iv = mod12(+t.value - +t.dataset.ref); rec.tom = {}; t.dataset.blks.split(',').forEach(x => { const [k, opc] = x.split(':'); if (iv) rec.tom[k] = { pc: mod12(+opc + iv) }; }); }
+    rec.ts = Date.now(); persist(day); const y = window.scrollY; route(); window.scrollTo(0, y); return;
+  }
   if (t.closest('#setf')) { const fd = new FormData($('#setf')); store.settings.min = +fd.get('min'); store.settings.afin = fd.get('afin'); store.settings.rot = fd.get('rot'); store.settings.v = Date.now(); persist('settings'); setCloud(cloud.status); }
   if (t.id === 'metbpm') { MET.bpm = clampBpm(t.value); saveMet(); renderMet(); }
   if (t.id === 'metsub') { MET.sub = +t.value; saveMet(); }

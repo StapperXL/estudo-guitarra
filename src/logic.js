@@ -20,13 +20,13 @@ function resolveDiag(d, tuning) {
   const out = { tuning: tn, rootName: d.root, degs, kind: 'pos', aviso: '' };
   const fallback = (msg) => { out.notes = mapShape(d.root, degs, tn, 0, 12); out.kind = 'map'; out.aviso = msg; };
   if (d.type === 'nps') {
-    const ns = npsShape(d.root, degs, tn, d.start, d.nps, d.minFret || 1);
+    const ns = npsShape(d.root, degs, tn, d.start, d.nps, d.minFret ?? 1);
     if (!ns) fallback('Nesta afinação o desenho não se forma; mostrando todas as notas da escala (casas 0 a 12).');
     else { out.notes = ns; out.kind = 'nps'; }
     out.label = d.nps === 2 ? `desenho ${d.start + 1}` : `padrão 3NPS ${d.start + 1} (começa no grau ${degs[d.start]})`;
   } else if (d.type === 'link') {
     const base = d.base ? degsFor(d.base) : degs;
-    const a = npsShape(d.root, base, tn, d.a, d.nps, 1), b = npsShape(d.root, base, tn, d.b, d.nps, 1);
+    const mf = d.minFret ?? 1, a = npsShape(d.root, base, tn, d.a, d.nps, mf), b = npsShape(d.root, base, tn, d.b, d.nps, mf);
     if (!a || !b) fallback('Nesta afinação os desenhos não se formam; mostrando o mapa da escala.');
     else {
       let bb = b; if (Math.min(...b.map(n => n.f)) < Math.min(...a.map(n => n.f))) bb = npsShape(d.root, base, tn, d.b, d.nps, Math.max(...a.map(n => n.f)) - 2) || b;
@@ -36,7 +36,7 @@ function resolveDiag(d, tuning) {
     out.label = `desenhos ${d.a + 1} + ${d.b + 1} ligados`;
   } else if (d.type === 'box') {
     const base = degsFor(d.base || 'minPent');
-    const ns = npsShape(d.root, base, tn, d.start, 2, d.minFret || 1);
+    const ns = npsShape(d.root, base, tn, d.start, 2, d.minFret ?? 1);
     if (!ns) fallback('Nesta afinação o desenho não se forma; mostrando o mapa da escala.');
     else {
       const lo = Math.min(...ns.map(n => n.f)), hi = Math.max(...ns.map(n => n.f));
@@ -47,7 +47,7 @@ function resolveDiag(d, tuning) {
     fallback('Formas CAGED não se aplicam a afinações abertas; mostrando todas as notas (casas 0 a 12).');
     out.label = 'mapa (afinação aberta)';
   } else if (d.type === 'caged') {
-    const r = cagedShape(d.root, degs, tn, d.form, d.minFret || 1);
+    const r = cagedShape(d.root, degs, tn, d.form, d.minFret ?? 1);
     out.notes = r.notes; out.kind = 'pos'; out.label = CAGED[d.form].nome;
   } else if (d.type === 'map') {
     let ns = mapShape(d.root, degs, tn, d.lo, d.hi);

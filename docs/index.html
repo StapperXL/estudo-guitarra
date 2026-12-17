@@ -84,6 +84,14 @@ input,select,textarea{font:16px Inter,sans-serif;padding:8px 10px;border:1px sol
 .kv{background:var(--panel2);border:1px solid var(--line);border-radius:8px;padding:8px 12px}.kv span{display:block;font-size:12px;color:var(--mut)}.kv b{font-size:18px}
 .prog{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0}.prog span{font:600 20px "JetBrains Mono",monospace;padding:8px 16px;border:1px solid var(--line);border-radius:8px;min-width:76px;text-align:center;background:#0d0e10}
 .prog span.on{border-color:var(--red);background:var(--red);color:#fff}
+.tombar{display:flex;flex-wrap:wrap;gap:10px 18px;align-items:center;margin:8px 0 6px;padding:10px 12px;background:var(--panel2);border:1px solid var(--line);border-radius:10px}
+.tomsel,.tomday{display:flex;gap:8px;align-items:center;font-weight:600;font-size:14px}.tomsel select,.tomday select{max-width:100%}
+.tompos{display:flex;flex-wrap:wrap;gap:4px 10px;align-items:center;font-weight:600;font-size:14px}.tompos .lblrow{margin:0}
+.tomday{margin:4px 0 0;flex-wrap:wrap}.tomday span{color:var(--mut)}
+.tomtag{color:var(--red);font-weight:600}
+.tomnote{font-size:14px;background:#0d0e10;border-left:3px solid var(--red);padding:8px 12px;max-width:none}
+.resumo{margin:16px 0 4px;padding:12px 14px;border:1px solid var(--line);border-left:3px solid var(--ok);border-radius:8px;background:#15171a}
+.resumo h4{margin:0 0 4px;font-size:15px}.resumo p{margin:.3em 0;max-width:80ch}.resumo.curto{padding:8px 14px}
 .task{background:var(--panel2);border-left:3px solid var(--red);padding:8px 12px}
 .chords{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:12px}.chord{border:1px solid var(--line);border-radius:10px;background:var(--panel2);padding:6px 10px}.chord .fb{min-width:0}
 .opts{display:flex;flex-wrap:wrap;gap:8px;margin:6px 0}.opt{background:transparent}
@@ -266,11 +274,11 @@ const CHORDS = {
 };
 
 function parseDeg(d) { // 'b3' -> {step:2, semi:3}
-  const m = /^(bb|b|#|)(\d+)$/.exec(d);
+  const m = /^(bb|b|##|#|)(\d+)$/.exec(d);
   const n = parseInt(m[2], 10);
   const step = (n - 1) % 7, oct = Math.floor((n - 1) / 7);
   let semi = MAJ_SEMI[step] + 12 * oct;
-  semi += m[1] === 'b' ? -1 : m[1] === 'bb' ? -2 : m[1] === '#' ? 1 : 0;
+  semi += m[1] === 'b' ? -1 : m[1] === 'bb' ? -2 : m[1] === '#' ? 1 : m[1] === '##' ? 2 : 0;
   return { step, semi };
 }
 function notePc(name) {
@@ -371,6 +379,8 @@ function fingering(notes, kind) {
   if (kind === 'nps') {
     for (let s = 0; s < 6; s++) {
       const ns = notes.filter(n => n.s === s).sort((a, b) => a.f - b.f);
+      // posição aberta: corda solta = 0, demais notas um dedo por casa
+      if (ns.length && ns[0].f === 0) { ns.forEach(n => out.set(n, n.f === 0 ? 0 : Math.max(1, Math.min(4, n.f)))); continue; }
       if (ns.length === 2) {
         const g = ns[1].f - ns[0].f;
         out.set(ns[0], 1); out.set(ns[1], g >= 3 ? 4 : g === 2 ? 3 : 2);
@@ -602,6 +612,92 @@ const EAR_RIFFS = {
 };
 
 
+// ===== Resumos "o que é e para que serve" (texto próprio, com fontes) =====
+Object.assign(SRC, {
+  dorianW: W('Wikipedia: Dorian mode', 'https://en.wikipedia.org/wiki/Dorian_mode'),
+  phrygW: W('Wikipedia: Phrygian mode', 'https://en.wikipedia.org/wiki/Phrygian_mode'),
+  lydW: W('Wikipedia: Lydian mode', 'https://en.wikipedia.org/wiki/Lydian_mode'),
+  mixoW: W('Wikipedia: Mixolydian mode', 'https://en.wikipedia.org/wiki/Mixolydian_mode'),
+  locW: W('Wikipedia: Locrian mode', 'https://en.wikipedia.org/wiki/Locrian_mode'),
+  mrPhryg: W('MusicRadar: Easy guitar theory, Phrygian mode', 'https://www.musicradar.com/how-to/easy-guitar-theory-phrygian-mode'),
+  gwPhryg: W('Guitar World: o som escuro do modo frígio no metal', 'https://guitarworld.com/lessons/metal-life-how-use-dark-sound-phrygian-mode-s-flatted-intervals'),
+  vibrato: W('Wikipedia: Vibrato', 'https://en.wikipedia.org/wiki/Vibrato'),
+  skip: W('Wikipedia: String skipping', 'https://en.wikipedia.org/wiki/String_skipping'),
+  gwSkip: W('Guitar World: string skipping no solo', 'https://www.guitarworld.com/lessons/string-skipping-lead-guitar'),
+  spider: W('Guitar World: spider exercise (exercício cromático)', 'https://www.guitarworld.com/lessons/spider-exercise'),
+  capo: W('Wikipedia: Capo', 'https://en.wikipedia.org/wiki/Capo_(musical_device)')
+});
+
+const R = (t, o, a, src) => ({ t, o, a, src });
+const RESUMO = {
+  esc: {
+    minPent: R('Pentatônica menor', 'Escala de 5 notas (1, b3, 4, 5, b7) sem nenhum semitom. Ficam de fora o 2º e o b6, as notas que mais costumam soar como choque sobre o acorde.', 'É uma das escalas mais populares para improvisar no rock, no pop e no jazz, e é a base da escala blues. Treina frases seguras sobre progressões menores e de rock, bends nas notas certas e o primeiro mapa do braço inteiro (os 5 desenhos). O mesmo desenho serve para a relativa maior.', ['pent', 'blues']),
+    majPent: R('Pentatônica maior', 'Escala de 5 notas (1, 2, 3, 5, 6), também sem semitons. Tem as mesmas notas da pentatônica menor que fica 3 casas abaixo (Dó maior = Lá menor).', 'Serve para solar em músicas em tom maior sem esbarrar na terça errada. Ensina a usar o mesmo desenho com outra nota de repouso, o que dobra o uso de cada desenho que você já sabe.', ['pent']),
+    blues: R('Escala blues', 'Pentatônica menor com uma nota a mais, a b5 (a "nota blue"). Fórmula: 1, b3, 4, b5, 5, b7.', 'No blues, a mesma escala costuma ser usada sobre todos os acordes de um blues de 12 compassos. Treina a nota de passagem cromática entre 4 e 5, que dá o sabor blues-rock às frases.', ['blues', 'nct']),
+    majBlues: R('Escala blues maior', 'Pentatônica maior com a b3 acrescentada: 1, 2, b3, 3, 5, 6.', 'Serve sobre acordes maiores e dominantes. Treina o movimento b3 → 3 (hammer-on ou slide), clichê do blues-rock que resolve na terça do acorde.', ['blues', 'dom7']),
+    mixBlues: R('Pentatônica menor + terça maior', 'Mistura da pentatônica menor com a terça maior: 1, b3, 3, 4, 5, 6, b7.', 'Feita para acordes dominantes (7), como no blues em Lá (A7, D7, E7). Treina usar a b3 como nota de passagem que resolve na 3, a terça do acorde.', ['blues', 'dom7']),
+    ionian: R('Escala maior (jônio)', 'Sete notas no padrão tom, tom, semitom, tom, tom, tom, semitom. Tem papel central na música ocidental.', 'Dela saem o campo harmônico (o acorde de cada grau) e os 7 modos. Saber a escala maior em todo o braço é o que permite entender tons, montar acordes e achar qualquer modo.', ['major', 'degree']),
+    dorian: R('Modo dórico', 'Igual à menor natural, mas com a 6ª maior. É o 2º modo da escala maior.', 'É o menor "mais claro". Pela teoria acorde-escala, serve sobre acordes m7 e em vamps menores como i–IV (Em–A). Exemplos citados pela Wikipedia: "Oye Como Va" (Tito Puente, famosa com Santana), "Riders on the Storm" (The Doors) e "Another Brick in the Wall" (Pink Floyd).', ['dorianW', 'omt']),
+    phrygian: R('Modo frígio', 'Igual à menor natural, mas com a 2ª menor (b2), um semitom acima da tônica. É o 3º modo da escala maior.', 'A b2 dá o som tenso e escuro que aparece em riffs e solos de metal e no flamenco. Treina riffs com pedal na corda solta e o movimento I–bII (Em–F).', ['phrygW', 'mrPhryg', 'gwPhryg']),
+    lydian: R('Modo lídio', 'Escala maior com a 4ª aumentada (#4). Essa é a única nota diferente da escala maior; é a nota que dá a cor do modo. 4º modo da escala maior.', 'Pela teoria acorde-escala, serve sobre acordes maiores com sétima maior (maj7), como alternativa ao jônio. Treina dar uma cor diferente a acordes maiores, como no vamp E–F#/E.', ['lydW', 'omt']),
+    mixolydian: R('Modo mixolídio', 'Escala maior com a 7ª menor (b7). 5º modo da escala maior; por isso às vezes é chamado de escala dominante.', 'Comum no rock, blues, funk, folk e jazz. Serve sobre acordes dominantes (7) e progressões com bVII, como A–G–D. Exemplos citados pela Wikipedia: "Sweet Child o\' Mine" (Guns N\' Roses), "Sweet Home Alabama" (Lynyrd Skynyrd) e "Thunderstruck" (AC/DC).', ['mixoW', 'omt', 'borrowed']),
+    aeolian: R('Eólio (menor natural)', 'A escala menor natural: 1, 2, b3, 4, 5, b6, b7. Tem as mesmas notas da relativa maior, que fica uma terça acima.', 'É a base da escala menor mais comum. Na prática, é a pentatônica menor com o 2º e o b6 acrescentados, o que dá frases mais melódicas no hard rock sobre progressões como Am–F–G.', ['minor', 'mode']),
+    locrian: R('Modo lócrio', 'Escala com b2 e b5 (1, b2, b3, 4, b5, b6, b7). É o único modo diatônico em que o acorde da tônica é diminuto, e quase nunca é usado na música popular.', 'O uso prático é sobre o acorde meio-diminuto (m7b5), como o Bm7b5 em Lá menor. No metal aparece em músicas como "Everything Ends" (Slipknot) e "From Mars" (Gojira).', ['locW', 'omt']),
+    harmMinor: R('Menor harmônica', 'Menor natural com a 7ª elevada meio tom. Em Lá: G# no lugar de G.', 'A 7ª elevada vira sensível, que puxa para a tônica, e transforma o V em acorde maior/dominante (E7 em Lá menor). O uso principal é sobre esse V7. Teve grande influência no metal e deu origem ao metal neoclássico (Yngwie Malmsteen).', ['harm', 'minor']),
+    melMinor: R('Menor melódica', 'Menor com 6ª e 7ª maiores: é a escala maior com a terça menor. No jazz é tocada igual subindo e descendo; na forma clássica, desce como menor natural.', 'Serve sobre acordes m6 e m(maj7). Os modos dela incluem o lídio dominante e a escala alterada, usados no jazz sobre acordes dominantes.', ['jazz', 'minor']),
+    phrygDom: R('Frígio dominante', '5º modo da menor harmônica: 1, b2, 3, 4, 5, b6, b7. É a menor harmônica começando no V.', 'Comum no flamenco e em músicas do Oriente Médio, dos Bálcãs e no klezmer. No metal, guitarristas usam a menor harmônica centrada na dominante, o que dá esse sabor frígio. Treina riffs sobre acorde maior com b2 (E–F) e frases sobre o V7 de um tom menor.', ['phrygDom', 'minor']),
+    dMetal: R('Menor natural + b5', 'A escala menor natural com a b5 (a nota blue) acrescentada.', 'Usada nos riffs de Drop D deste plano: a b5 entre a 4 e a 5 dá tensão de metal ao riff sem sair do tom menor.', ['blues', 'dropD']),
+    dOpen: R('Mixolídio na afinação aberta', 'Escala maior com a 7ª menor (b7), aqui pensada para a afinação Open D5 (D A D A D D).', 'Com as cordas soltas soando, os acordes D5, Dsus2 e Dsus4 saem com um dedo. Tremonti cita a Open D5 como sua afinação aberta favorita.', ['mixoW', 'mrTunings'])
+  },
+  arp: {
+    '': R('Arpejo maior', 'As notas da tríade maior (1, 3, 5) tocadas uma de cada vez.', 'Arpejos são parte importante da improvisação no jazz: tocar as notas do acorde da vez é o jeito mais direto de soar "por dentro" da harmonia. Notas do acorde nos tempos fortes ligam a melodia à progressão.', ['arp', 'triad', 'omt']),
+    m: R('Arpejo menor', 'As notas da tríade menor (1, b3, 5) tocadas uma de cada vez.', 'Treina mirar a terça menor, a nota que define o acorde menor. Com o arpejo pronto, você cai numa nota segura em cada troca de acorde.', ['arp', 'triad', 'omt']),
+    maj7: R('Arpejo maj7', 'Tríade maior + 7ª maior (1, 3, 5, 7).', 'A 7ª é o que diferencia os tipos de tétrade. Treina mirar a 3ª e a 7ª, as notas que definem o acorde.', ['seventh', 'omt']),
+    m7: R('Arpejo m7', 'Tríade menor + 7ª menor (1, b3, 5, b7).', 'Sobre m7, a teoria acorde-escala aceita dórico, frígio ou eólio; o arpejo são as notas comuns aos três, por isso é sempre seguro.', ['seventh', 'omt']),
+    '7': R('Arpejo dominante (7)', 'Tríade maior + 7ª menor (1, 3, 5, b7).', 'Tem função de dominante: tensão que pede resolução na tônica. Treina mirar a 3ª e a b7 no blues e no V7 de tons menores.', ['seventh', 'dom7', 'func', 'omt']),
+    m7b5: R('Arpejo meio-diminuto (m7b5)', 'Tríade diminuta + 7ª menor (1, b3, b5, b7).', 'Aparece como ii° de um tom menor (Bm7b5 em Lá menor). Pela teoria acorde-escala, combina com o modo lócrio.', ['seventh', 'omt'])
+  },
+  tec: {
+    chrom: R('Exercício cromático (um dedo por casa)', 'Quatro casas seguidas em cada corda, um dedo para cada casa, em ordens diferentes (1-2-3-4, 1-3-2-4, 4-2-3-1).', 'Desenvolve independência, força e destreza dos dedos. Feito com palhetada alternada estrita, também treina a palhetada.', ['spider', 'alt']),
+    skip: R('Pular cordas', 'Tocar em cordas que não são vizinhas, saltando uma corda no meio.', 'Usado em solos e riffs de rock e metal para criar intervalos maiores que os de uma escala tocada corda a corda. Paul Gilbert e Eric Johnson são exemplos citados.', ['skip', 'gwSkip']),
+    alt: R('Palhetada alternada', 'Palhetadas para baixo e para cima alternadas sem parar, mesmo ao trocar de corda.', 'Aparece em quase todos os estilos com palheta, do jazz ao metal. Em andamentos altos é praticamente obrigatória, e dá som mais consistente e controle do timbre.', ['alt']),
+    econ: R('Economy picking', 'Na troca de corda na mesma direção, a palheta continua o movimento em vez de alternar.', 'Reduz o movimento da mão da palhetada e permite mais velocidade com menos palhetadas, principalmente em escalas de 3 notas por corda.', ['econ']),
+    legato: R('Legato (hammer-on e pull-off)', 'Notas tocadas pela mão do braço, sem palhetar: hammer-on martela, pull-off puxa a corda. Alternar os dois entre duas notas é o trinado.', 'Deixa as frases mais ligadas e alivia a mão da palhetada, o que ajuda na velocidade. As notas ligadas soam mais fracas que as palhetadas, por isso o treino é deixar o volume igual.', ['hammer']),
+    bend: R('Bend', 'Empurrar a corda de lado para subir a altura da nota.', 'Dá uma articulação "vocal" ao solo. A altura não sobe de forma proporcional ao quanto você empurra, então só o ouvido garante a afinação: por isso o exercício toca a nota-alvo antes.', ['bend']),
+    vibrato: R('Vibrato', 'Variação regular e pulsante da altura da nota.', 'É o que acrescenta expressão a uma nota longa. No exercício, o vibrato fica preso ao tempo (2 e depois 4 oscilações por tempo), para não virar um tremido sem controle.', ['vibrato']),
+    palm: R('Palm mute', 'A lateral da mão da palhetada encosta nas cordas perto da ponte enquanto palheta.', 'É o responsável pelo "chug" e pelo peso das guitarras distorcidas no rock e no metal. Treina o galope e a precisão rítmica da mão direita.', ['palm']),
+    sweep: R('Sweep', 'Uma nota por corda em cordas vizinhas, num único movimento "varrido" da palheta.', 'É usado para tocar arpejos em alta velocidade. Surgiu com guitarristas de jazz nos anos 1950 e ficou famoso no rock com o shred dos anos 1980.', ['sweep', 'arp']),
+    tap: R('Tapping', 'A mão da palhetada martela a corda contra o braço e puxa a corda para a nota presa pela outra mão.', 'Permite intervalos que uma mão sozinha não alcança, com fluidez em alta velocidade. Eddie Van Halen popularizou a técnica no fim dos anos 1970.', ['tap'])
+  },
+  acordes: {
+    power: R('Power chords', 'Tônica e quinta (às vezes com a oitava). Sem a terça, não é nem maior nem menor.', 'A quinta é quase a razão 3:2 perfeita, por isso o acorde continua claro mesmo com muita distorção. É elemento-chave do rock, do metal e do punk.', ['power']),
+    sus: R('Acordes sus e add9', 'sus2 e sus4 trocam a terça pela 2ª ou pela 4ª; add9 mantém a terça e soma a 9ª.', 'Sem a terça, o som fica aberto e ambíguo; na música popular é comum deixar o sus sem resolver. Cordas soltas soando com notas presas são parte do som de Alter Bridge.', ['sus', 'add', 'mrLesson']),
+    dropD: R('Drop D', 'Só a 6ª corda desce 1 tom, para Ré (D A D G B E).', 'O power chord na 6ª corda sai com um dedo só e a guitarra ganha dois semitons a mais no grave. É muito usada no metal.', ['dropD']),
+    openD5: R('Open D5', 'Afinação D A D A D D: com todas as cordas soltas, soa um D5.', 'Permite deixar cordas soltas soando junto das notas presas, como nos riffs do exercício. Tremonti cita a Open D5 como sua favorita.', ['mrTunings'])
+  },
+  quiz: {
+    campo: R('Campo harmônico e funções', 'Os acordes que nascem de cada grau da escala maior e o papel de cada um: tônica (repouso), subdominante (prepara) e dominante (tensão que resolve na tônica).', 'Permite prever os acordes de uma música, tirar músicas mais rápido e escolher as notas-alvo do solo.', ['degree', 'func', 'primary']),
+    tom: R('Achar o tom e escolher a escala', 'Identificar o tom pelos acordes e escolher a escala para cada acorde (teoria acorde-escala).', 'É o que liga a teoria ao improviso: primeiro a escala do tom, depois o ajuste nos acordes de fora (ex.: G# no E7 de Lá menor).', ['omt', 'chordScale'])
+  },
+  ear: {
+    int: R('Treino de intervalos', 'Treino auditivo: reconhecer alturas, intervalos, melodias, acordes e ritmos só de ouvido.', 'Reconhecer intervalos é a base para tirar músicas sem tablatura e para tocar no improviso o que você ouve na cabeça.', ['ear', 'intRec']),
+    riff: R('Tirar riff de ouvido', 'Descobrir as notas e o ritmo de uma gravação sem tablatura.', 'Professores recomendam transcrever gravações como treino de ritmo, melodia e harmonia ao mesmo tempo.', ['ear'])
+  },
+  impro: R('Improviso sobre a base', 'Aplicar a escala do dia sobre uma progressão de acordes, em loop.', 'Notas do acorde nos tempos fortes ligam a melodia à progressão; as outras notas da escala viram caminho entre elas.', ['omt'])
+};
+const WARM_TEC = { C1: 'chrom', C2: 'chrom', C3: 'chrom', S1: 'skip', P1: 'alt', E1: 'econ', G1: 'legato', G2: 'legato', B1: 'bend', V1: 'vibrato', M1: 'palm', W1: 'sweep', W2: 'sweep', K1: 'tap' };
+// Técnicas presentes numa tab (para o resumo do lick)
+const TAB_TEC = [
+  [/b/, 'bend', 'bend', 'sobe a altura empurrando a corda; confira a afinação pelo ouvido'],
+  [/~/, 'vibrato', 'vibrato', 'oscilação regular da altura, no tempo da música'],
+  [/[hp]/, 'legato', 'hammer-on / pull-off', 'notas ligadas sem palhetar, com volume igual'],
+  [/\//, null, 'slide', 'deslize mantendo a pressão; só a primeira nota é palhetada'],
+  [/t/, 'tap', 'tapping', 'a mão da palhetada martela e puxa a corda'],
+  [/m/, 'palm', 'palm mute', 'lateral da mão da palhetada encostada perto da ponte']
+];
+function tabTecs(tab) { const s = String(tab).replace(/^\s+/, ''); return TAB_TEC.filter(([re]) => s.split(/\s+/).some(tok => { const f = tok.split(':')[1] || ''; return re.test(f); })); }
+function resumoEsc(esc) { return esc.startsWith('chord:') ? RESUMO.arp[esc.slice(6)] : RESUMO.esc[esc]; }
+
 // ===== Calendário: 10 módulos, 34 semanas, 5 sessões por semana =====
 const SEQ_INFO = {
   ascdesc: { nome: 'sobe e desce', bpm: [70, 112], sub: 'colcheias' },
@@ -652,7 +748,7 @@ function buildPlan() {
   ]);
   add(1, 'Pentatônica maior', [
     { titulo: 'Pentatônica maior de Dó, desenho 1', main: sc('C', 'majPent', 'nps', { start: 0, nps: 2 }, 'ascdesc'), apply: 'L5', teoria: 'pent5', impro: I('C', 'majPent', 90, 'rock', ['C', 'F', 'G', 'C']) },
-    { titulo: 'Sol maior pentatônica, desenho 4 (casa 12)', main: sc('G', 'majPent', 'nps', { start: 3, nps: 2, minFret: 11 }, 'ascdesc'), apply: 'L6', teoria: 'pent2', impro: I('G', 'majPent', 95, 'southern rock', ['G', 'C', 'D', 'G']) },
+    { titulo: 'Sol maior pentatônica, desenho 4 (casas 9 a 12)', main: sc('G', 'majPent', 'nps', { start: 3, nps: 2, minFret: 9 }, 'ascdesc'), apply: 'L6', teoria: 'pent2', impro: I('G', 'majPent', 95, 'southern rock', ['G', 'C', 'D', 'G']) },
     { titulo: 'Pentatônica maior de Ré, sequência de 3', main: sc('D', 'majPent', 'nps', { start: 0, nps: 2 }, 'seq3'), apply: 'L6', teoria: 'pent5', impro: I('D', 'majPent', 100, 'rock', ['D', 'G', 'A', 'D']) },
     { titulo: 'Maior x menor sobre o mesmo acorde', main: sc('A', 'majPent', 'nps', { start: 0, nps: 2 }, 'thirds'), apply: 'L5', teoria: 'pent5', impro: I('A', 'majPent', 90, 'blues-rock', ['A', 'D', 'A', 'E']) },
     { titulo: 'Braço inteiro em Sol maior pentatônica', main: sc('G', 'majPent', 'map', { lo: 0, hi: 15 }, null), apply: 'L6', teoria: 'rev', impro: I('G', 'majPent', 100, 'rock', ['G', 'D', 'Em', 'C']), revisao: true }
@@ -878,7 +974,7 @@ function buildPlan() {
     { titulo: 'Motivo de 3 notas', main: sc('A', 'minPent', 'nps', { start: 0, nps: 2 }, null), apply: 'L18', teoria: 'sol1', impro: I('Am', 'minPent', 85, 'hard rock', ['Am', 'G', 'F', 'G']), tarefa: 'Invente um motivo de 3 notas e toque-o 8 vezes, mudando só o ritmo.' },
     { titulo: 'Pergunta e resposta', main: sc('A', 'minPent', 'nps', { start: 1, nps: 2 }, null), apply: 'L1', teoria: 'sol1', impro: I('Am', 'minPent', 90, 'hard rock', ['Am', 'C', 'G', 'D']), tarefa: 'Frase de 2 compassos ("pergunta") termina fora da tônica; a "resposta" termina na tônica.' },
     { titulo: 'Motivo em Mi menor', main: sc('E', 'aeolian', 'nps', { start: 0, nps: 3 }, null), apply: 'L4', teoria: 'sol1', impro: I('Em', 'aeolian', 90, 'rock', ['Em', 'C', 'D', 'Em']), tarefa: 'Mesmo motivo em 3 oitavas/regiões diferentes do braço.' },
-    { titulo: 'Silêncio como frase', main: sc('G', 'majPent', 'nps', { start: 3, nps: 2, minFret: 11 }, null), apply: 'L6', teoria: 'sol3', impro: I('G', 'majPent', 85, 'southern rock', ['G', 'C', 'D', 'G']), tarefa: 'Toque só nos compassos ímpares; nos pares, pausa total.' },
+    { titulo: 'Silêncio como frase', main: sc('G', 'majPent', 'nps', { start: 3, nps: 2, minFret: 9 }, null), apply: 'L6', teoria: 'sol3', impro: I('G', 'majPent', 85, 'southern rock', ['G', 'C', 'D', 'G']), tarefa: 'Toque só nos compassos ímpares; nos pares, pausa total.' },
     { titulo: 'Revisão: motivos', main: sc('A', 'minPent', 'map', { lo: 0, hi: 17 }, null), apply: 'L18', teoria: 'rev', impro: I('Am', 'minPent', 95, 'hard rock', ['Am', 'F', 'G', 'Am']), revisao: true, tarefa: 'Solo de 16 compassos usando um único motivo e suas variações.' }
   ]);
   add(10, 'Notas-alvo', [
@@ -928,13 +1024,13 @@ function resolveDiag(d, tuning) {
   const out = { tuning: tn, rootName: d.root, degs, kind: 'pos', aviso: '' };
   const fallback = (msg) => { out.notes = mapShape(d.root, degs, tn, 0, 12); out.kind = 'map'; out.aviso = msg; };
   if (d.type === 'nps') {
-    const ns = npsShape(d.root, degs, tn, d.start, d.nps, d.minFret || 1);
+    const ns = npsShape(d.root, degs, tn, d.start, d.nps, d.minFret ?? 1);
     if (!ns) fallback('Nesta afinação o desenho não se forma; mostrando todas as notas da escala (casas 0 a 12).');
     else { out.notes = ns; out.kind = 'nps'; }
     out.label = d.nps === 2 ? `desenho ${d.start + 1}` : `padrão 3NPS ${d.start + 1} (começa no grau ${degs[d.start]})`;
   } else if (d.type === 'link') {
     const base = d.base ? degsFor(d.base) : degs;
-    const a = npsShape(d.root, base, tn, d.a, d.nps, 1), b = npsShape(d.root, base, tn, d.b, d.nps, 1);
+    const mf = d.minFret ?? 1, a = npsShape(d.root, base, tn, d.a, d.nps, mf), b = npsShape(d.root, base, tn, d.b, d.nps, mf);
     if (!a || !b) fallback('Nesta afinação os desenhos não se formam; mostrando o mapa da escala.');
     else {
       let bb = b; if (Math.min(...b.map(n => n.f)) < Math.min(...a.map(n => n.f))) bb = npsShape(d.root, base, tn, d.b, d.nps, Math.max(...a.map(n => n.f)) - 2) || b;
@@ -944,7 +1040,7 @@ function resolveDiag(d, tuning) {
     out.label = `desenhos ${d.a + 1} + ${d.b + 1} ligados`;
   } else if (d.type === 'box') {
     const base = degsFor(d.base || 'minPent');
-    const ns = npsShape(d.root, base, tn, d.start, 2, d.minFret || 1);
+    const ns = npsShape(d.root, base, tn, d.start, 2, d.minFret ?? 1);
     if (!ns) fallback('Nesta afinação o desenho não se forma; mostrando o mapa da escala.');
     else {
       const lo = Math.min(...ns.map(n => n.f)), hi = Math.max(...ns.map(n => n.f));
@@ -955,7 +1051,7 @@ function resolveDiag(d, tuning) {
     fallback('Formas CAGED não se aplicam a afinações abertas; mostrando todas as notas (casas 0 a 12).');
     out.label = 'mapa (afinação aberta)';
   } else if (d.type === 'caged') {
-    const r = cagedShape(d.root, degs, tn, d.form, d.minFret || 1);
+    const r = cagedShape(d.root, degs, tn, d.form, d.minFret ?? 1);
     out.notes = r.notes; out.kind = 'pos'; out.label = CAGED[d.form].nome;
   } else if (d.type === 'map') {
     let ns = mapShape(d.root, degs, tn, d.lo, d.hi);
@@ -1079,6 +1175,110 @@ function quiz(spec, seed) {
   }
   return qs;
 }
+
+// ===== Transposição: qualquer exercício nas 12 tônicas, em mais de uma região do braço. Puro (testável em Node). =====
+const MAX_FRET = 22; // braço de 22 casas (o mais comum); nada passa disso
+// Grafias candidatas de cada tônica (a primeira vence em caso de empate)
+const PC_OPTS = [['C'], ['Db', 'C#'], ['D'], ['Eb', 'D#'], ['E'], ['F'], ['F#', 'Gb'], ['G'], ['Ab', 'G#'], ['A'], ['Bb', 'A#'], ['B']];
+const PC_LABEL = ['C (Dó)', 'C# / Db (Dó# / Réb)', 'D (Ré)', 'Eb / D# (Mib / Ré#)', 'E (Mi)', 'F (Fá)', 'F# / Gb (Fá# / Solb)', 'G (Sol)', 'Ab / G# (Láb / Sol#)', 'A (Lá)', 'Bb / A# (Sib / Lá#)', 'B (Si)'];
+const FLATN = ['C', 'Db', 'D', 'Eb', 'E', 'F', 'Gb', 'G', 'Ab', 'A', 'Bb', 'B'];
+const accOf = (n) => n.length - 1; // 'F#' -> 1, 'Bbb' -> 2
+const mod12 = (x) => ((x % 12) + 12) % 12;
+
+// Grafia da tônica com menos acidentes para esta escala (o mesmo critério de uma armadura de clave)
+function bestRoot(pc, degs) {
+  let best = null, bs = Infinity;
+  for (const r of PC_OPTS[pc]) {
+    let sc = 0;
+    for (const d of degs) { const a = accOf(spell(r, d)); sc += a + (a > 1 ? 10 : 0); }
+    if (sc < bs) { bs = sc; best = r; }
+  }
+  return best;
+}
+// No tom original mantém a grafia do material; nos outros, a melhor grafia
+function rootFor(origRoot, pc, degs) { return notePc(origRoot) === pc ? origRoot : bestRoot(pc, degs); }
+
+// Grau de uma nota em relação a uma tônica ('G' em relação a 'A' = 'b7')
+function degOf(from, to) {
+  const step = (LET.indexOf(to[0]) - LET.indexOf(from[0]) + 7) % 7;
+  let a = mod12(notePc(to) - notePc(from)) - MAJ_SEMI[step];
+  if (a > 6) a -= 12; if (a < -6) a += 12;
+  const acc = { '-2': 'bb', '-1': 'b', '0': '', '1': '#', '2': '##' }[a];
+  return acc === undefined ? null : acc + (step + 1);
+}
+// Transpõe o nome de uma nota mantendo a função (grau) em relação à tônica
+function transNote(name, fromRoot, toRoot) {
+  const d = degOf(fromRoot, name);
+  let n = d ? spell(toRoot, d) : null;
+  if (!n || accOf(n) > 1) {
+    const pc = mod12(notePc(name) - notePc(fromRoot) + notePc(toRoot));
+    n = (toRoot.includes('b') || toRoot === 'F' ? FLATN : SHARP)[pc];
+  }
+  return n;
+}
+// Transpõe um nome de acorde (inclusive baixo invertido: 'F#/E')
+function transChord(name, fromRoot, toRoot) {
+  return name.split('/').map(part => { const m = /^([A-G][#b]?)(.*)$/.exec(part); return m ? transNote(m[1], fromRoot, toRoot) + m[2] : part; }).join('/');
+}
+// Tabela de troca das notas da escala (para ler dicas escritas no tom original)
+function noteSwap(fromRoot, toRoot, degs) { return degs.map(d => [spell(fromRoot, d), spell(toRoot, d)]); }
+
+// ---------- Tabs ----------
+// Casas presas de verdade (o número depois de 'b' é a altura-alvo do bend, não uma casa)
+function tabFrets(evs, phys) {
+  const fs = [];
+  evs.forEach(e => e.chord && e.chord.forEach(n => { let s = String(n.f); if (phys) s = s.replace(/b\d+/g, ''); (s.match(/\d+/g) || []).forEach(x => fs.push(+x)); }));
+  return fs;
+}
+function shiftTab(evs, k) {
+  if (!k) return evs;
+  return evs.map(e => e.chord ? { chord: e.chord.map(n => ({ s: n.s, f: String(n.f).replace(/\d+/g, x => String(+x + k)) })) } : e);
+}
+// Deslocamentos possíveis (em casas) que levam a tônica de pc0 para pc1 sem sair do braço
+function shiftOptions(lo, hi, pc0, pc1) {
+  const d = mod12(pc1 - pc0);
+  return [d - 24, d - 12, d, d + 12].filter(k => lo + k >= 0 && hi + k <= MAX_FRET).map(k => ({ k, lo: lo + k, hi: hi + k }));
+}
+function tabShiftOptions(evs, pc0, pc1) {
+  const all = tabFrets(evs, false), phys = tabFrets(evs, true);
+  return shiftOptions(Math.min(...all), Math.max(...phys), pc0, pc1);
+}
+// Região padrão: a de menor deslocamento; empate fica na região mais grave
+function nearestIdx(opts, ref) {
+  let bi = 0;
+  opts.forEach((o, i) => { const a = Math.abs(o.lo - ref), b = Math.abs(opts[bi].lo - ref); if (a < b || (a === b && o.lo < opts[bi].lo)) bi = i; });
+  return bi;
+}
+
+// ---------- Diagramas ----------
+// Todas as regiões do braço em que o mesmo desenho cabe, já na tônica nova
+function diagPositions(g, tuning, root) {
+  if (g.type === 'map') {
+    if (g.hi - g.lo >= 11) return [{ lo: g.lo, hi: g.hi, diag: Object.assign({}, g, { root }) }];
+    return shiftOptions(g.lo, g.hi, notePc(g.root), notePc(root)).map(o => ({ lo: o.lo, hi: o.hi, diag: Object.assign({}, g, { root, lo: o.lo, hi: o.hi }) }));
+  }
+  const out = [], seen = new Set();
+  for (let m = 0; m <= MAX_FRET; m++) {
+    const dg = Object.assign({}, g, { root, minFret: m });
+    const r = resolveDiag(dg, tuning);
+    if (r.aviso || !r.notes.length) continue;
+    const fr = r.notes.map(n => n.f), lo = Math.min(...fr), hi = Math.max(...fr);
+    if (hi > MAX_FRET) continue;
+    const key = lo + ':' + hi;
+    if (seen.has(key)) continue;
+    seen.add(key); out.push({ lo, hi, diag: dg });
+  }
+  return out;
+}
+function fretSpan(notes) { const fr = notes.map(n => n.f); return { lo: Math.min(...fr), hi: Math.max(...fr) }; }
+
+// ---------- Acordes ----------
+function chordsCtx(nomes) {
+  const c = parseChord(nomes[0]);
+  const menor = ['m', 'm7', 'madd9', 'm6', 'mMaj7', 'm7b5', '5', '5add9'].includes(c.q);
+  return { root: c.root, degs: menor ? SCALES.aeolian.g : SCALES.ionian.g };
+}
+function shiftVoicing(fr, k) { return fr.map(f => f === 'x' ? 'x' : f + k); }
 
 // ===== Player animado: braço + tab sincronizados com o som =====
 const TECH_NOME = { pick: 'Palhetada', tap: 'Tapping', h: 'Hammer-on', p: 'Pull-off', b: 'Bend', r: 'Release (soltar o bend)', slide: 'Slide', chord: 'Acorde' };
@@ -2354,7 +2554,7 @@ function fretboard(notes, opts) {
   const minF = voicing ? Math.min(...fr.filter(f => f > 0), 99) : Math.min(...fr), maxF = Math.max(...fr, 0);
   let start = voicing ? (maxF <= 4 ? 0 : Math.max(0, (minF === 99 ? 1 : minF) - 1)) : (minF === 0 ? 0 : minF - 1);
   const hi = Math.max(maxF, start + 4);
-  const FW = 58, SH = 30, X0 = start === 0 ? 58 : 40, Y0 = 26, n = hi - start, W = X0 + n * FW + 16, H = Y0 + SH * 5 + 44;
+  const FW = 58, SH = 30, X0 = start === 0 || voicing ? 58 : 40, Y0 = 26, n = hi - start, W = X0 + n * FW + 16, H = Y0 + SH * 5 + 44;
   const lx = (k) => X0 + (k - start) * FW, sy = (s) => Y0 + (5 - s) * SH;
   let g = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Diagrama do braço" class="fb" style="max-width:${Math.round(W * 1.15)}px">`;
   g += `<rect x="${X0}" y="${Y0 - 12}" width="${n * FW}" height="${SH * 5 + 24}" rx="3" class="wood"/>`;
@@ -2367,7 +2567,7 @@ function fretboard(notes, opts) {
   for (let k = start; k <= hi; k++) g += `<line x1="${lx(k)}" x2="${lx(k)}" y1="${Y0 - 12}" y2="${Y0 + SH * 5 + 12}" class="${k === 0 ? 'nut' : 'fret'}"/>`;
   for (let s = 0; s < 6; s++) {
     g += `<line x1="${X0 - (start === 0 ? 30 : 0)}" x2="${lx(hi)}" y1="${sy(s)}" y2="${sy(s)}" class="str" stroke-width="${(0.8 + (5 - s) * 0.32).toFixed(2)}"/>`;
-    g += `<text x="${start === 0 ? 12 : X0 - 22}" y="${sy(s) + 5}" class="sname">${SHARP[tm[s] % 12]}</text>`;
+    g += `<text x="${start === 0 || voicing ? 12 : X0 - 22}" y="${sy(s) + 5}" class="sname">${SHARP[tm[s] % 12]}</text>`;
   }
   if (voicing) voicing.forEach((f, s) => { if (f === 'x') g += `<text x="${X0 - 18}" y="${sy(s) + 5}" class="mute">×</text>`; });
   for (const nt of notes) {
@@ -2400,41 +2600,146 @@ function scaleOf(e) { return degsFor(e); }
 // ---------- Páginas ----------
 function blockMinutes(rev) { const base = rev ? { warm: 6, main: 8, apply: 6, rev: 7, teoria: 4, impro: 9 } : { warm: 7, main: 10, apply: 8, teoria: 5, impro: 10 }; const f = store.settings.min / 40; return Object.fromEntries(Object.entries(base).map(([k, v]) => [k, Math.max(2, Math.round(v * f))])); }
 
+// ---------- Tom (transposição por exercício) ----------
+function tomGet(dayId, blk) { const r = store.days[dayId]; return (r && r.tom && r.tom[blk]) || null; }
+function tomSet(dayId, blk, v) {
+  const rec = store.days[dayId] || (store.days[dayId] = {});
+  rec.tom = rec.tom || {};
+  if (v) rec.tom[blk] = v; else delete rec.tom[blk];
+  rec.ts = Date.now(); persist(dayId);
+}
+// Bloco escrito como tab (aquecimento, técnica, lick): desloca todas as casas
+function tomTab(dayId, blk, origRoot, escala, tab) {
+  const st = tomGet(dayId, blk), opc = notePc(origRoot), pc = st ? st.pc : opc;
+  const degs = degsFor(escala), root = rootFor(origRoot, pc, degs), evs0 = parseTab(tab);
+  const pos = tabShiftOptions(evs0, opc, pc), lo0 = Math.min(...tabFrets(evs0, false));
+  let i = st && st.lo != null ? pos.findIndex(o => o.lo === st.lo) : -1;
+  if (i < 0) i = nearestIdx(pos, lo0);
+  const k = pos[i].k;
+  return { blk, kind: 'tab', origRoot, root, pc, opc, degs, k, evs: shiftTab(evs0, k), pos, posIdx: i, trans: k !== 0, swap: true, openFret: k > 0 && tabFrets(evs0, true).includes(0) };
+}
+// Diagrama de escala/arpejo: refaz o desenho na tônica nova, em cada região onde ele cabe
+function tomDiag(dayId, blk, g, afin) {
+  const st = tomGet(dayId, blk), opc = notePc(g.root), pc = st ? st.pc : opc;
+  const degs = degsFor(g.esc), root = rootFor(g.root, pc, degs), tn = g.tuning || afin;
+  const os = g.type === 'map' ? { lo: g.lo, hi: g.hi } : fretSpan(resolveDiag(g, tn).notes);
+  let pos = diagPositions(g, tn, root), i = -1;
+  if (st && st.lo != null) i = pos.findIndex(p => p.lo === st.lo);
+  if (i < 0 && pc === opc) {
+    i = pos.findIndex(p => p.lo === os.lo && p.hi === os.hi);
+    if (i < 0) { pos = [...pos, { lo: os.lo, hi: os.hi, diag: g }].sort((x, y) => x.lo - y.lo); i = pos.findIndex(p => p.diag === g); }
+    else pos[i] = Object.assign({}, pos[i], { diag: g });
+  }
+  if (i < 0 && pos.length) i = nearestIdx(pos, os.lo);
+  const diag = i >= 0 ? pos[i].diag : Object.assign({}, g, { root });
+  return { blk, kind: 'diag', origRoot: g.root, root, pc, opc, degs, diag, pos, posIdx: i, trans: diag !== g };
+}
+function tomChords(dayId, mm) {
+  const st = tomGet(dayId, 'main'), cx = chordsCtx(mm.nomes), opc = notePc(cx.root), pc = st ? st.pc : opc;
+  const root = rootFor(cx.root, pc, cx.degs), vs = mm.nomes.map(n => findVoicing(mm.afin, n));
+  const all = vs.flat().filter(f => f !== 'x'), pos = shiftOptions(Math.min(...all), Math.max(...all), opc, pc);
+  let i = st && st.lo != null ? pos.findIndex(o => o.lo === st.lo) : -1;
+  if (i < 0) i = nearestIdx(pos, Math.min(...all));
+  const k = pos[i].k;
+  return { blk: 'main', kind: 'chords', origRoot: cx.root, root, pc, opc, degs: cx.degs, k, pos, posIdx: i, trans: k !== 0, openFret: k > 0 && all.includes(0),
+    chords: mm.nomes.map((n, j) => ({ nome: k ? transChord(n, cx.root, root) : n, frets: shiftVoicing(vs[j], k) })) };
+}
+function tomImpro(dayId, im) {
+  const st = tomGet(dayId, 'impro'), c = parseChord(im.tom), opc = notePc(c.root), pc = st ? st.pc : opc;
+  const root = rootFor(c.root, pc, degsFor(im.esc));
+  const t = { blk: 'impro', kind: 'impro', origRoot: c.root, root, pc, opc, trans: root !== c.root, im };
+  if (t.trans) t.im = Object.assign({}, im, { tom: transChord(im.tom, c.root, root), prog: im.prog.map(x => transChord(x, c.root, root)) });
+  return t;
+}
+const posLabel = (p) => `casas ${p.lo}–${p.hi}`;
+function tomNote(t) {
+  if (!t.trans) return '';
+  const p = [];
+  if (t.root !== t.origRoot) p.push(`Transposto de ${esc(nomeNota(t.origRoot))} para <b>${esc(nomeNota(t.root))}</b>.`);
+  if (t.k) p.push(`Tudo ${Math.abs(t.k)} casa${Math.abs(t.k) > 1 ? 's' : ''} ${t.k > 0 ? 'acima' : 'abaixo'} do original.`);
+  if (t.openFret) p.push(t.kind === 'chords' ? `As cordas soltas viraram notas presas na casa ${t.k}. Atalho: com capotraste na casa ${t.k}, as formas originais soam neste tom (<a href="${SRC.capo[1]}" target="_blank" rel="noopener">capotraste</a>).` : `As cordas soltas do original agora são presas na casa ${t.k}.`);
+  if (t.swap && t.root !== t.origRoot) p.push(`A dica cita o tom original; troque as notas assim: ${noteSwap(t.origRoot, t.root, t.degs).map(([x, y]) => `${esc(x)} → ${esc(y)}`).join(', ')}.`);
+  return `<p class="tomnote">${p.join(' ')}</p>`;
+}
+function tomBar(t, dayId) {
+  let h = `<div class="tombar"><label class="tomsel"><span>Tom</span><select data-tom="${t.blk}" data-day="${dayId}" data-opc="${t.opc}">${PC_LABEL.map((l, pc) => `<option value="${pc}"${pc === t.pc ? ' selected' : ''}>${l}${pc === t.opc ? ' · original' : ''}</option>`).join('')}</select></label>`;
+  if (t.pos && t.pos.length > 1) h += `<div class="tompos" role="group" aria-label="Região do braço"><span>Região do braço</span><div class="lblrow">${t.pos.map((p, i) => `<button class="seg${i === t.posIdx ? ' on' : ''}" data-tompos="${t.blk}" data-day="${dayId}" data-pc="${t.pc}" data-lo="${p.lo}" aria-pressed="${i === t.posIdx}">${posLabel(p)}</button>`).join('')}</div></div>`;
+  else if (t.pos && t.pos.length === 1) h += `<span class="muted small">${t.pos[0].hi - t.pos[0].lo >= 11 ? 'Braço inteiro, ' + posLabel(t.pos[0]) : posLabel(t.pos[0]) + ': a única região em que cabe num braço de 22 casas'}</span>`;
+  return h + '</div>' + tomNote(t);
+}
+// Resumo "o que é e para que serve" (o mesmo tema aparece completo só uma vez por dia)
+function resumoHtml(r, seen, n, extra) {
+  if (!r) return extra ? `<aside class="resumo">${extra}</aside>` : '';
+  if (seen.has(r)) return `<aside class="resumo curto"><p><b>Resumo:</b> ${esc(r.t)}, explicado no bloco ${seen.get(r)} acima.</p>${extra || ''}</aside>`;
+  seen.set(r, n);
+  return `<aside class="resumo"><h4>Resumo: ${esc(r.t)}</h4><p><b>O que é.</b> ${esc(r.o)}</p><p><b>Para que serve.</b> ${esc(r.a)}</p>${extra || ''}<p class="src">Fontes: ${srcLinks(r.src)}</p></aside>`;
+}
+const TEC_ANCHOR = { bend: 'bend', vibrato: 'vibrato', legato: 'legato', slide: 'slide', tap: 'tapping', palm: 'palmmute' };
+function tecsHtml(tab) {
+  const ts = tabTecs(tab); if (!ts.length) return '';
+  return `<p><b>Técnicas neste trecho.</b> ${ts.map(([, key, nome, desc]) => `<a href="#tec-${TEC_ANCHOR[key || 'slide']}">${nome}</a> (${esc(desc)})`).join('; ')}.</p>`;
+}
+function mainResumo(d) {
+  const mm = d.main;
+  if (mm.kind === 'scale') return resumoEsc(mm.diag.esc);
+  if (mm.kind === 'tech') return RESUMO.tec[WARM_TEC[mm.warm]];
+  if (mm.kind === 'chords') return mm.afin === 'dropD' ? RESUMO.acordes.dropD : mm.afin === 'openD5' ? RESUMO.acordes.openD5 : mm.nomes.every(n => /5$/.test(n)) ? RESUMO.acordes.power : RESUMO.acordes.sus;
+  if (mm.kind === 'quiz') return ['campo', 'grau', 'funcao'].includes(mm.quiz.tipo) ? RESUMO.quiz.campo : RESUMO.quiz.tom;
+  if (mm.kind === 'ear') return mm.ear.mode === 'int' ? RESUMO.ear.int : RESUMO.ear.riff;
+  return null;
+}
+
 function viewDay(idx) {
   const d = DAYS[idx], m = MODS[d.mod - 1], rec = store.days[d.id] || {}, afin = store.settings.afin, mins = blockMinutes(d.revisao);
-  const exs = exercisesOf(d); const ex = Object.fromEntries(exs.map(e => [e.id, e]));
-  let h = `<section class="dayhead band"><div class="crumbs"><a href="#plano">Módulo ${m.n}: ${esc(m.nome)}</a><span>Semana ${d.sem} de ${PLAN.weeks.length} · Dia ${d.dia} de 5</span></div>
-  <h1>${esc(d.titulo)}</h1><p class="sub">${esc(d.semTitulo)} · ${Object.values(mins).reduce((a, b) => a + b, 0)} min${d.revisao ? ' · dia de revisão' : ''}</p>
-  <div class="daynav"><button class="primary" data-ses="">Iniciar sessão guiada</button><button class="ghost" data-go="${idx - 1}" ${idx === 0 ? 'disabled' : ''}>Dia anterior</button><button class="ghost" data-go="${nextIdx()}">Estudo de hoje</button><button class="ghost" data-go="${idx + 1}" ${idx === DAYS.length - 1 ? 'disabled' : ''}>Próximo dia</button>
-  <button class="done ${rec.done ? 'is' : ''}" data-done="${d.id}">${rec.done ? 'Feito em ' + fmtDate(rec.at) + ' (desfazer)' : 'Marcar dia como feito'}</button></div></section>`;
-
-  // Bloco principal (desenho) primeiro na tela como figura
+  const seen = new Map(), tz = {};
   const blocks = [];
   // 1 aquecimento
   const wid = dayWarm(d), w = WARM[wid], wex = warmEx(wid, d.sem);
-  blocks.push(['warm', 'Aquecimento e técnica', mins.warm, `<h3>${esc(wex.nome)}</h3><p>${linkTec(esc(w.dica))}</p>${tabBlock(parseTab(w.tab), 'std', wex.bpm[0], wex.sub, wex.bpm[1], { pick: w.pick, root: w.esc && w.esc[0], esc: w.esc && w.esc[1], ex: wex.id, day: d.id })}${bpmRow(wex, d.id)}<p class="src">Fonte: ${srcLinks(w.src)}</p>`]);
+  const tw = w.esc ? (tz.warm = tomTab(d.id, 'warm', w.esc[0], w.esc[1], w.tab)) : null;
+  blocks.push(['warm', 'Aquecimento e técnica', mins.warm, () => `${tw ? tomBar(tw, d.id) : ''}<h3>${esc(wex.nome)}</h3><p>${linkTec(esc(w.dica))}</p>${tabBlock(tw ? tw.evs : parseTab(w.tab), 'std', wex.bpm[0], wex.sub, wex.bpm[1], { pick: w.pick, root: tw ? tw.root : undefined, esc: w.esc && w.esc[1], ex: wex.id, day: d.id })}${bpmRow(wex, d.id)}<p class="src">Fonte: ${srcLinks(w.src)}</p>${resumoHtml(RESUMO.tec[WARM_TEC[wid]], seen, 1)}`]);
   // 2 principal
-  blocks.push(['main', mainTitle(d), mins.main, mainBody(d, afin)]);
+  const mm = d.main;
+  const tm = mm.kind === 'scale' ? tomDiag(d.id, 'main', mm.diag, afin) : mm.kind === 'tech' && WARM[mm.warm].esc ? tomTab(d.id, 'main', WARM[mm.warm].esc[0], WARM[mm.warm].esc[1], WARM[mm.warm].tab) : mm.kind === 'chords' ? tomChords(d.id, mm) : null;
+  if (tm) tz.main = tm;
+  blocks.push(['main', mainTitle(d), mins.main, () => mainBody(d, afin, tm) + resumoHtml(mainResumo(d), seen, 2)]);
   // 3 aplicação
-  if (d.apply) { const l = LICKS[d.apply], lex = lickEx(d.apply); blocks.push(['apply', 'Aplicação musical', mins.apply, `<h3>${esc(l.nome)}</h3><p class="muted">${esc(nomeNota(l.tom))}, ${esc(escNome(l.esc))}${l.acordes ? ' · acordes ' + l.acordes.join(' – ') : ''}</p><p>${linkTec(esc(l.dica))}</p>${tabBlock(parseTab(l.tab), l.afin || 'std', l.bpm[0], l.sub, l.bpm[1], { root: l.tom, esc: l.esc, ex: lex.id, day: d.id })}${bpmRow(lex, d.id)}<p class="legend">h = hammer-on · p = pull-off · b = bend até a casa indicada · r = solta o bend · / = slide · ~ = vibrato · t = tapping · PM = palm mute · [ ] = notas juntas. <a href="#tecnicas">Ver todas as técnicas animadas</a></p>`]); }
-  else blocks.push(['apply', 'Aplicação musical', mins.apply, `<p>Hoje a aplicação é o próprio treino de ouvido acima: depois de acertar, toque cada intervalo/riff na guitarra a partir de 3 notas diferentes.</p>`]);
+  if (d.apply) {
+    const l = LICKS[d.apply], lex = lickEx(d.apply), tl = tz.apply = tomTab(d.id, 'apply', l.tom, l.esc, l.tab);
+    blocks.push(['apply', 'Aplicação musical', mins.apply, () => `${tomBar(tl, d.id)}<h3>${esc(l.nome)}</h3><p class="muted">${esc(nomeNota(tl.root))}, ${esc(escNome(l.esc))}${l.acordes ? ' · acordes ' + l.acordes.map(c => tl.root !== l.tom ? transChord(c, l.tom, tl.root) : c).join(' – ') : ''}</p><p>${linkTec(esc(l.dica))}</p>${tabBlock(tl.evs, l.afin || 'std', l.bpm[0], l.sub, l.bpm[1], { root: tl.root, esc: l.esc, ex: lex.id, day: d.id })}${bpmRow(lex, d.id)}<p class="legend">h = hammer-on · p = pull-off · b = bend até a casa indicada · r = solta o bend · / = slide · ~ = vibrato · t = tapping · PM = palm mute · [ ] = notas juntas. <a href="#tecnicas">Ver todas as técnicas animadas</a></p>${resumoHtml(resumoEsc(l.esc), seen, 3, tecsHtml(l.tab))}`]);
+  }
+  else blocks.push(['apply', 'Aplicação musical', mins.apply, () => `<p>Hoje a aplicação é o próprio treino de ouvido acima: depois de acertar, toque cada intervalo/riff na guitarra a partir de 3 notas diferentes.</p>`]);
   // revisão automática
   if (d.revisao) {
     const pend = pendingReview(idx).slice(0, 6);
-    blocks.push(['rev', 'Revisão automática da semana', mins.rev, pend.length ? `<p>Exercícios das semanas anteriores que ficaram abaixo do BPM alvo no último registro (os mais distantes do alvo primeiro):</p>${pend.map(p => `<div class="revitem"><h3>${esc(p.ex.nome)}</h3><p class="muted">Visto pela primeira vez em <a href="#${p.ex.firstDay}">${p.ex.firstDay.replace('s', 'semana ').replace('d', ', dia ')}</a></p>${bpmRow(p.ex, d.id)}</div>`).join('')}` : `<p>Nada abaixo do alvo até aqui. Use este tempo para tocar o lick da semana no BPM alvo 3 vezes seguidas sem erro.</p>`]);
+    blocks.push(['rev', 'Revisão automática da semana', mins.rev, () => pend.length ? `<p>Exercícios das semanas anteriores que ficaram abaixo do BPM alvo no último registro (os mais distantes do alvo primeiro):</p>${pend.map(p => `<div class="revitem"><h3>${esc(p.ex.nome)}</h3><p class="muted">Visto pela primeira vez em <a href="#${p.ex.firstDay}">${p.ex.firstDay.replace('s', 'semana ').replace('d', ', dia ')}</a></p>${bpmRow(p.ex, d.id)}</div>`).join('')}` : `<p>Nada abaixo do alvo até aqui. Use este tempo para tocar o lick da semana no BPM alvo 3 vezes seguidas sem erro.</p>`]);
   }
   // 4 teoria
   const th = T[d.teoria];
-  blocks.push(['teoria', 'Teoria rápida', mins.teoria, `<h3>${esc(th[0])}</h3><p>${linkTec(esc(th[1]))}</p><p class="src">Fonte: ${srcLinks(th[2])}</p>`]);
+  blocks.push(['teoria', 'Teoria rápida', mins.teoria, () => `<h3>${esc(th[0])}</h3><p>${linkTec(esc(th[1]))}</p><p class="src">Fonte: ${srcLinks(th[2])}</p>`]);
   // 5 improviso
-  const im = d.impro, q = encodeURIComponent(`${im.estilo} backing track ${im.tom} ${im.bpm} bpm`);
-  blocks.push(['impro', 'Improviso sobre base', mins.impro, `<div class="impro"><div class="kv"><span>Tom</span><b>${esc(im.tom)}</b></div><div class="kv"><span>Escala</span><b>${esc(escNome(im.esc))}</b></div><div class="kv"><span>BPM</span><b>${im.bpm}</b></div><div class="kv"><span>Estilo</span><b>${esc(im.estilo)}</b></div></div>
+  const ti = tz.impro = tomImpro(d.id, d.impro), im = ti.im, q = encodeURIComponent(`${im.estilo} backing track ${im.tom} ${im.bpm} bpm`);
+  const nImpro = blocks.length + 1;
+  blocks.push(['impro', 'Improviso sobre base', mins.impro, () => `${tomBar(ti, d.id)}<div class="impro"><div class="kv"><span>Tom</span><b>${esc(im.tom)}</b></div><div class="kv"><span>Escala</span><b>${esc(escNome(im.esc))}</b></div><div class="kv"><span>BPM</span><b>${im.bpm}</b></div><div class="kv"><span>Estilo</span><b>${esc(im.estilo)}</b></div></div>
     <div class="prog" data-prog="${esc(im.prog.join(','))}">${im.prog.map(c => `<span>${esc(c)}</span>`).join('')}</div>
     ${d.tarefa ? `<p class="task"><b>Tarefa:</b> ${esc(d.tarefa)}</p>` : `<p>Um acorde por compasso, em loop. Use a escala do dia; termine frases em notas do acorde que está soando.</p>`}
     <div class="row"><button data-bt="${esc(im.prog.join(','))}" data-bpm="${im.bpm}">Tocar acompanhamento</button><a class="btnlink" href="https://www.youtube.com/results?search_query=${q}" target="_blank" rel="noopener">Buscar backing track no YouTube</a></div>
-    <p class="muted small">O acompanhamento embutido é simples (bateria, baixo e acordes sintetizados). A busca no YouTube não aponta para um vídeo específico: escolha uma faixa no mesmo tom e BPM.</p>`]);
+    <p class="muted small">O acompanhamento embutido é simples (bateria, baixo e acordes sintetizados). A busca no YouTube não aponta para um vídeo específico: escolha uma faixa no mesmo tom e BPM.</p>${resumoHtml(RESUMO.impro, seen, nImpro)}${resumoHtml(resumoEsc(im.esc), seen, nImpro)}`]);
 
-  h += `<section class="blocks band">${blocks.map(([k, t, mn, body], i) => `<article class="block" id="b-${k}"><header><span class="bn">${i + 1}</span><h2>${esc(t)}</h2><span class="mins">${mn} min</span><button class="timer" data-timer="${mn}" data-bk="${k}">Iniciar ${mn}:00</button></header><div class="body">${body}</div></article>`).join('')}</section>`;
+  // corpo dos blocos (em ordem, para o resumo saber o que já apareceu)
+  const bodies = blocks.map(b => b[3]());
+  // Tom do dia: aplica o mesmo intervalo a todos os exercícios
+  const ref = tz.main || tz.apply || tz.impro;
+  const ivs = Object.values(tz).map(t => mod12(t.pc - t.opc)), same = ivs.every(v => v === ivs[0]);
+  const anyTom = rec.tom && Object.keys(rec.tom).length;
+  const dsel = !anyTom ? '' : same ? String(mod12(ref.opc + ivs[0])) : 'mix';
+  const blks = Object.entries(tz).map(([k, t]) => k + ':' + t.opc).join(',');
+  const tomDay = `<label class="tomday"><span>Tom do dia</span><select data-tomday="${d.id}" data-ref="${ref.opc}" data-blks="${blks}"><option value=""${dsel === '' ? ' selected' : ''}>Original (${esc(PC_LABEL[ref.opc])})</option>${dsel === 'mix' ? '<option value="mix" selected disabled>Cada exercício num tom</option>' : ''}${PC_LABEL.map((l, pc) => `<option value="${pc}"${dsel === String(pc) ? ' selected' : ''}>${l}</option>`).join('')}</select></label>`;
+
+  let h = `<section class="dayhead band"><div class="crumbs"><a href="#plano">Módulo ${m.n}: ${esc(m.nome)}</a><span>Semana ${d.sem} de ${PLAN.weeks.length} · Dia ${d.dia} de 5</span></div>
+  <h1>${esc(d.titulo)}</h1><p class="sub">${esc(d.semTitulo)} · ${Object.values(mins).reduce((a, b) => a + b, 0)} min${d.revisao ? ' · dia de revisão' : ''}${ref.root !== ref.origRoot ? ` · <b class="tomtag">tocando em ${esc(nomeNota(ref.root))}</b>` : ''}</p>
+  <div class="daynav"><button class="primary" data-ses="">Iniciar sessão guiada</button><button class="ghost" data-go="${idx - 1}" ${idx === 0 ? 'disabled' : ''}>Dia anterior</button><button class="ghost" data-go="${nextIdx()}">Estudo de hoje</button><button class="ghost" data-go="${idx + 1}" ${idx === DAYS.length - 1 ? 'disabled' : ''}>Próximo dia</button>
+  <button class="done ${rec.done ? 'is' : ''}" data-done="${d.id}">${rec.done ? 'Feito em ' + fmtDate(rec.at) + ' (desfazer)' : 'Marcar dia como feito'}</button></div>${tomDay}</section>`;
+  h += `<section class="blocks band">${blocks.map(([k, t, mn], i) => `<article class="block" id="b-${k}"><header><span class="bn">${i + 1}</span><h2>${esc(t)}</h2><span class="mins">${mn} min</span><button class="timer" data-timer="${mn}" data-bk="${k}">Iniciar ${mn}:00</button></header><div class="body">${bodies[i]}</div></article>`).join('')}</section>`;
   return h;
 }
 function mainTitle(d) { return { scale: 'Escala do dia', tech: 'Técnica principal', chords: 'Acordes e ritmo', quiz: 'Teoria aplicada', ear: 'Treino de ouvido' }[d.main.kind]; }
@@ -2451,37 +2756,38 @@ function diagHtml(g, afin, extraEx) {
   <p class="legend">Notas: ${legend}. Tônica em vermelho.${r.kind === 'map' ? ' Mapa completo da região: sem digitação fixa; os dedos indicam a posição mais próxima.' : ''}</p></div>`;
 }
 const FBS = {};
-function mainBody(d, afin) {
+function mainBody(d, afin, t) {
   const mm = d.main;
   if (mm.kind === 'scale') {
-    let h = diagHtml(mm.diag, afin);
+    const g = t ? t.diag : mm.diag;
+    let h = (t ? tomBar(t, d.id) : '') + diagHtml(g, afin);
     const ex = scaleEx(d);
     if (ex) {
-      const r = resolveDiag(mm.diag, afin);
+      const r = resolveDiag(g, afin);
       if (r.kind !== 'map' || r.seqNotes) {
         const ns = seqExercise(r.seqNotes || r.notes, mm.seq);
-        h += `<h3>Exercício: ${esc(SEQ_INFO[mm.seq].nome)}</h3><p>${mm.seq === 'ascdesc' ? 'Suba e desça o desenho inteiro.' : mm.seq === 'six' ? 'Grupos de 6 notas subindo de 2 em 2 (ideia de agrupamento usada por Tremonti); comece cada grupo com palhetada para baixo.' : 'Mostrado subindo; depois faça descendo, espelhado.'} Palhetada alternada, notas iguais em volume.</p>${tabBlock(tabFromNotes(ns), r.tuning, ex.bpm[0], ex.sub, ex.bpm[1], { root: mm.diag.root, esc: mm.diag.esc, ex: ex.id, day: d.id })}${bpmRow(ex, d.id)}`;
+        h += `<h3>Exercício: ${esc(SEQ_INFO[mm.seq].nome)}</h3><p>${mm.seq === 'ascdesc' ? 'Suba e desça o desenho inteiro.' : mm.seq === 'six' ? 'Grupos de 6 notas subindo de 2 em 2 (ideia de agrupamento usada por Tremonti); comece cada grupo com palhetada para baixo.' : 'Mostrado subindo; depois faça descendo, espelhado.'} Palhetada alternada, notas iguais em volume.</p>${tabBlock(tabFromNotes(ns), r.tuning, ex.bpm[0], ex.sub, ex.bpm[1], { root: g.root, esc: g.esc, ex: ex.id, day: d.id })}${bpmRow(ex, d.id)}`;
       }
     } else h += `<p>Toque todas as notas da região devagar, falando o nome (ou grau) de cada uma. Depois improvise só com elas sobre o drone.</p>`;
     return h;
   }
   if (mm.kind === 'tech') {
-    const w = WARM[mm.warm], ex = warmEx(mm.warm, d.sem);
-    const g = w.esc ? { type: 'map', root: w.esc[0], esc: w.esc[1], lo: 0, hi: 0 } : null;
-    let h = `<h3>${esc(ex.nome)}</h3><p>${linkTec(esc(w.dica))}</p>${tabBlock(parseTab(w.tab), 'std', ex.bpm[0], ex.sub, ex.bpm[1], { pick: w.pick, root: w.esc && w.esc[0], esc: w.esc && w.esc[1], ex: ex.id, day: d.id })}${bpmRow(ex, d.id)}`;
-    if (w.esc) { const ns = []; const tm = TUNINGS.std.midi; tabNotes(parseTab(w.tab)).forEach(n => (n.f.match(/\d+/g) || []).forEach(f => { const k = n.s + ':' + f; if (!ns.find(x => x.k === k)) ns.push({ k, s: n.s, f: +f, midi: tm[n.s] + (+f) }); }));
-      const id = 'f' + Math.random().toString(36).slice(2, 8); FBS[id] = { notes: ns, opts: { tuning: 'std', map: degreeMap(w.esc[0], degsFor(w.esc[1])), rootName: w.esc[0], fingers: fingering(ns, 'pos') } };
-      h = `<div class="fig"><div class="fighead"><h3>Notas usadas no exercício</h3><p class="muted">${esc(nomeNota(w.esc[0]))}, ${esc(escNome(w.esc[1]))}</p></div><div class="fbwrap" data-fb="${id}">${fretboard(ns, Object.assign({ label: store.settings.rot }, FBS[id].opts))}</div><div class="lblrow">${['nota', 'grau', 'dedo'].map(x => `<button class="seg ${store.settings.rot === x ? 'on' : ''}" data-rot="${x}">${x === 'nota' ? 'Notas' : x === 'grau' ? 'Graus' : 'Dedos'}</button>`).join('')}</div></div>` + h;
+    const w = WARM[mm.warm], ex = warmEx(mm.warm, d.sem), evs = t ? t.evs : parseTab(w.tab), wr = t ? t.root : w.esc && w.esc[0];
+    let h = `<h3>${esc(ex.nome)}</h3><p>${linkTec(esc(w.dica))}</p>${tabBlock(evs, 'std', ex.bpm[0], ex.sub, ex.bpm[1], { pick: w.pick, root: wr, esc: w.esc && w.esc[1], ex: ex.id, day: d.id })}${bpmRow(ex, d.id)}`;
+    if (w.esc) { const ns = []; const tm = TUNINGS.std.midi; tabNotes(evs).forEach(n => (n.f.match(/\d+/g) || []).forEach(f => { const k = n.s + ':' + f; if (!ns.find(x => x.k === k)) ns.push({ k, s: n.s, f: +f, midi: tm[n.s] + (+f) }); }));
+      const id = 'f' + Math.random().toString(36).slice(2, 8); FBS[id] = { notes: ns, opts: { tuning: 'std', map: degreeMap(wr, degsFor(w.esc[1])), rootName: wr, fingers: fingering(ns, 'pos') } };
+      h = `<div class="fig"><div class="fighead"><h3>Notas usadas no exercício</h3><p class="muted">${esc(nomeNota(wr))}, ${esc(escNome(w.esc[1]))}</p></div><div class="fbwrap" data-fb="${id}">${fretboard(ns, Object.assign({ label: store.settings.rot }, FBS[id].opts))}</div><div class="lblrow">${['nota', 'grau', 'dedo'].map(x => `<button class="seg ${store.settings.rot === x ? 'on' : ''}" data-rot="${x}">${x === 'nota' ? 'Notas' : x === 'grau' ? 'Graus' : 'Dedos'}</button>`).join('')}</div></div>` + h;
     }
-    return h + `<p class="src">Fonte: ${srcLinks(w.src)}</p>`;
+    return (t ? tomBar(t, d.id) : '') + h + `<p class="src">Fonte: ${srcLinks(w.src)}</p>`;
   }
   if (mm.kind === 'chords') {
-    const cards = mm.nomes.map(n => {
-      const fr = findVoicing(mm.afin, n), ns = voicingNotes(fr, mm.afin), c = parseChord(n);
+    const list = t ? t.chords : mm.nomes.map(n => ({ nome: n, frets: findVoicing(mm.afin, n) }));
+    const cards = list.map(({ nome: n, frets: fr }) => {
+      const ns = voicingNotes(fr, mm.afin), c = parseChord(n);
       const id = 'f' + Math.random().toString(36).slice(2, 8); FBS[id] = { notes: ns, opts: { tuning: mm.afin, map: degreeMap(c.root, c.degs), rootName: c.root, voicing: fr, fingers: fingering(ns, 'pos') } };
       return `<div class="chord"><h3>${esc(n)}</h3><p class="muted">${esc(CHORDS[c.q].nome)} · ${fr.map(x => x).join(' ')}</p><div class="fbwrap" data-fb="${id}">${fretboard(ns, Object.assign({ label: store.settings.rot }, FBS[id].opts))}</div></div>`;
     }).join('');
-    return `<p class="muted">Afinação: ${esc(TUNINGS[mm.afin].nome)}. Casas da 6ª para a 1ª corda; x = corda abafada.</p><div class="chords">${cards}</div><div class="lblrow">${['nota', 'grau', 'dedo'].map(x => `<button class="seg ${store.settings.rot === x ? 'on' : ''}" data-rot="${x}">${x === 'nota' ? 'Notas' : x === 'grau' ? 'Graus' : 'Dedos'}</button>`).join('')}</div><h3>Exercício</h3><p>Troque entre os acordes no metrônomo: primeiro 1 acorde por compasso (4 palhetadas), depois 2 por compasso. Mão da palhetada nunca para.</p>${bpmRow(chordEx(d), d.id)}<p class="src">Fontes: ${srcLinks(['power', 'sus', 'add', mm.afin === 'dropD' ? 'dropD' : mm.afin === 'openD5' ? 'mrTunings' : 'palm'])}</p>`;
+    return `${t ? tomBar(t, d.id) : ''}<p class="muted">Afinação: ${esc(TUNINGS[mm.afin].nome)}. Casas da 6ª para a 1ª corda; x = corda abafada.</p><div class="chords">${cards}</div><div class="lblrow">${['nota', 'grau', 'dedo'].map(x => `<button class="seg ${store.settings.rot === x ? 'on' : ''}" data-rot="${x}">${x === 'nota' ? 'Notas' : x === 'grau' ? 'Graus' : 'Dedos'}</button>`).join('')}</div><h3>Exercício</h3><p>Troque entre os acordes no metrônomo: primeiro 1 acorde por compasso (4 palhetadas), depois 2 por compasso. Mão da palhetada nunca para.</p>${bpmRow(chordEx(d), d.id)}<p class="src">Fontes: ${srcLinks(['power', 'sus', 'add', mm.afin === 'dropD' ? 'dropD' : mm.afin === 'openD5' ? 'mrTunings' : 'palm'])}</p>`;
   }
   if (mm.kind === 'quiz') {
     const qs = quiz(mm.quiz, d.sem * 10 + d.dia);
@@ -2647,6 +2953,7 @@ document.addEventListener('click', (e) => {
   const t = e.target.closest('button, a'); if (!t) return;
   const ds = t.dataset;
   if (ds.go !== undefined) { location.hash = DAYS[+ds.go].id; return; }
+  if (ds.tompos) { tomSet(ds.day, ds.tompos, { pc: +ds.pc, lo: +ds.lo }); const y = window.scrollY; route(); window.scrollTo(0, y); return; }
   if (ds.done) { const r = store.days[ds.done]; setDone(ds.done, !(r && r.done)); route(); return; }
   if (ds.timer) { startTimer(t); return; }
   if (ds.met) { loadChip(t, true); return; }
@@ -2677,6 +2984,13 @@ document.addEventListener('submit', (e) => {
 });
 document.addEventListener('change', (e) => {
   const t = e.target;
+  if (t.dataset && t.dataset.tom) { const pc = +t.value; tomSet(t.dataset.day, t.dataset.tom, pc === +t.dataset.opc ? null : { pc }); const y = window.scrollY; route(); window.scrollTo(0, y); return; }
+  if (t.dataset && t.dataset.tomday) {
+    const day = t.dataset.tomday, rec = store.days[day] || (store.days[day] = {});
+    if (t.value === '') rec.tom = {};
+    else { const iv = mod12(+t.value - +t.dataset.ref); rec.tom = {}; t.dataset.blks.split(',').forEach(x => { const [k, opc] = x.split(':'); if (iv) rec.tom[k] = { pc: mod12(+opc + iv) }; }); }
+    rec.ts = Date.now(); persist(day); const y = window.scrollY; route(); window.scrollTo(0, y); return;
+  }
   if (t.closest('#setf')) { const fd = new FormData($('#setf')); store.settings.min = +fd.get('min'); store.settings.afin = fd.get('afin'); store.settings.rot = fd.get('rot'); store.settings.v = Date.now(); persist('settings'); setCloud(cloud.status); }
   if (t.id === 'metbpm') { MET.bpm = clampBpm(t.value); saveMet(); renderMet(); }
   if (t.id === 'metsub') { MET.sub = +t.value; saveMet(); }

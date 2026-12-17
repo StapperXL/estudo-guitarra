@@ -48,7 +48,7 @@ function buildPlan() {
   ]);
   add(1, 'Pentatônica maior', [
     { titulo: 'Pentatônica maior de Dó, desenho 1', main: sc('C', 'majPent', 'nps', { start: 0, nps: 2 }, 'ascdesc'), apply: 'L5', teoria: 'pent5', impro: I('C', 'majPent', 90, 'rock', ['C', 'F', 'G', 'C']) },
-    { titulo: 'Sol maior pentatônica, desenho 4 (casa 12)', main: sc('G', 'majPent', 'nps', { start: 3, nps: 2, minFret: 11 }, 'ascdesc'), apply: 'L6', teoria: 'pent2', impro: I('G', 'majPent', 95, 'southern rock', ['G', 'C', 'D', 'G']) },
+    { titulo: 'Sol maior pentatônica, desenho 4 (casas 9 a 12)', main: sc('G', 'majPent', 'nps', { start: 3, nps: 2, minFret: 9 }, 'ascdesc'), apply: 'L6', teoria: 'pent2', impro: I('G', 'majPent', 95, 'southern rock', ['G', 'C', 'D', 'G']) },
     { titulo: 'Pentatônica maior de Ré, sequência de 3', main: sc('D', 'majPent', 'nps', { start: 0, nps: 2 }, 'seq3'), apply: 'L6', teoria: 'pent5', impro: I('D', 'majPent', 100, 'rock', ['D', 'G', 'A', 'D']) },
     { titulo: 'Maior x menor sobre o mesmo acorde', main: sc('A', 'majPent', 'nps', { start: 0, nps: 2 }, 'thirds'), apply: 'L5', teoria: 'pent5', impro: I('A', 'majPent', 90, 'blues-rock', ['A', 'D', 'A', 'E']) },
     { titulo: 'Braço inteiro em Sol maior pentatônica', main: sc('G', 'majPent', 'map', { lo: 0, hi: 15 }, null), apply: 'L6', teoria: 'rev', impro: I('G', 'majPent', 100, 'rock', ['G', 'D', 'Em', 'C']), revisao: true }
@@ -274,7 +274,7 @@ function buildPlan() {
     { titulo: 'Motivo de 3 notas', main: sc('A', 'minPent', 'nps', { start: 0, nps: 2 }, null), apply: 'L18', teoria: 'sol1', impro: I('Am', 'minPent', 85, 'hard rock', ['Am', 'G', 'F', 'G']), tarefa: 'Invente um motivo de 3 notas e toque-o 8 vezes, mudando só o ritmo.' },
     { titulo: 'Pergunta e resposta', main: sc('A', 'minPent', 'nps', { start: 1, nps: 2 }, null), apply: 'L1', teoria: 'sol1', impro: I('Am', 'minPent', 90, 'hard rock', ['Am', 'C', 'G', 'D']), tarefa: 'Frase de 2 compassos ("pergunta") termina fora da tônica; a "resposta" termina na tônica.' },
     { titulo: 'Motivo em Mi menor', main: sc('E', 'aeolian', 'nps', { start: 0, nps: 3 }, null), apply: 'L4', teoria: 'sol1', impro: I('Em', 'aeolian', 90, 'rock', ['Em', 'C', 'D', 'Em']), tarefa: 'Mesmo motivo em 3 oitavas/regiões diferentes do braço.' },
-    { titulo: 'Silêncio como frase', main: sc('G', 'majPent', 'nps', { start: 3, nps: 2, minFret: 11 }, null), apply: 'L6', teoria: 'sol3', impro: I('G', 'majPent', 85, 'southern rock', ['G', 'C', 'D', 'G']), tarefa: 'Toque só nos compassos ímpares; nos pares, pausa total.' },
+    { titulo: 'Silêncio como frase', main: sc('G', 'majPent', 'nps', { start: 3, nps: 2, minFret: 9 }, null), apply: 'L6', teoria: 'sol3', impro: I('G', 'majPent', 85, 'southern rock', ['G', 'C', 'D', 'G']), tarefa: 'Toque só nos compassos ímpares; nos pares, pausa total.' },
     { titulo: 'Revisão: motivos', main: sc('A', 'minPent', 'map', { lo: 0, hi: 17 }, null), apply: 'L18', teoria: 'rev', impro: I('Am', 'minPent', 95, 'hard rock', ['Am', 'F', 'G', 'Am']), revisao: true, tarefa: 'Solo de 16 compassos usando um único motivo e suas variações.' }
   ]);
   add(10, 'Notas-alvo', [
