@@ -239,9 +239,9 @@ function fretboard(notes, opts) {
   for (const nt of notes) {
     const cx = nt.f === 0 ? X0 - 18 : (lx(nt.f - 1) + lx(nt.f)) / 2, cy = sy(nt.s);
     const pc = nt.midi % 12, info = map[pc] || { nome: SHARP[pc], grau: '?' };
-    const isRoot = pc === rp;
+    const isRoot = !opts.noRoot && pc === rp;
     const txt = label === 'grau' ? info.grau : label === 'dedo' ? (fingers && fingers.get(nt) !== undefined ? (fingers.get(nt) === 0 ? 'o' : fingers.get(nt)) : '') : info.nome;
-    g += `<g class="dot${isRoot ? ' root' : ''}"><circle cx="${cx}" cy="${cy}" r="12.5"/><text x="${cx}" y="${cy + 4.5}">${esc(txt)}</text></g>`;
+    g += `<g class="dot${isRoot ? ' root' : ''}${opts.dim && opts.dim(nt) ? ' dim' : ''}"><circle cx="${cx}" cy="${cy}" r="12.5"/><text x="${cx}" y="${cy + 4.5}">${esc(txt)}</text></g>`;
   }
   return g + '</svg>';
 }
@@ -410,20 +410,20 @@ function refreshDay(keys) {
   renderSesBtn();
 }
 // Fim de uma volta do player: sobe uma quarta e continua tocando com as mesmas opções
-function tomCycleNext(P) {
+function tomCycleNext(P, tNext) {
   if (!P.blk || !P.day || !tomCyc(P.day, P.blk)) return false;
   const old = P.root, sel = old && old.closest('.block') && old.closest('.block').querySelector(`[data-tom="${P.blk}"]`);
   if (!sel) return false;
   const opts = {}; old.querySelectorAll('input[type=checkbox]').forEach(c => { opts[Object.keys(c.dataset)[0]] = c.checked; });
   const bpm = old.querySelector('[data-pbpm]').value;
-  P.playing = false; plStopSound(P); cancelAnimationFrame(P.raf);
+  P.playing = false; cancelAnimationFrame(P.raf); if (P.bus) try { P.bus.gain.setTargetAtTime(0, Math.max(A.ctx.currentTime, (tNext || 0) - 0.02), 0.015); } catch (e) { }
   const opc = +sel.dataset.opc, pc = mod12(+sel.value + 5);
   tomPatch(P.day, P.blk, { pc: pc === opc ? null : pc, lo: null });
   refreshDay([P.blk]);
   const nr = $(`#b-${P.blk} [data-pl]`), NP = nr && PL[nr.dataset.pl]; if (!NP) return true;
   nr.querySelectorAll('input[type=checkbox]').forEach(c => { const k = Object.keys(c.dataset)[0]; if (k in opts) c.checked = opts[k]; });
   const bs = nr.querySelector('[data-pbpm]'); if ([...bs.options].some(o => o.value === bpm)) bs.value = bpm;
-  plPlay(NP, true);
+  plPlay(NP, true, tNext);
   return true;
 }
 // Resumo "o que é e para que serve" (o mesmo tema aparece completo só uma vez por dia)
@@ -644,12 +644,13 @@ function route() {
   const hsh = location.hash.slice(1) || 'hoje';
   const main = $('#main'); syncAfin();
   document.querySelectorAll('nav a').forEach(a => a.classList.toggle('on', a.getAttribute('href') === '#' + hsh || (hsh.startsWith('tec-') && a.getAttribute('href') === '#tecnicas') || (hsh.startsWith('s') && /^s\d+d\d$/.test(hsh) && a.getAttribute('href') === '#hoje')));
-  drone(null, false); document.querySelectorAll('[data-drone]').forEach(b => b.classList.remove('on')); if (TN.refStop) TN.refStop(); cloud.dirty = false;
+  musClose(); drone(null, false); document.querySelectorAll('[data-drone]').forEach(b => b.classList.remove('on')); if (TN.refStop) TN.refStop(); cloud.dirty = false;
   if (PL_CUR) plStop(PL_CUR); for (const k of Object.keys(PL)) delete PL[k];
   if (hsh === 'plano') main.innerHTML = viewPlan();
   else if (hsh === 'revisao') main.innerHTML = viewReview();
   else if (hsh === 'fontes') main.innerHTML = viewSources();
   else if (hsh === 'tecnicas' || hsh.startsWith('tec-')) { main.innerHTML = viewTecnicas(); if (hsh.startsWith('tec-')) { const el = document.getElementById(hsh); if (el) setTimeout(() => el.scrollIntoView({ block: 'start' }), 30); } }
+  else if (hsh === 'musicas' || hsh.startsWith('musica-')) { main.innerHTML = viewMusicas(); musInit(); }
   else if (hsh === 'ajustes') { main.innerHTML = viewSettings(); setCloud(cloud.status); }
   else if (hsh === 'entrada') { main.innerHTML = viewEntrada(); inUiLoop(); }
   else if (hsh === 'progresso') { main.innerHTML = viewProgresso(); renderRecList(); }

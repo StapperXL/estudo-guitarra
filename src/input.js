@@ -26,18 +26,21 @@ if(++this.c>=8){this.c=0;const out=new Float32Array(this.N),k=this.w;out.set(thi
 return true}}
 registerProcessor('gin',GIn);`;
 
-// YIN (de Cheveigné e Kawahara, 2002) com redução para ~24 kHz
-function yinPitch(x, sr, fmin = 55, fmax = 1400, thr = 0.15) {
+// YIN (de Cheveigné e Kawahara, 2002) com redução para ~24 kHz. Vai até 30 Hz (afinações graves e baixo).
+// Limiar adaptativo: se nenhum vale passa de 0,15, aceita o melhor vale quando ele é claro (som real com distorção, ruído ou cordas grossas).
+function yinPitch(x, sr, fmin = 30, fmax = 1400, thr = 0.15) {
   let d = x, r = sr;
   if (sr >= 44100) { const h = new Float32Array(x.length >> 1); for (let i = 0; i < h.length; i++) h[i] = (x[2 * i] + x[2 * i + 1]) * 0.5; d = h; r = sr / 2; }
   const maxT = Math.min(Math.floor(r / fmin), d.length >> 1), minT = Math.max(2, Math.floor(r / fmax)), W = Math.min(d.length - maxT, Math.floor(r * 0.045));
   const off = d.length - W - maxT; if (W < 64 || off < 0) return null;
   const df = new Float32Array(maxT + 2);
   for (let t = 1; t <= maxT + 1; t++) { let s = 0; for (let i = 0; i < W; i++) { const v = d[off + i] - d[off + i + t]; s += v * v; } df[t] = s; }
-  const cm = new Float32Array(maxT + 2); cm[0] = 1; let run = 0;
-  for (let t = 1; t <= maxT + 1; t++) { run += df[t]; cm[t] = run > 0 ? df[t] * t / run : 1; }
+  const cm = new Float32Array(maxT + 2); cm[0] = 1; let run = 0, g = Infinity;
+  for (let t = 1; t <= maxT + 1; t++) { run += df[t]; cm[t] = run > 0 ? df[t] * t / run : 1; if (t >= minT && t <= maxT && cm[t] < g) g = cm[t]; }
+  if (g > 0.3) return null;
+  const lim = Math.min(Math.max(thr, g + 0.02), g + 0.06);
   let tau = -1;
-  for (let t = minT; t <= maxT; t++) if (cm[t] < thr) { while (t + 1 <= maxT && cm[t + 1] < cm[t]) t++; tau = t; break; }
+  for (let t = minT; t <= maxT; t++) if (cm[t] <= lim) { while (t + 1 <= maxT && cm[t + 1] < cm[t]) t++; tau = t; break; }
   if (tau < 0) return null;
   const a = df[tau - 1], b = df[tau], c = df[tau + 1], den = a + c - 2 * b, sh = den > 0 ? Math.max(-1, Math.min(1, (a - c) / (2 * den))) : 0;
   return { f: r / (tau + sh), conf: 1 - cm[tau] };
@@ -197,22 +200,29 @@ function viewAfinador() {
 }
 function tunerFrame() {
   const p = IN.pitch, P = { midi: tnMidi() };
-  if (p && p.rms > -50) { TN.med.push(p.midi); if (TN.med.length > 5) TN.med.shift(); TN.last = performance.now(); }
+  if (p && p.rms > -56) { TN.med.push(p.midi); if (TN.med.length > 5) TN.med.shift(); TN.last = performance.now(); }
   else if (performance.now() - (TN.last || 0) > 700) TN.med = [];
   const nd = $('#tn-needle');
-  if (!TN.med.length) { $('#tn-note').textContent = '--'; $('#tn-cents').textContent = ''; if (IN.on) $('#tn-hz').textContent = 'Aguardando som...'; TN.shown += (0 - TN.shown) * 0.15; nd.setAttribute('transform', `rotate(${(TN.shown / 50 * 70).toFixed(2)} 200 200)`); nd.setAttribute('class', 'needle'); document.querySelectorAll('.tstr').forEach(b => b.classList.remove('on', 'ok')); return; }
+  if (!TN.med.length) { $('#tn-note').textContent = '--'; $('#tn-cents').textContent = ''; if (IN.on) $('#tn-hz').textContent = IN.rms > -50 ? 'Ouvindo som, mas sem nota estável: toque só uma corda solta e deixe soar (com timbre limpo, se puder).' : 'Aguardando som...'; TN.shown += (0 - TN.shown) * 0.15; nd.setAttribute('transform', `rotate(${(TN.shown / 50 * 70).toFixed(2)} 200 200)`); nd.setAttribute('class', 'needle'); document.querySelectorAll('.tstr').forEach(b => b.classList.remove('on', 'ok')); return; }
   const m = TN.med.slice().sort((a, b) => a - b)[TN.med.length >> 1];
   let target = Math.round(m), si = -1;
-  if (P.midi.length) { let best = 1e9; P.midi.forEach((t, i) => { const d = Math.abs(m - t); if (d < best) { best = d; si = i; } }); if (best <= 1.0) target = P.midi[si]; else si = -1; }
-  const cents = Math.max(-50, Math.min(50, (m - target) * 100));
+  let mm = m, oct = 0;
+  if (P.midi.length) {
+    const near = (x) => { let best = 1e9, i0 = -1; P.midi.forEach((t, i) => { const d = Math.abs(x - t); if (d < best) { best = d; i0 = i; } }); return best <= 1.0 ? i0 : -1; };
+    si = near(m);
+    // corda grave com a fundamental fraca pode ser lida 1 oitava acima (ou abaixo): corrige quando só a oitava bate com uma corda
+    if (si < 0) for (const o of [-12, 12]) { const j = near(m + o); if (j >= 0) { si = j; mm = m + o; oct = o; break; } }
+    if (si >= 0) target = P.midi[si];
+  }
+  const cents = Math.max(-50, Math.min(50, (mm - target) * 100));
   TN.shown += (cents - TN.shown) * 0.25;
   nd.setAttribute('transform', `rotate(${(TN.shown / 50 * 70).toFixed(2)} 200 200)`);
   const ok = Math.abs(cents) <= 2, near = Math.abs(cents) <= 6;
   nd.setAttribute('class', 'needle' + (ok ? ' ok' : near ? ' near' : ''));
-  const far = Math.abs(m - target) * 100 > 50, other = P.midi.length && si < 0;
-  $('#tn-note').textContent = noteNm(target); $('#tn-note').className = ok ? 'ok' : '';
-  $('#tn-cents').textContent = far ? (m > target ? ' muito alto' : ' muito baixo') : ` ${cents > 0 ? '+' : ''}${cents.toFixed(1)} cents`;
-  $('#tn-hz').textContent = `${(A4() * Math.pow(2, (m - 69) / 12)).toFixed(2)} Hz · alvo ${(A4() * Math.pow(2, (target - 69) / 12)).toFixed(2)} Hz` + (other ? ' · não é corda solta desta afinação' : ok ? ' · afinada' : cents < 0 ? ' · aperte (suba)' : ' · afrouxe (desça)');
+  const far = Math.abs(mm - target) * 100 > 50, other = P.midi.length && si < 0, k = tnKey();
+  $('#tn-note').textContent = si >= 0 && k !== 'crom' ? cordaLabels(k)[si] + (Math.floor(target / 12) - 1) : noteNm(target); $('#tn-note').className = ok ? 'ok' : '';
+  $('#tn-cents').textContent = far ? (mm > target ? ' muito alto' : ' muito baixo') : ` ${cents > 0 ? '+' : ''}${cents.toFixed(1)} cents`;
+  $('#tn-hz').textContent = `${(A4() * Math.pow(2, (mm - 69) / 12)).toFixed(2)} Hz · alvo ${(A4() * Math.pow(2, (target - 69) / 12)).toFixed(2)} Hz` + (si >= 0 ? ` · ${6 - si}ª corda` : '') + (oct ? ' (lida 1 oitava ' + (oct < 0 ? 'acima' : 'abaixo') + ' e corrigida)' : '') + (other ? ' · não é corda solta desta afinação' : ok ? ' · afinada' : cents < 0 ? ' · aperte (suba)' : ' · afrouxe (desça)');
   document.querySelectorAll('.tstr').forEach(b => { const on = +b.dataset.ti === si; b.classList.toggle('on', on); b.classList.toggle('ok', on && ok); });
 }
 // nota de referência: timbre limpo, 2,5 s

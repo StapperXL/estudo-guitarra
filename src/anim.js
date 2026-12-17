@@ -220,6 +220,13 @@ function setInfo(P, idx) {
 
 // Registro de players
 const PL = {}; let PL_CUR = null, PL_LAST = null;
+// Andamentos do seletor: degraus de 5 BPM do devagar (75% do início) até o alvo, sem saltos grandes.
+// Quando início e alvo são iguais (páginas de técnica), vai de 75% até 150% do sugerido.
+function bpmLadder(bpm, alvo) {
+  const lo = Math.max(30, Math.round(bpm * 0.75)), hi = alvo > bpm ? alvo : Math.round(bpm * 1.5 / 5) * 5, vs = new Set([lo, bpm, alvo]);
+  for (let v = Math.ceil(lo / 5) * 5; v <= hi; v += 5) vs.add(v);
+  return [...vs].filter(v => v >= lo && v <= Math.max(hi, alvo)).sort((a, b) => a - b).map(v => [v, `${v} BPM${v === bpm ? (alvo > bpm ? ' (início)' : ' (sugerido)') : v === alvo && alvo > bpm ? ' (alvo)' : v === lo ? ' (devagar)' : ''}`]);
+}
 function playerHtml(id, evs, tuning, o) {
   const tl = buildTimeline(evs, o.pick);
   const b = animBoard(tl, tuning, o.ctx);
@@ -229,12 +236,12 @@ function playerHtml(id, evs, tuning, o) {
     const pm = bl.pm.some(x => x.t.trim()) ? `    ${bl.pm.map(x => `<span data-c="${x.c}">${esc(x.t)}</span>`).join('')}\n` : '';
     return pm + [5, 4, 3, 2, 1, 0].map(i => `${esc((names[i] + '   ').slice(0, 3))}|${bl.rows[i].map(x => `<span data-c="${x.c}" data-s="${i}">${esc(x.t)}</span>`).join('')}|`).join('\n');
   }).join('\n\n');
-  const sp = o.bpm === o.alvo ? [[o.bpm, `${o.bpm} BPM`]] : [[Math.round(o.bpm * 0.75), `${Math.round(o.bpm * 0.75)} BPM (devagar)`], [o.bpm, `${o.bpm} BPM (início)`], [o.alvo, `${o.alvo} BPM (alvo)`]];
+  const sp = bpmLadder(o.bpm, o.alvo);
   return `<div class="player" data-pl="${id}">
   <div class="pstage"><div class="pboard">${b.svg}</div>
   <div class="pside"><div class="ppick"></div><p class="ptech">Pronto</p><p class="psub">Aperte Play ou use os botões de passo.</p><p class="pcount mono">0 / ${tl.steps.length}</p><p class="pfb"></p></div></div>
   <div class="pctl"><button class="primary" data-pplay="${id}">Play</button><button class="ghost sq" data-pstep="${id}" data-d="-1" aria-label="Passo anterior">◀</button><button class="ghost sq" data-pstep="${id}" data-d="1" aria-label="Próximo passo">▶</button>
-  <select data-pbpm="${id}" aria-label="Andamento">${sp.map(([v, l], i) => `<option value="${v}" ${i === (sp.length > 1 ? 1 : 0) ? 'selected' : ''}>${l}</option>`).join('')}</select>
+  <select data-pbpm="${id}" aria-label="Andamento">${sp.map(([v, l]) => `<option value="${v}"${v === o.bpm ? ' selected' : ''}>${l}</option>`).join('')}</select>
   <label class="inline small"><input type="checkbox" data-ploop="${id}" checked> Repetir</label><label class="inline small"><input type="checkbox" data-pcnt="${id}" checked> Contagem</label><label class="inline small"><input type="checkbox" data-pclk="${id}"> Clique junto</label><label class="inline small"><input type="checkbox" data-psyn="${id}" checked> Som do exemplo</label>${MIC_OK ? `<label class="inline small sclab"><input type="checkbox" data-pscore="${id}"> Placar (guitarra ligada)</label>` : ''}
   <button class="ghost" data-copy="${id}">Copiar tab</button></div>
   <div class="pscore" hidden></div>
@@ -268,31 +275,51 @@ function plStop(P, keep) {
   if (!keep && P.root && P.fxl) { P.idx = -1; P.lastIdx = null; drawFrame(P, -1, 0, 0); setInfo(P, -1); }
   if (PL_CUR === P) PL_CUR = null;
 }
-function plPlay(P, again) {
+function plPlay(P, again, tNext) {
   ac(); if (PL_CUR && PL_CUR !== P) plStop(PL_CUR); if (MET.on) schedStop(); if (!plBind(P)) return;
   const bpm = +P.root.querySelector('[data-pbpm]').value, slot = 60 / bpm / SUBN(P.sub);
   const cnt = !again && P.root.querySelector('[data-pcnt]').checked, clk = P.root.querySelector('[data-pclk]').checked;
-  const beat = 60 / bpm, now = A.ctx.currentTime + 0.08, t0 = now + (cnt ? beat * 4 : 0);
-  // barramento próprio para poder parar o som na hora
-  P.bus = A.ctx.createGain(); P.bus.gain.value = 1; P.bus.connect(A.out);
+  const beat = 60 / bpm, bar = beat * 4, now = A.ctx.currentTime + 0.08;
+  // na repetição a volta começa exatamente no tempo 1 já marcado (tNext); se a aba ficou parada e o tempo passou, recomeça logo
+  const t0 = again && tNext > now ? tNext : now + (cnt ? bar : 0);
+  // barramento próprio para poder parar o som na hora (na repetição é o mesmo, para a última nota soar até o fim)
+  if (!again || !P.bus) { P.bus = A.ctx.createGain(); P.bus.gain.value = 1; P.bus.connect(A.out); }
   if (cnt) for (let i = 0; i < 4; i++) clickTo(P.bus, now + i * beat, i === 0);
   const syn = P.root.querySelector('[data-psyn]'); if (!syn || syn.checked) scheduleSteps(P.tl, P.tuning, t0, slot, makeDrive(P.bus));
   const dur = P.tl.total * slot;
   if (clk) for (let t = 0; t < dur - 0.001; t += beat) clickTo(P.bus, t0 + t, Math.round(t / beat) % 4 === 0);
-  Object.assign(P, { t0, slot, dur, playing: true }); PL_CUR = P; PL_LAST = P.id;
+  // fim da volta: completa o compasso em andamento e conta 1 compasso inteiro (4 cliques) antes de recomeçar no 1
+  const rest = Math.max(1, Math.ceil(dur / bar - 1e-6)) * bar, next = t0 + rest + bar;
+  const rep = () => P.root && P.root.isConnected && (P.root.querySelector('[data-ploop]').checked || (typeof tomCyc === 'function' && P.day && P.blk && !!tomCyc(P.day, P.blk)));
+  const restClicks = () => { const n0 = A.ctx.currentTime + 0.02; for (let i = 0; i < 4; i++) { const t = t0 + rest + i * beat; if (t > n0) clickTo(P.bus, t, i === 0); } P.restOn = true; };
+  P.restOn = false; if (rep()) restClicks();
+  Object.assign(P, { t0, slot, dur, next, ended: false, playing: true }); PL_CUR = P; PL_LAST = P.id;
   if (typeof scBegin === 'function' && IN.on && scoreOn(P)) scBegin(P);
   P.root.querySelector('[data-pplay]').textContent = 'Pausar';
+  const count = (n, txt) => { if (P.lastCnt !== n) { P.lastCnt = n; P.root.querySelector('.ptech').textContent = txt; showCount(n); } };
   const loop = () => {
     if (!P.playing) return;
-    const tt = A.ctx.currentTime - P.t0;
-    if (tt < 0) { const n = Math.min(4, Math.floor((tt + beat * 4) / beat) + 1); if (P.lastCnt !== n) { P.lastCnt = n; P.root.querySelector('.ptech').textContent = `Contagem ${n} de 4`; showCount(n); } P.raf = requestAnimationFrame(loop); return; }
-    P.lastCnt = 0;
+    const now2 = A.ctx.currentTime, tt = now2 - P.t0;
+    if (tt < 0) { count(Math.min(4, Math.floor((tt + bar) / beat) + 1), `Contagem ${Math.min(4, Math.floor((tt + bar) / beat) + 1)} de 4`); P.raf = requestAnimationFrame(loop); return; }
     if (tt >= P.dur + slot * 0.5) {
-      if (P.sc && SC.P === P) scEnd(P, true);
-      if (typeof tomCycleNext === 'function' && tomCycleNext(P)) return;
-      if (P.root.querySelector('[data-ploop]').checked) { P.playing = false; plStopSound(P); plPlay(P, true); return; }
-      plStop(P); return;
+      if (!P.ended) {
+        P.ended = true; P.lastCnt = 0;
+        if (P.sc && SC.P === P) scEnd(P, true);
+        if (!rep()) { plStop(P); return; }
+        if (!P.restOn) restClicks();
+        drawFrame(P, -1, 0, 0); setInfo(P, -1); P.root.querySelector('.ptech').textContent = 'Fim da volta';
+        P.root.querySelector('.psub').textContent = 'Pausa de 1 compasso: a próxima volta começa no tempo 1.';
+      }
+      const r = now2 - (P.t0 + rest);
+      if (r >= 0) { const n = Math.min(4, Math.floor(r / beat) + 1); count(n, `Recomeça: ${n} de 4`); }
+      if (now2 >= P.next - 0.25) {
+        P.lastCnt = 0;
+        if (typeof tomCycleNext === 'function' && tomCycleNext(P, P.next)) return;
+        P.playing = false; plPlay(P, true, P.next); return;
+      }
+      P.raf = requestAnimationFrame(loop); return;
     }
+    P.lastCnt = 0;
     const u = tt / slot; let i = P.tl.steps.findIndex(x => u >= x.at && u < x.at + x.slots); if (i < 0) i = P.tl.steps.length - 1;
     const st = P.tl.steps[i], prog = (u - st.at) / st.slots, el = tt - st.at * slot;
     setInfo(P, i); drawFrame(P, i, prog, el); P.idx = i; if (P.sc && SC.P === P) scTick(P);
