@@ -227,7 +227,7 @@ function tunerFrame() {
 }
 // nota de referência: timbre limpo, 2,5 s
 function refTone(m) {
-  ac(); if (TN.refStop) TN.refStop();
+  ac(); stopAll();
   const c = A.ctx, t = c.currentTime + 0.02, f = A4() * Math.pow(2, (m - 69) / 12), g = c.createGain(), lp = c.createBiquadFilter();
   lp.type = 'lowpass'; lp.frequency.value = 2600; g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(0.32, t + 0.01); g.gain.exponentialRampToValueAtTime(0.06, t + 1.6); g.gain.exponentialRampToValueAtTime(0.0001, t + 2.6);
   const os = [1, 2, 3, 4].map((h, i) => { const o = c.createOscillator(), og = c.createGain(); o.frequency.value = f * h; og.gain.value = [1, 0.45, 0.22, 0.12][i]; o.connect(og).connect(lp); o.start(t); o.stop(t + 2.7); return o; });

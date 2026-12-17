@@ -143,7 +143,7 @@ document.addEventListener('click', async (e) => {
   const t = e.target.closest('button'); if (!t) return;
   if (t.dataset.musopen) { musOpen(t.dataset.musopen); return; }
   if (t.dataset.musdel) { const id = t.dataset.musdel; if (MUS.rec && MUS.rec.id === id) { musClose(); $('#mus-view').hidden = true; history.replaceState(null, '', '#musicas'); } await musDel(id); musRenderList(); return; }
-  if (t.id === 'mus-play' && MUS.api) { musApplyOpts(); MUS.api.playPause(); return; }
+  if (t.id === 'mus-play' && MUS.api) { musApplyOpts(); if (MUS.api.playerState !== 1) stopAll('mus'); MUS.api.playPause(); return; }
   if (t.id === 'mus-stop' && MUS.api) { MUS.api.stop(); return; }
 });
 document.addEventListener('change', (e) => {

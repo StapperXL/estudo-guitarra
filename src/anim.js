@@ -384,7 +384,7 @@ function ladPass(P, sum) {
   else { L.fim = true; ladShow(P); }
 }
 function plPlay(P, again, tNext) {
-  ac(); if (PL_CUR && PL_CUR !== P) plStop(PL_CUR); if (MET.on) schedStop(); if (!plBind(P)) return;
+  ac(); if (PL_CUR && PL_CUR !== P) plStop(PL_CUR); if (!again) stopAll('pl'); else if (MET.on) schedStop(); if (!plBind(P)) return;
   const bpm = +P.root.querySelector('[data-pbpm]').value, slot = 60 / bpm / SUBN(P.sub);
   // again 'up': a escada subiu o BPM, então a volta nova ganha 1 compasso de contagem no andamento novo
   const cnt = again === 'up' || (!again && P.root.querySelector('[data-pcnt]').checked), clk = P.root.querySelector('[data-pclk]').checked;

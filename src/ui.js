@@ -117,7 +117,7 @@ function pluck(t, m, dur, glide) {
   if (glide) for (const g of glide) o.frequency.linearRampToValueAtTime(hz(g.m), t + g.at);
   f.type = 'lowpass'; f.frequency.setValueAtTime(3200, t); f.frequency.exponentialRampToValueAtTime(700, t + Math.max(0.2, dur));
   e.gain.setValueAtTime(0.0001, t); e.gain.linearRampToValueAtTime(0.28, t + 0.005); e.gain.exponentialRampToValueAtTime(0.0001, t + dur + 0.25);
-  o.connect(f).connect(e).connect(A.out); o.start(t); o.stop(t + dur + 0.3);
+  o.connect(f).connect(e).connect(looseBus()); o.start(t); o.stop(t + dur + 0.3);
 }
 function pad(t, ms, dur, out) {
   const c = A.ctx;
@@ -132,7 +132,7 @@ try { const m = store.settings.met; if (m) { ['sub', 'beats', 'acc', 'vol', 'cou
 function saveMet() { store.settings.met = { bpm: MET.bpm, sub: MET.sub, beats: MET.beats, acc: MET.acc, vol: MET.vol, countIn: MET.countIn, tr: Object.assign({}, MET.tr), mute: Object.assign({}, MET.mute), burst: Object.assign({}, MET.burst) }; saveLocal(); clearTimeout(saveMet.t); saveMet.t = setTimeout(() => { store.settings.v = Date.now(); persist('settings'); }, 1500); }
 const clampBpm = (v) => Math.max(30, Math.min(300, Math.round(+v) || 80));
 function schedStart(mode, prog) {
-  ac(); schedStop(); MET.mode = mode; MET.prog = prog || null; MET.on = true; MET.bar = 0; MET.b = 0; MET.s = 0; MET.pre = MET.countIn ? (mode === 'click' ? MET.beats : 4) : 0; MET.preN = MET.pre;
+  ac(); stopAll('met'); schedStop(); MET.mode = mode; MET.prog = prog || null; MET.on = true; MET.bar = 0; MET.b = 0; MET.s = 0; MET.pre = MET.countIn ? (mode === 'click' ? MET.beats : 4) : 0; MET.preN = MET.pre;
   if (mode === 'click' && MET.tr.on) MET.bpm = clampBpm(MET.tr.ini);
   A.out.gain.value = MET.vol / 100 * 1.2;
   MET.next = A.ctx.currentTime + 0.08; MET.timer = setInterval(sched, 25); renderMet();
@@ -750,8 +750,9 @@ function route() {
   const hsh = location.hash.slice(1) || 'hoje';
   const main = $('#main'); syncAfin();
   document.querySelectorAll('nav a').forEach(a => a.classList.toggle('on', a.getAttribute('href') === '#' + hsh || (hsh.startsWith('tec-') && a.getAttribute('href') === '#tecnicas') || (hsh.startsWith('s') && /^s\d+d\d$/.test(hsh) && a.getAttribute('href') === '#hoje')));
-  musClose(); drone(null, false); document.querySelectorAll('[data-drone]').forEach(b => b.classList.remove('on')); if (TN.refStop) TN.refStop(); cloud.dirty = false;
-  if (PL_CUR) plStop(PL_CUR); for (const k of Object.keys(PL)) delete PL[k];
+  const wasSes = SES.on; if (wasSes) { sesSave(); SES.on = false; stopTimer(); renderSesBar(); }
+  stopAll(); musClose(); cloud.dirty = false;
+  for (const k of Object.keys(PL)) delete PL[k];
   if (hsh === 'plano') main.innerHTML = viewPlan();
   else if (hsh === 'revisao') main.innerHTML = viewReview();
   else if (hsh === 'fontes') main.innerHTML = viewSources();
@@ -762,43 +763,101 @@ function route() {
   else if (hsh === 'progresso') { main.innerHTML = viewProgresso(); renderRecList(); }
   else if (hsh === 'afinador') { main.innerHTML = viewAfinador(); inUiLoop(); }
   else { const i = DAYS.findIndex(d => d.id === hsh); main.innerHTML = viewDay(i >= 0 ? i : nextIdx()); }
-  if (SES.on) endSession(false); stopTimer();
+  stopTimer(); if (wasSes && sesSaved()) startSession(); else renderSesBtn();
 }
 window.addEventListener('hashchange', () => { route(); if (!location.hash.startsWith('#tec-')) window.scrollTo(0, 0); });
 
 // ---------- Timer dos blocos e sessão guiada ----------
 const TM = { id: null, left: 0, btn: null };
-const SES = { on: false, i: 0 };
+const SES = { on: false, i: 0, paused: false };
 const fmtT = (x) => `${Math.floor(x / 60)}:${String(x % 60).padStart(2, '0')}`;
 function stopTimer() { if (TM.id) clearInterval(TM.id); TM.id = null; if (TM.btn && document.body.contains(TM.btn)) { TM.btn.textContent = TM.btn.tagName === 'BUTTON' ? `Iniciar ${TM.btn.dataset.timer}:00` : `${TM.btn.dataset.timer} min`; TM.btn.classList.remove('run'); } TM.btn = null; renderStat(); }
-function startTimer(btn) {
-  const same = TM.btn === btn; stopTimer(); if (same) { if (SES.on) endSession(false); return; }
-  TM.btn = btn; TM.left = +btn.dataset.timer * 60; btn.classList.add('run');
+// cronômetro do bloco; left = segundos restantes (para retomar uma sessão pausada)
+function startTimer(btn, left) {
+  if (SES.on && TM.btn === btn && left === undefined) { sesPause(!SES.paused); return; }
+  const same = TM.btn === btn; stopTimer(); if (same && !SES.on) return;
+  TM.btn = btn; TM.left = left !== undefined ? left : +btn.dataset.timer * 60; btn.classList.add('run');
   document.querySelectorAll('.block').forEach(b => b.classList.toggle('active', b === btn.closest('.block')));
-  const tick = () => {
-    btn.textContent = btn.tagName === 'BUTTON' ? `${fmtT(TM.left)} · parar` : `${fmtT(TM.left)} restantes`; renderStat();
+  TM.tick = () => {
+    btn.textContent = btn.tagName === 'BUTTON' ? `${fmtT(TM.left)} · parar` : `${fmtT(TM.left)} restantes`; renderStat(); if (SES.on) { sesSave(); renderSesBar(); }
     if (TM.left-- <= 0) {
       stopTimer(); btn.textContent = 'Tempo esgotado'; ac(); const t = A.ctx.currentTime; blip(t, 880, 0.4, 0.2); blip(t + 0.25, 1320, 0.4, 0.3);
-      if (SES.on) { if (MET.on) schedStop(); runBlock(SES.i + 1); }
+      if (SES.on) { stopAll(); runBlock(SES.i + 1); }
       else { const nx = btn.closest('.block').nextElementSibling; if (nx) showBlock(+nx.dataset.bi, true); }
     }
   };
-  tick(); TM.id = setInterval(tick, 1000);
+  TM.tick(); TM.id = setInterval(TM.tick, 1000);
 }
-function startSession() { SES.on = true; runBlock(0); }
-function runBlock(i) {
-  const bl = [...document.querySelectorAll('.block')][i];
+// ---------- Sessão guiada: pausar/retomar, reiniciar bloco, anterior/próximo, parar; guarda onde parou (por dia, no aparelho) ----------
+const SES_KEY = 'gstudo.ses';
+function sesGet() { try { return JSON.parse(localStorage.getItem(SES_KEY) || 'null'); } catch (e) { return null; } }
+function sesSave() { const d = curDayId(); if (!d) return; try { localStorage.setItem(SES_KEY, JSON.stringify({ day: d, i: SES.i, left: Math.max(0, TM.left) })); } catch (e) { } }
+function sesClear() { try { localStorage.removeItem(SES_KEY); } catch (e) { } }
+function curDayId() { const b = $('[data-done]'); return b ? b.dataset.done : null; }
+function sesSaved() { const s = sesGet(); return s && s.day === curDayId() ? s : null; }
+function startSession(fresh) {
+  stopAll(); const sv = fresh ? null : sesSaved(); SES.on = true; SES.paused = false;
+  if (sv) runBlock(sv.i, sv.left); else runBlock(0);
+}
+function runBlock(i, left) {
+  const bs = [...document.querySelectorAll('.blocks .block')], bl = bs[i];
   if (!bl) { endSession(true); return; }
-  SES.i = i; showBlock(i, true);
+  SES.i = i; SES.paused = false; showBlock(i, true);
   const chip = bl.querySelector('[data-met][data-alvo]'); if (chip) loadChip(chip, false);
-  startTimer(bl.querySelector('[data-timer]'));
-  renderSesBtn();
+  const tb = bl.querySelector('[data-timer]'); TM.btn = null; startTimer(tb, left);
+  renderSesBtn(); renderSesBar();
+}
+function sesPause(p) {
+  if (!SES.on) return;
+  if (p) { SES.paused = true; if (TM.id) clearInterval(TM.id); TM.id = null; stopAll(); sesSave(); if (TM.btn) TM.btn.textContent = `${fmtT(Math.max(0, TM.left))} · pausado`; }
+  else { SES.paused = false; if (!TM.id && TM.tick) { TM.tick(); TM.id = setInterval(TM.tick, 1000); } }
+  renderSesBar(); renderSesBtn();
 }
 function endSession(done) {
-  SES.on = false; stopTimer(); renderSesBtn();
+  SES.on = false; SES.paused = false; stopTimer(); stopAll(); if (done) sesClear(); renderSesBtn(); renderSesBar();
   const st = $('#sesstat'); if (st && done) st.textContent = 'Sessão concluída. Os BPM das voltas limpas já ficaram registrados; marque o dia como feito.';
 }
-function renderSesBtn() { const b = $('[data-ses]'); if (b) { b.textContent = SES.on ? 'Parar sessão guiada' : 'Iniciar sessão guiada'; b.classList.toggle('run', SES.on); } }
+function renderSesBtn() {
+  const b = $('[data-ses]'); if (!b) return; const sv = !SES.on && sesSaved(), n = document.querySelectorAll('.blocks .block').length;
+  b.textContent = SES.on ? 'Parar sessão guiada' : sv ? `Continuar sessão (bloco ${sv.i + 1} de ${n}, ${fmtT(sv.left)})` : 'Iniciar sessão guiada'; b.classList.toggle('run', SES.on);
+  let z = $('[data-ses-zero]');
+  if (sv && !z) b.insertAdjacentHTML('afterend', '<button class="ghost" data-ses-zero>Começar do zero</button>');
+  if (!sv && z) z.remove();
+}
+function renderSesBar() {
+  let bar = $('#sesbar');
+  if (!SES.on) { if (bar) bar.remove(); document.body.classList.remove('ses-on'); return; }
+  const bs = [...document.querySelectorAll('.blocks .block')], bl = bs[SES.i]; if (!bl) return;
+  if (!bar) { document.body.insertAdjacentHTML('beforeend', `<div id="sesbar" role="region" aria-label="Controles da sessão guiada"><div class="sesinfo"><span class="sesn"></span><b class="sest"></b><span class="sestm"></span></div><div class="sesbtns"><button class="ghost" data-sesc="prev" title="Bloco anterior">⏮</button><button class="primary" data-sesc="pause"></button><button class="ghost" data-sesc="restart" title="Recomeça o bloco atual do zero">↺ Reiniciar bloco</button><button class="ghost" data-sesc="next" title="Próximo bloco">⏭</button><button class="ghost" data-sesc="stop" title="Para e guarda onde você parou">■ Parar</button></div></div>`); bar = $('#sesbar'); document.body.classList.add('ses-on'); }
+  bar.style.setProperty('--bc', bl.style.getPropertyValue('--bc')); const mb = $('#metbar'); document.documentElement.style.setProperty('--mbh', (mb ? mb.offsetHeight : 0) + 'px');
+  bar.querySelector('.sesn').textContent = `Bloco ${SES.i + 1} de ${bs.length}`;
+  bar.querySelector('.sest').textContent = bl.querySelector('.bband h2').textContent;
+  bar.querySelector('.sestm').textContent = SES.paused ? `pausado em ${fmtT(Math.max(0, TM.left))}` : `${fmtT(Math.max(0, TM.left))} restantes`;
+  bar.querySelector('[data-sesc="pause"]').textContent = SES.paused ? '▶ Retomar' : '❚❚ Pausar';
+  bar.querySelector('[data-sesc="prev"]').disabled = SES.i === 0;
+  bar.classList.toggle('paused', !!SES.paused);
+}
+document.addEventListener('click', (e) => {
+  const b = e.target.closest && e.target.closest('[data-sesc],[data-ses-zero]'); if (!b) return;
+  if (b.hasAttribute('data-ses-zero')) { sesClear(); startSession(true); return; }
+  const c = b.dataset.sesc;
+  if (c === 'pause') sesPause(!SES.paused);
+  else if (c === 'restart') { stopAll(); runBlock(SES.i); }
+  else if (c === 'prev') { stopAll(); runBlock(Math.max(0, SES.i - 1)); }
+  else if (c === 'next') { stopAll(); runBlock(SES.i + 1); }
+  else if (c === 'stop') { sesSave(); endSession(false); }
+});
+// ---------- Um som por vez: qualquer coisa que começa a tocar para todo o resto ----------
+const LOOSE = { bus: null };
+function looseBus() { ac(); if (!LOOSE.bus) { LOOSE.bus = A.ctx.createGain(); LOOSE.bus.connect(A.out); } return LOOSE.bus; }
+function stopAll(keep) {
+  if (keep !== 'pl' && typeof PL_CUR !== 'undefined' && PL_CUR) plStop(PL_CUR);
+  if (keep !== 'met' && MET.on) schedStop();
+  if (keep !== 'tab' && LOOSE.bus && A.ctx) { const b = LOOSE.bus; LOOSE.bus = null; try { b.gain.setTargetAtTime(0, A.ctx.currentTime, 0.01); setTimeout(() => { try { b.disconnect(); } catch (e) { } }, 300); } catch (e) { } }
+  if (keep !== 'drone' && A.drone) { drone(null, false); document.querySelectorAll('[data-drone].on').forEach(x => x.classList.remove('on')); }
+  if (keep !== 'ref' && typeof TN !== 'undefined' && TN.refStop) TN.refStop();
+  if (keep !== 'mus' && typeof MUS !== 'undefined' && MUS.api) { try { if (MUS.api.playerState === 1) MUS.api.pause(); } catch (e) { } }
+}
 function loadChip(chip, start) {
   MET.sub = +chip.dataset.sub;
   if (chip.dataset.alvo) { MET.tr.on = true; MET.tr.ini = +chip.dataset.met; MET.tr.alvo = +chip.dataset.alvo; MET.bpm = MET.tr.ini; }
@@ -855,13 +914,13 @@ document.addEventListener('click', (e) => {
   if (ds.done) { const r = store.days[ds.done]; setDone(ds.done, !(r && r.done)); route(); return; }
   if (ds.timer) { startTimer(t); return; }
   if (ds.met) { loadChip(t, true); return; }
-  if (ds.ses !== undefined) { if (SES.on) endSession(false); else startSession(); return; }
+  if (ds.ses !== undefined) { if (SES.on) { sesSave(); endSession(false); } else startSession(); return; }
   if (ds.usebpm) { const f = t.closest('form'); f.querySelector('input').value = MET.bpm; f.querySelector('input').focus(); return; }
-  if (ds.play) { const x = TABS[ds.play]; if (!x) return; schedStop(); playTab(x.evs, x.tuning, ds.tempo === 'h' ? Math.round(x.bpm * 0.6) : ds.tempo === '1' ? x.alvo : x.bpm, x.sub); return; }
+  if (ds.play) { const x = TABS[ds.play]; if (!x) return; stopAll(); playTab(x.evs, x.tuning, ds.tempo === 'h' ? Math.round(x.bpm * 0.6) : ds.tempo === '1' ? x.alvo : x.bpm, x.sub); return; }
   if (ds.copy) { const x = TABS[ds.copy] || PL[ds.copy]; navigator.clipboard && navigator.clipboard.writeText(renderTabText(x.evs, x.tuning)).then(() => { t.textContent = 'Copiado'; }, () => { t.textContent = 'Não foi possível copiar'; }); return; }
   if (ds.reveal) { const el = $('#rv-' + ds.reveal); el.hidden = !el.hidden; t.textContent = el.hidden ? 'Revelar tab' : 'Esconder tab'; return; }
   if (ds.rot) { store.settings.rot = ds.rot; store.settings.v = Date.now(); persist('settings'); const y = window.scrollY; route(); window.scrollTo(0, y); return; }
-  if (ds.drone) { const on = !t.classList.contains('on'); drone(ds.drone, on); t.classList.toggle('on', on); return; }
+  if (ds.drone) { const on = !t.classList.contains('on'); if (on) stopAll('drone'); drone(ds.drone, on); t.classList.toggle('on', on); return; }
   if (ds.bt) { if (MET.on && MET.mode === 'band' && MET.prog.join(',') === ds.bt) { schedStop(); return; } MET.bpm = +ds.bpm; schedStart('band', ds.bt.split(',')); document.querySelectorAll('.prog').forEach(p => p.classList.toggle('playing', p.dataset.prog === ds.bt)); t.textContent = 'Parar acompanhamento'; return; }
   if (ds.q) { const [dayId, i] = ds.q.split(':'), q = QUIZ[dayId][+i], fb = $(`#qf-${dayId}-${i}`); const right = ds.o === q.ans; t.classList.add(right ? 'right' : 'wrong'); fb.textContent = right ? 'Certo.' : `Resposta: ${q.ans}.`; return; }
   if (ds.ear) { earQ(ds.ear === 'novo'); return; }
@@ -917,7 +976,7 @@ document.addEventListener('change', (e) => {
 // Ouvido: intervalos
 const EAR = { cur: null, ok: 0, n: 0 };
 function earQ(nova) {
-  ac(); const box = $('.ear'); if (!box) return;
+  ac(); stopAll(); const box = $(".ear"); if (!box) return;
   if (nova || !EAR.cur) { const set = box.dataset.set.split(',').map(Number); EAR.cur = { i: set[Math.floor(Math.random() * set.length)], r: 45 + Math.floor(Math.random() * 12) }; $('#earfb').textContent = ''; box.querySelectorAll('.opt').forEach(b => b.classList.remove('right', 'wrong')); EAR.answered = false; }
   const t = A.ctx.currentTime + 0.05, { i, r } = EAR.cur;
   pluck(t, r, 0.7); pluck(t + 0.8, r + i, 0.7);
