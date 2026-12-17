@@ -251,6 +251,24 @@ function improPhrases(ti) {
     });
     out.push({ kind: 'S', sub: 'semicolcheias', evs, tg: tgC, G, P });
   }
+  // Exemplo do "Como pensar": colcheias; nota do acorde nos tempos 1 e 3, passagem pela escala entre elas, chegando no alvo por grau conjunto
+  {
+    const A = [], B = []; A[0] = impNear(CT[0], mid);
+    for (let i = 0; i < n; i++) {
+      const a = A[i], dir = i % 2 ? -1 : 1, L = CT[i].filter(x => x !== a);
+      const cand = (d) => L.filter(x => (x - a) * d >= 2 && (x - a) * d <= 4).sort((p, q) => Math.abs(Math.abs(p - a) - 3) - Math.abs(Math.abs(q - a) - 3))[0];
+      let b = cand(dir); if (b === undefined) b = cand(-dir); if (b === undefined) b = L.length ? impNear(L, a) : a;
+      B[i] = b; if (i < n - 1) A[i + 1] = impNear(CT[i + 1], b);
+    }
+    const evs = [], info = [];
+    for (let i = 0; i < n; i++) {
+      const nx = A[(i + 1) % n], C = D.chords[i];
+      if (i) evs.push({ bar: true });
+      [A[i], ...impFill(A[i], B[i], len), B[i], ...impFill(B[i], nx, len)].forEach(k => evs.push(ev(k)));
+      info.push({ chord: C.name, t1: [impNome(D, P[A[i]].pc, C), degOf(C, P[A[i]].pc)], t3: [impNome(D, P[B[i]].pc, C), degOf(C, P[B[i]].pc)] });
+    }
+    out.push({ kind: 'C', sub: 'colcheias', evs, tg: tgC, A, B, info, P });
+  }
   return { D, sh, out };
 }
 const IMP_EX = {
@@ -264,8 +282,15 @@ function improExamplesHtml(ti) {
   const roteiro = `<div class="iroute">${ex1.info.map((x, i) => `<span class="irs${x.fica ? ' fica' : ''}"><small>${esc(x.chord)}</small><b class="dg ${impG(x.deg || 'x')}">${esc(x.nome)}</b><em>${x.fica ? 'fica · ' : ''}${esc(impGx(x.deg))}</em></span>`).join('<i class="iarw">→</i>')}</div>`;
   const b2 = Math.max(40, Math.round(D.bpm * 0.6 / 5) * 5);
   return `<div class="iexs"><h4 class="ihx">Exemplos com a base <small class="muted">· ${fr} · clique para abrir</small></h4>
-  <details class="iex" data-iex="F"><summary><span class="ixt">${IMP_EX.F[0]}</span><span class="ixm">semínimas · ${D.bpm} BPM</span></summary><p class="small">${IMP_EX.F[1]}</p>${roteiro}${tabBlock(ex1.evs, D.U, D.bpm, ex1.sub, D.bpm, { prog: D.chords.map(c => c.name) })}</details>
-  <details class="iex" data-iex="S"><summary><span class="ixt">${IMP_EX.S[0]}</span><span class="ixm">semicolcheias · ${b2} → ${D.bpm} BPM</span></summary><p class="small">${IMP_EX.S[1]}</p>${tabBlock(ex2.evs, D.U, b2, ex2.sub, Math.max(b2, D.bpm), { prog: D.chords.map(c => c.name) })}</details>
+  <details class="iex" data-iex="F"><summary><span class="ixt">${IMP_EX.F[0]}</span><span class="ixm">semínimas · ${D.bpm} → ${D.bpm * 2} BPM</span></summary><p class="small">${IMP_EX.F[1]}</p>${roteiro}${tabBlock(ex1.evs, D.U, D.bpm, ex1.sub, D.bpm * 2, { prog: D.chords.map(c => c.name) })}</details>
+  <details class="iex" data-iex="S"><summary><span class="ixt">${IMP_EX.S[0]}</span><span class="ixm">semicolcheias · ${b2} → ${D.bpm * 2} BPM</span></summary><p class="small">${IMP_EX.S[1]}</p>${tabBlock(ex2.evs, D.U, b2, ex2.sub, D.bpm * 2, { prog: D.chords.map(c => c.name) })}</details>
   <p class="small muted">No mapa, durante o exemplo: anel branco = nota que está soando, rastro = caminho que a frase fez, seta branca = para onde ela vai no próximo tempo.</p></div>`;
 }
-const IMP_COMO = () => `<details class="icomo"><summary><b>Como pensar o improviso</b> <small class="muted">(abrir)</small></summary><p>Você pode passar por qualquer nota da escala, em qualquer região do braço. As notas mais firmes para cair no tempo 1 e para terminar uma frase são as do acorde que está tocando: no mapa, tônica em vermelho, 3ª em amarelo, 5ª em azul e 7ª em roxo. A 3ª é a que mais "canta" o acorde, porque diz se ele é maior ou menor.</p><p>Os pontos cinza são passagem. Os de anel vermelho ficam meio tom acima de uma nota do acorde e soam tensos: use de passagem e resolva meio tom abaixo. Dois tempos antes da troca, os alvos do próximo acorde ganham anel verde-água e as setas mostram o caminho mais curto; a nota com anel branco é comum aos dois acordes e pode ficar parada.</p><p class="src">Fontes: ${srcLinks(['jgTargets', 'pgGuide', 'pgTarget', 'wikiAvoid', 'nct'])}</p></details>`;
+function IMP_COMO(ti) {
+  let ex = ''; try {
+    const r = improPhrases(ti), D = r.D, x = r.out[2], b0 = Math.max(40, Math.round(D.bpm * 0.75 / 5) * 5);
+    const rota = `<div class="iroute">${x.info.map(i => `<span class="irs"><small>${esc(i.chord)}</small><span><b class="dg ${impG(i.t1[1] || 'x')}">${esc(i.t1[0])}</b><b class="dg ${impG(i.t3[1] || 'x')}">${esc(i.t3[0])}</b></span><em>tempo 1 · tempo 3</em></span>`).join('<i class="iarw">→</i>')}</div>`;
+    ex = `<h4 class="ihx">Na prática: a ideia acima tocando com a base</h4><p class="small">Colcheias. Nos tempos 1 e 3 cai uma nota do acorde (as cores abaixo); entre elas, notas da escala de passagem; e a chegada no próximo acorde é sempre pela nota vizinha. Aperte Play e acompanhe no mapa: o anel branco mostra a nota, as setas mostram a troca.</p>${rota}${tabBlock(x.evs, D.U, b0, x.sub, D.bpm * 2, { prog: D.chords.map(c => c.name) })}`;
+  } catch (e) { }
+  return `<details class="icomo"><summary><b>Como pensar o improviso</b> <small class="muted">(abrir: explicação + exemplo tocando)</small></summary><p>Você pode passar por qualquer nota da escala, em qualquer região do braço. As notas mais firmes para cair no tempo 1 e para terminar uma frase são as do acorde que está tocando: no mapa, tônica em vermelho, 3ª em amarelo, 5ª em azul e 7ª em roxo. A 3ª é a que mais "canta" o acorde, porque diz se ele é maior ou menor.</p><p>Os pontos cinza são passagem. Os de anel vermelho ficam meio tom acima de uma nota do acorde e soam tensos: use de passagem e resolva meio tom abaixo. Dois tempos antes da troca, os alvos do próximo acorde ganham anel verde-água e as setas mostram o caminho mais curto; a nota com anel branco é comum aos dois acordes e pode ficar parada.</p>${ex}<p class="src">Fontes: ${srcLinks(['jgTargets', 'pgGuide', 'pgTarget', 'wikiAvoid', 'nct'])}</p></details>`;
+}

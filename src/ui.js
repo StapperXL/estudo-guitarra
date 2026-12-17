@@ -518,7 +518,7 @@ function viewDay(idx, parts) {
   blocks.push(['impro', 'Improviso sobre base', mins.impro, () => `${tomBar(ti, d.id)}<div class="irow"><div class="impro"><div class="kv"><span>Tom</span><b>${esc(im.tom)}</b></div><div class="kv"><span>Escala</span><b>${esc(escNome(im.esc))}</b></div><div class="kv"><span>BPM</span><b>${im.bpm}</b></div><div class="kv"><span>Estilo</span><b>${esc(im.estilo)}</b></div></div>
     <button class="primary" data-bt="${esc(im.prog.join(','))}" data-bpm="${im.bpm}">Tocar acompanhamento</button><a class="btnlink" href="https://www.youtube.com/results?search_query=${q}" target="_blank" rel="noopener" title="Busca no YouTube; escolha uma faixa no mesmo tom e BPM">Backing track no YouTube</a></div>
     ${d.tarefa ? `<p class="task"><b>Tarefa:</b> ${esc(d.tarefa)}</p>` : `<p>Um acorde por compasso, em loop. Use a escala do dia; termine frases em notas do acorde que está soando.</p>`}
-    ${improMapHtml(ti)}${improExamplesHtml(ti)}${IMP_COMO()}${resumoHtml(RESUMO.impro, seen, nImpro)}${resumoHtml(resumoEsc(im.esc), seen, nImpro)}`]);
+    ${improMapHtml(ti)}${improExamplesHtml(ti)}${IMP_COMO(ti)}${resumoHtml(RESUMO.impro, seen, nImpro)}${resumoHtml(resumoEsc(im.esc), seen, nImpro)}`]);
 
   // corpo dos blocos (em ordem, para o resumo saber o que já apareceu)
   const bodies = blocks.map(b => b[3]());
@@ -545,6 +545,8 @@ function viewDay(idx, parts) {
   <footer class="bfoot">${i ? `<button class="ghost" data-bsel="${i - 1}">← ${esc(blocks[i - 1][1])}</button>` : '<span></span>'}${i < blocks.length - 1 ? `<button class="primary" data-bsel="${i + 1}">Próximo: ${esc(blocks[i + 1][1])} →</button>` : `<button class="primary" data-done-go="${d.id}">Terminei o dia</button>`}</footer></article>`).join('')}</section>`;
   return h;
 }
+// fechar uma aba recolhível (<details>) que tem um player tocando para o som, em qualquer parte do app
+document.addEventListener('toggle', (e) => { const d = e.target; if (d && d.tagName === 'DETAILS' && !d.open && typeof PL_CUR !== 'undefined' && PL_CUR && PL_CUR.root && d.contains(PL_CUR.root)) plStop(PL_CUR); }, true);
 const BCOL = { warm: '#f5a524', main: '#4c8dff', apply: '#2fbf71', rev: '#a970ff', teoria: '#22b8cf', impro: '#ff5d8f' };
 const DVIEW = { day: null, i: 0 };
 const dview = () => store.settings.dview === 'all' ? 'all' : 'tabs';
