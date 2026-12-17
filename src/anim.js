@@ -223,7 +223,7 @@ const PL = {}; let PL_CUR = null, PL_LAST = null;
 function playerHtml(id, evs, tuning, o) {
   const tl = buildTimeline(evs, o.pick);
   const b = animBoard(tl, tuning, o.ctx);
-  PL[id] = { id, evs, tuning, tl, g: b.g, ctx: o.ctx, bpm0: o.bpm, alvo: o.alvo || o.bpm, sub: o.sub, idx: -1, playing: false, ex: o.ex, day: o.day };
+  PL[id] = { id, evs, tuning, tl, g: b.g, ctx: o.ctx, bpm0: o.bpm, alvo: o.alvo || o.bpm, sub: o.sub, idx: -1, playing: false, ex: o.ex, day: o.day, blk: o.blk };
   const { blocks, names } = tabBlocks(evs, tuning);
   const tabh = blocks.map(bl => {
     const pm = bl.pm.some(x => x.t.trim()) ? `    ${bl.pm.map(x => `<span data-c="${x.c}">${esc(x.t)}</span>`).join('')}\n` : '';
@@ -289,6 +289,7 @@ function plPlay(P, again) {
     P.lastCnt = 0;
     if (tt >= P.dur + slot * 0.5) {
       if (P.sc && SC.P === P) scEnd(P, true);
+      if (typeof tomCycleNext === 'function' && tomCycleNext(P)) return;
       if (P.root.querySelector('[data-ploop]').checked) { P.playing = false; plStopSound(P); plPlay(P, true); return; }
       plStop(P); return;
     }
