@@ -95,7 +95,7 @@ input,select,textarea{font:16px Inter,sans-serif;padding:8px 10px;border:1px sol
 .imap{margin:14px 0;padding:12px;border:1px solid var(--line);border-radius:10px;background:#121316}
 .ihead{display:flex;gap:12px;align-items:stretch;flex-wrap:wrap}.ihead>div{flex:1 1 220px;padding:8px 12px;border-radius:8px;background:#1a1c20;border:1px solid var(--line);display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 10px}
 .ilab{font-size:12px;text-transform:uppercase;letter-spacing:.06em;color:var(--mut);width:100%}.ich{font-size:26px;line-height:1.1}.itg{font-size:13.5px}.itg small{color:var(--mut)}.itg .ifo{color:#c9a0ff}.icnt{font-size:13px;color:#7fd4ff;font-weight:700}
-.inow{border-left:3px solid #f0a030!important}.inext{border-left:3px solid #3a3d44!important;opacity:.75;transition:opacity .15s,border-color .15s}.inext.vem{opacity:1;border-left-color:#4cc3ff!important}
+.inow{border-left:3px solid #f0a030!important}.inext{border-left:3px solid #3a3d44!important;opacity:.75;transition:opacity .15s,border-color .15s}.inext.vem{opacity:1;border-left-color:#39e0c0!important}
 .ihead .ibeats{flex:0 0 auto;align-items:center;gap:6px;flex-wrap:nowrap}.ibeats i{width:12px;height:12px;border-radius:50%;background:#2a2d33;display:block}.ibeats i.on{background:#f0a030;box-shadow:0 0 8px #f0a030}.imap.pre .ibeats i.on{background:#7fd4ff;box-shadow:0 0 8px #7fd4ff}
 .ichips,.ishapes{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:10px 0 6px}.ichips button,.ishapes button{padding:4px 10px;font-size:13px}.ichips button.on,.ishapes button.on{border-color:#f0a030;color:#fff;background:#2a2116}.ishapes small{color:var(--mut)}
 .iboard{overflow-x:auto}.iboard svg{width:100%;min-width:760px;height:auto;display:block}
@@ -103,13 +103,36 @@ input,select,textarea{font:16px Inter,sans-serif;padding:8px 10px;border:1px sol
 .in text{font:800 10.5px Inter,sans-serif;text-anchor:middle;fill:#111;pointer-events:none}.in .ipr{fill:none;stroke:none}
 .in.pass .idt{transform:scale(.5);fill:#9aa0aa}.in.tens .idt{transform:scale(.5);fill:#9aa0aa;stroke:#ff5a4e;stroke-width:5}.in.oos .idt{display:none}
 .in.alvo .idt{fill:#f0a030;stroke:#ffe1a8;stroke-width:1.2}.in.raiz .idt{fill:#e8553d;stroke:#ffd0c4;stroke-width:1.6}.in.raiz text{fill:#fff}
+.in.gr .idt{fill:#ff5a4e;stroke:#ffd0c4;stroke-width:1.6}.in.gr text{fill:#fff}.in.g3 .idt{fill:#ffc53d;stroke:#fff1c4;stroke-width:1.2}.in.g5 .idt{fill:#4c9dff;stroke:#cfe3ff;stroke-width:1.2}.in.g5 text,.in.g7 text{fill:#fff}.in.g7 .idt{fill:#a77bff;stroke:#e4d6ff;stroke-width:1.2}
+.in.fica .ipr{stroke:#fff;stroke-width:2.6;stroke-dasharray:4 3;animation:iprox .5s ease-in-out infinite alternate}
+.iarr path{fill:none;stroke:#39e0c0;stroke-width:2.6;stroke-linecap:round;stroke-dasharray:7 5;animation:idash .5s linear infinite}@keyframes idash{to{stroke-dashoffset:-12}}
+.itrl{stroke:#fff;stroke-width:3.4;stroke-linecap:round}.itrd{fill:#fff}.icur{fill:none;stroke:#fff;stroke-width:3.4;filter:drop-shadow(0 0 6px #fff)}.inxt{fill:none;stroke:#fff;stroke-width:1.8;stroke-dasharray:3 3;opacity:.85}.inxa{stroke:#fff;stroke-width:2.2;opacity:.9}
+.imap.exlive .in.prox .ipr{opacity:.4}
+.dg{display:inline-block;padding:1px 8px;border-radius:999px;margin:2px 4px 2px 0;border:1px solid currentColor;font-size:12.5px;white-space:nowrap}.dg b{color:#fff;margin-right:3px}.dg.gr{color:#ff7a70}.dg.g3{color:#ffc53d}.dg.g5{color:#6aaeff}.dg.g7{color:#c3a6ff}.dg.fo{border-style:dashed}
+.lg.gr{background:#ff5a4e}.lg.g3{background:#ffc53d}.lg.g5{background:#4c9dff}.lg.g7{background:#a77bff}.lg.fica{border:2px dashed #fff}
+.iprog{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin:10px 0 6px}.iprog button{font-size:16px;font-weight:800;padding:5px 16px}.iprog button.on{border-color:#f0a030;color:#fff;background:#2a2116}.isep{color:var(--mut);font-size:18px}
+.iroute{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin:8px 0 10px}.irs{display:flex;flex-direction:column;align-items:center;gap:2px;padding:6px 12px;background:#1a1c20;border-radius:8px;border:1px solid var(--line)}.irs small{color:var(--mut);font-weight:700}.irs em{font-style:normal;font-size:12px;color:var(--mut)}.irs.fica{border-color:#fff;box-shadow:0 0 0 1px #fff3}.iarw{color:var(--mut);font-style:normal}
+.iexs{margin-top:14px}.iex summary{display:flex;gap:10px;align-items:baseline;flex-wrap:wrap;list-style:none}.iex summary::before{content:'▸';color:#ff5d8f;font-weight:800}.iex[open] summary::before{content:'▾'}.iex summary::-webkit-details-marker{display:none}.ixt{font-weight:800}.ixm{font-size:12.5px;color:var(--mut);padding:1px 8px;border:1px solid var(--line);border-radius:999px}.iex[open]{border-color:#ff5d8f66;background:#16141a}
+.icomo summary{cursor:pointer}.irow{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin:6px 0}
 .in.fora .idt{fill:#1a1c20;stroke:#c9a0ff;stroke-width:2;stroke-dasharray:3 2}.in.fora text{fill:#e4d2ff}
-.in.prox .ipr{stroke:#4cc3ff;stroke-width:2.6;animation:iprox .5s ease-in-out infinite alternate}@keyframes iprox{from{opacity:.45}to{opacity:1}}
-.in.off{opacity:.12}.in.off.prox .ipr{opacity:.3}
+.in.prox .ipr{stroke:#39e0c0;stroke-width:2.6;animation:iprox .5s ease-in-out infinite alternate}@keyframes iprox{from{opacity:.45}to{opacity:1}}
+.in.off{opacity:.28}.in.off.prox .ipr{opacity:.3}
 .ileg{display:flex;flex-wrap:wrap;gap:4px 14px;margin-top:6px;color:var(--mut)}.ileg .lg{display:inline-block;width:12px;height:12px;border-radius:50%;margin-right:5px;vertical-align:-2px}
-.lg.raiz{background:#e8553d}.lg.alvo{background:#f0a030}.lg.pass{width:8px;height:8px;background:#9aa0aa;vertical-align:0}.lg.tens{width:8px;height:8px;background:#9aa0aa;box-shadow:0 0 0 2px #ff5a4e;vertical-align:0}.lg.fora{border:2px dashed #c9a0ff}.lg.prox{border:2.5px solid #4cc3ff}
+.lg.raiz{background:#e8553d}.lg.alvo{background:#f0a030}.lg.pass{width:8px;height:8px;background:#9aa0aa;vertical-align:0}.lg.tens{width:8px;height:8px;background:#9aa0aa;box-shadow:0 0 0 2px #ff5a4e;vertical-align:0}.lg.fora{border:2px dashed #c9a0ff}.lg.prox{border:2.5px solid #39e0c0}
 .icomo{margin:10px 0;padding:10px 14px;border-left:3px solid #f0a030;background:#17161a;border-radius:8px}.icomo p{margin:.35em 0;max-width:85ch}.icomo .src{font-size:12.5px;color:var(--mut)}
 .ihx{margin:18px 0 4px}.iex{margin:8px 0;border:1px solid var(--line);border-radius:8px;padding:6px 12px}.iex summary{cursor:pointer;padding:4px 0}
+.bnav{position:sticky;top:var(--hh,0px);z-index:15;max-width:1240px;margin:0 auto;padding:6px max(4vw,16px);display:flex;flex-wrap:nowrap;gap:8px 14px;align-items:center;background:rgba(13,14,16,.96);backdrop-filter:blur(6px);border-bottom:1px solid var(--line)}
+.bchips{display:flex;flex-wrap:nowrap;gap:6px;flex:1 1 auto;min-width:0;overflow-x:auto;scrollbar-width:none}.bchips::-webkit-scrollbar{display:none}.bchip{flex:0 0 auto}.bchip{display:flex;align-items:center;gap:8px;min-height:36px;padding:4px 12px 4px 5px;border-radius:999px;border:1px solid var(--line);background:#16171b;color:var(--ink);font-size:14px;line-height:1.1}
+.bchip .bn{width:26px;height:26px;border-radius:50%;background:var(--bc);border-color:var(--bc);color:#111;font-size:13px}.bchip small{color:var(--mut);font-size:12px}.bchip:hover{border-color:var(--bc)}
+.bchip.on{border-color:var(--bc);background:color-mix(in srgb,var(--bc) 20%,#16171b);box-shadow:inset 0 0 0 1px var(--bc)}.bchip.on small{color:var(--ink)}
+.bmode{display:flex;flex:0 0 auto}.bmode .seg{min-height:30px;font-size:12.5px;padding:3px 9px}
+@media (max-width:1180px){.bchip small{display:none}}@media (max-width:720px){.bchip .bt{max-width:9em;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.bchip small{display:none}}
+.blocks .block{border-left:5px solid var(--bc);scroll-margin-top:calc(var(--hh,0px) + 70px)}
+.blocks .block>header.bband{background:linear-gradient(90deg,color-mix(in srgb,var(--bc) 32%,#131418) 0%,#131418 75%);border-bottom:2px solid var(--bc);padding:14px 18px}
+.blocks .block>header.bband .bn{width:32px;height:32px;background:var(--bc);border-color:var(--bc);color:#111;font-size:16px}.blocks .block>header.bband h2{font-size:22px}
+.blocks .block.active{border-color:var(--line);border-left-color:var(--bc);box-shadow:0 0 0 1px var(--bc)}.blocks .block.active .bn{background:var(--bc);border-color:var(--bc);color:#111}
+.blocks.mode-all{gap:36px}.blocks.mode-tabs .block{display:none}.blocks.mode-tabs .block.cur{display:block}
+.bfoot{display:none}.blocks.mode-tabs .bfoot{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;padding:12px 18px 16px;border-top:1px solid var(--line)}
 .namusica{margin:12px 0;padding:10px 14px;border:1px solid var(--line);border-left:3px solid #d9a441;border-radius:8px;background:#17161a}.namusica i{font-style:normal;font-weight:700}.namusica ul{margin:.4em 0;padding-left:1.2em}.namusica .src{margin:.4em 0 0;font-size:12.5px;color:var(--mut)}
 .resumo h4{margin:0 0 4px;font-size:15px}.resumo p{margin:.3em 0;max-width:80ch}.resumo.curto{padding:8px 14px}
 .task{background:var(--panel2);border-left:3px solid var(--red);padding:8px 12px}
@@ -1601,7 +1624,7 @@ function voiRef(fr, k, d = 0) { const t = tMidi(k), ss = fr.map((f, s) => f === 
 // Gerado por tools/hand3d/post_sprites.py. Mão 3D: modelo WebXR Input Profiles "generic-hand" (licença MIT, (c) 2019 Amazon),
 // posado e renderizado no Blender. Nome da posição -> [x, y, largura, altura] na imagem de referência (dedo 1 na casa 2).
 const HAND3D_P0 = 2;
-const HAND3D = {"10m1":[0.0,-82.0,344.0,254.0],"10m1b2_23p0_44p1":[0.0,-82.0,396.0,270.0],"10p0":[0.0,-82.0,348.0,246.0],"10p0_20p0":[0.0,-82.0,348.0,248.0],"10p0_20p0_30p0":[0.0,-82.0,348.0,249.0],"10p0_21m1":[0.0,-82.0,317.0,245.0],"10p0_21m1_32m2":[0.0,-82.0,319.0,250.0],"10p0_21m1_32p0":[0.0,-82.0,327.0,245.0],"10p0_22m1_31p0":[0.0,-82.0,323.0,249.0],"10p0_22m1_35p0":[0.0,-82.0,353.0,253.0],"10p0_30p0":[0.0,-82.0,345.0,250.0],"10p0_31p0":[0.0,-82.0,345.0,247.0],"10p0_31p0_42m1":[0.0,-82.0,318.0,246.0],"10p0_31p0_42p1":[0.0,-82.0,401.0,247.0],"10p0_40p0":[0.0,-82.0,325.0,254.0],"10p0b2_33p0_44p0":[0.0,-82.0,359.0,275.0],"10p0b2_33p0_44p1":[0.0,-82.0,409.0,275.0],"10p0b4_32p0":[0.0,-82.0,345.0,273.0],"10p0b4_32p0_43p0":[0.0,-82.0,357.0,273.0],"10p0b4_35p0":[0.0,-82.0,350.0,257.0],"10p0b4_35p0_43p0":[0.0,-82.0,338.0,257.0],"10p0b5_23p0":[0.0,-82.0,347.0,275.0],"10p0b5_31p0_42m1":[0.0,-82.0,317.0,273.0],"10p0b5_31p0_43m1":[0.0,-82.0,299.0,276.0],"10p0b5_32p0_43m1":[0.0,-82.0,317.0,274.0],"10p0b5_33p0":[0.0,-82.0,345.0,273.0],"10p0b5_43p0":[0.0,-82.0,357.0,273.0],"10p0b5_44p0":[0.0,-82.0,359.0,275.0],"11m1":[0.0,-82.0,323.0,246.0],"11m1_22m2_33m1_44p1":[0.0,-82.0,360.0,244.0],"11p0":[0.0,-82.0,352.0,244.0],"11p0_21p0":[0.0,-82.0,351.0,245.0],"11p0_21p0_31p0":[0.0,-82.0,352.0,245.0],"11p0_22m1":[0.0,-82.0,330.0,244.0],"11p0_22m1_33m2":[0.0,-82.0,332.0,224.0],"11p0_22m1_33p0_44p0":[0.0,-82.0,361.0,244.0],"11p0_22m1_33p0_44p1":[0.0,-82.0,385.0,244.0],"11p0_23m1_34m1":[0.0,-82.0,337.0,244.0],"11p0_23m1_44p0":[0.0,-82.0,359.0,244.0],"11p0_23m1_44p1":[0.0,-82.0,379.0,244.0],"11p0_31p0":[0.0,-82.0,352.0,244.0],"11p0_32p0":[0.0,-82.0,350.0,244.0],"11p0_32p0_43m1":[0.0,-82.0,319.0,244.0],"11p0_32p0_43p0":[0.0,-82.0,361.0,244.0],"11p0_34p0_43p0b5":[0.0,-82.0,313.0,237.0],"11p0_41p0":[0.0,-82.0,331.0,244.0],"11p0b3_40p0b4":[0.0,-82.0,327.0,258.0],"11p0b3_40p0b5":[0.0,-82.0,327.0,258.0],"11p0b5_24p0":[0.0,-82.0,350.0,245.0],"11p0b5_33p0":[0.0,-82.0,346.0,245.0],"11p0b5_33p0_44p0":[0.0,-82.0,359.0,244.0],"12m1":[0.0,-82.0,496.0,282.0],"12p0":[0.0,-82.0,356.0,244.0],"12p0_21p0_34m1_45m2":[0.0,-82.0,271.0,231.0],"12p0_22p0":[0.0,-82.0,360.0,244.0],"12p0_22p0_32p0":[0.0,-82.0,353.0,244.0],"12p0_23m1":[0.0,-82.0,343.0,234.0],"12p0_23m1_34m1":[0.0,-82.0,347.0,228.0],"12p0_23m1_40p0b4":[0.0,-82.0,298.0,248.0],"12p0_23p0_35m1":[0.0,-82.0,319.0,244.0],"12p0_25m1_33p0":[0.0,-82.0,325.0,227.0],"12p0_32p0":[0.0,-82.0,356.0,244.0],"12p0_42p0":[0.0,-82.0,345.0,244.0],"13m1":[0.0,-82.0,347.0,244.0],"13m1_23p0":[0.0,-82.0,347.0,234.0],"13m1_44p1":[0.0,-82.0,370.0,244.0],"13p0":[0.0,-82.0,363.0,244.0],"13p0_20p0_35m1":[0.0,-82.0,319.0,256.0],"13p0_23p0":[0.0,-82.0,370.0,244.0],"13p0_23p0_33p0":[0.0,-82.0,363.0,244.0],"13p0_24p0":[0.0,-82.0,374.0,228.0],"13p0_24p0_41p0b5":[0.0,-82.0,320.0,244.0],"13p0_24p0_45p0":[0.0,-82.0,372.0,234.0],"13p0_25m1":[0.0,-82.0,329.0,222.0],"13p0_30p0":[0.0,-82.0,353.0,254.0],"13p0_31p0_44m1":[0.0,-82.0,304.0,244.0],"13p0_33p0":[0.0,-82.0,363.0,244.0],"13p0_34p0":[0.0,-82.0,374.0,244.0],"13p0_40p0":[0.0,-82.0,327.0,244.0],"13p0_43p0":[0.0,-82.0,356.0,244.0],"13p0_44p0":[0.0,-82.0,367.0,244.0],"13p0_44p1":[0.0,-82.0,418.0,244.0],"14m1":[0.0,-82.0,329.0,244.0],"14p0":[0.0,-82.0,377.0,244.0],"14p0_24p0":[0.0,-82.0,377.0,223.0],"14p0_24p0_34p0":[0.0,-82.0,374.0,229.0],"14p0_25m1":[0.0,-82.0,329.0,222.0],"14p0_25m1_30p0_41m1":[0.0,-82.0,254.0,253.0],"14p0_30p0":[0.0,-82.0,363.0,254.0],"14p0_31p0":[0.0,-82.0,350.0,244.0],"14p0_34p0":[0.0,-82.0,374.0,244.0],"14p0_40p0":[0.0,-82.0,324.0,244.0],"14p0_44p0":[0.0,-82.0,362.0,244.0],"15m1":[0.0,-82.0,336.0,244.0],"15p0":[0.0,-82.0,368.0,244.0],"15p0_21p0_34m1":[14.0,-82.0,329.0,244.0],"15p0_25p0":[0.0,-82.0,369.0,218.0],"15p0_25p0_35p0":[0.0,-82.0,369.0,218.0],"15p0_35p0":[0.0,-82.0,496.0,282.0],"15p0_45p0":[0.0,-82.0,370.0,244.0],"20p0":[0.0,-82.0,350.0,248.0],"20p0_30p0":[0.0,-82.0,348.0,249.0],"20p0_30p0_40p0":[0.0,-82.0,325.0,254.0],"20p0_31m1_42p0b4":[0.0,-82.0,304.0,253.0],"20p0_40p0":[0.0,-82.0,325.0,254.0],"20p0_41p0":[0.0,-82.0,338.0,248.0],"21p0":[0.0,-82.0,352.0,245.0],"21p0_31p0":[0.0,-82.0,353.0,245.0],"21p0_31p0_41p0":[0.0,-82.0,331.0,245.0],"21p0_41p0":[0.0,-82.0,331.0,245.0],"22p0":[0.0,-82.0,360.0,244.0],"22p0_32p0":[0.0,-82.0,353.0,244.0],"22p0_32p0_42p0":[0.0,-82.0,348.0,244.0],"22p0_42p0":[0.0,-82.0,348.0,244.0],"23p0":[0.0,-82.0,370.0,244.0],"23p0_33p0":[0.0,-82.0,370.0,244.0],"23p0_33p0_43p0":[0.0,-82.0,356.0,244.0],"23p0_43p0":[0.0,-82.0,355.0,244.0],"24p0":[0.0,-82.0,374.0,244.0],"24p0_34p0":[0.0,-82.0,374.0,244.0],"24p0_34p0_44p0":[0.0,-82.0,365.0,244.0],"24p0_44p0":[0.0,-82.0,365.0,244.0],"25p0":[0.0,-82.0,369.0,244.0],"25p0_35p0":[0.0,-82.0,364.0,244.0],"25p0_35p0_45p0":[0.0,-82.0,372.0,244.0],"25p0_45p0":[0.0,-82.0,372.0,244.0],"30p0":[0.0,-82.0,345.0,250.0],"30p0_40p0":[0.0,-82.0,325.0,254.0],"30p0_40p1":[0.0,-82.0,369.0,254.0],"30p0_41m1":[0.0,-82.0,309.0,248.0],"30p0_41m1b4":[0.0,-82.0,298.0,253.0],"30p0_41p1":[0.0,-82.0,382.0,250.0],"31p0":[0.0,-82.0,353.0,244.0],"31p0_41p0":[0.0,-82.0,331.0,244.0],"31p0_41p1":[0.0,-82.0,382.0,245.0],"32p0":[0.0,-82.0,360.0,244.0],"32p0_42p0":[0.0,-82.0,348.0,244.0],"33p0":[0.0,-82.0,367.0,244.0],"33p0_43p0":[0.0,-82.0,356.0,244.0],"34p0":[0.0,-82.0,374.0,244.0],"34p0_44p0":[0.0,-82.0,365.0,244.0],"35p0":[0.0,-82.0,381.0,244.0],"35p0_45p0":[0.0,-82.0,372.0,244.0],"40p0":[0.0,-82.0,325.0,254.0],"40p0b2":[0.0,-82.0,323.0,265.0],"40p1":[0.0,-82.0,369.0,254.0],"41p0":[0.0,-82.0,331.0,244.0],"41p0b3":[0.0,-82.0,319.0,244.0],"41p1":[0.0,-82.0,378.0,245.0],"42p0":[0.0,-82.0,345.0,244.0],"42p1":[0.0,-82.0,383.0,244.0],"43p0":[0.0,-82.0,355.0,244.0],"43p1":[0.0,-82.0,403.0,244.0],"44p0":[0.0,-82.0,365.0,244.0],"44p1":[0.0,-82.0,413.0,244.0],"45p0":[0.0,-82.0,372.0,244.0],"45p1":[0.0,-82.0,428.0,244.0],"idle":[0.0,-82.0,360.0,244.0]};
+const HAND3D = {"10m1":[-119.0,-82.0,679.0,254.0],"10m1b2_23p0_44p1":[-119.0,-82.0,679.0,249.0],"10p0":[-119.0,-82.0,679.0,249.0],"10p0_20p0":[-119.0,-82.0,679.0,249.0],"10p0_20p0_30p0":[-119.0,-82.0,520.0,251.0],"10p0_21m1":[-119.0,-82.0,679.0,249.0],"10p0_21m1_32m2":[-119.0,-82.0,679.0,251.0],"10p0_21m1_32p0":[-119.0,-82.0,679.0,249.0],"10p0_22m1_31p0":[-119.0,-82.0,679.0,253.0],"10p0_22m1_35p0":[-119.0,-82.0,452.0,248.0],"10p0_30p0":[-119.0,-82.0,520.0,251.0],"10p0_31p0":[-119.0,-82.0,518.0,250.0],"10p0_31p0_42m1":[-119.0,-82.0,499.0,248.0],"10p0_31p0_42p1":[-119.0,-82.0,525.0,248.0],"10p0_40p0":[-119.0,-82.0,679.0,255.0],"10p0b2_33p0_44p0":[-119.0,-82.0,532.0,265.0],"10p0b2_33p0_44p1":[-119.0,-82.0,679.0,265.0],"10p0b4_32p0":[-119.0,-82.0,679.0,277.0],"10p0b4_32p0_43p0":[-119.0,-82.0,679.0,277.0],"10p0b4_35p0":[-119.0,-82.0,679.0,264.0],"10p0b4_35p0_43p0":[-119.0,-82.0,442.0,264.0],"10p0b5_23p0":[-119.0,-82.0,495.0,252.0],"10p0b5_31p0_42m1":[-119.0,-82.0,502.0,274.0],"10p0b5_31p0_43m1":[-119.0,-82.0,501.0,275.0],"10p0b5_32p0_43m1":[-119.0,-82.0,679.0,277.0],"10p0b5_33p0":[-119.0,-82.0,532.0,265.0],"10p0b5_43p0":[-119.0,-82.0,523.0,276.0],"10p0b5_44p0":[-119.0,-82.0,679.0,267.0],"11m1":[-119.0,-82.0,679.0,249.0],"11m1_22m2_33m1_44p1":[-119.0,-82.0,679.0,249.0],"11p0":[-119.0,-82.0,679.0,249.0],"11p0_21p0":[-119.0,-82.0,679.0,249.0],"11p0_21p0_31p0":[-119.0,-82.0,679.0,249.0],"11p0_22m1":[-119.0,-82.0,679.0,249.0],"11p0_22m1_33m2":[-119.0,-82.0,679.0,249.0],"11p0_22m1_33p0_44p0":[-119.0,-82.0,679.0,249.0],"11p0_22m1_33p0_44p1":[-119.0,-82.0,679.0,249.0],"11p0_23m1_34m1":[-119.0,-82.0,679.0,249.0],"11p0_23m1_44p0":[-119.0,-82.0,679.0,249.0],"11p0_23m1_44p1":[-119.0,-82.0,679.0,249.0],"11p0_31p0":[-119.0,-82.0,518.0,248.0],"11p0_32p0":[-119.0,-82.0,679.0,249.0],"11p0_32p0_43m1":[-119.0,-82.0,679.0,249.0],"11p0_32p0_43p0":[-119.0,-82.0,679.0,249.0],"11p0_34p0_43p0b5":[-119.0,-82.0,679.0,249.0],"11p0_41p0":[-119.0,-82.0,679.0,249.0],"11p0b3_40p0b4":[-119.0,-82.0,524.0,260.0],"11p0b3_40p0b5":[-119.0,-82.0,524.0,260.0],"11p0b5_24p0":[-119.0,-82.0,679.0,249.0],"11p0b5_33p0":[-119.0,-82.0,679.0,249.0],"11p0b5_33p0_44p0":[-119.0,-82.0,496.0,248.0],"12m1":[-119.0,-82.0,679.0,249.0],"12p0":[-119.0,-82.0,679.0,249.0],"12p0_21p0_34m1_45m2":[-119.0,-82.0,376.0,248.0],"12p0_22p0":[-119.0,-82.0,679.0,249.0],"12p0_22p0_32p0":[-119.0,-82.0,679.0,249.0],"12p0_23m1":[-119.0,-82.0,679.0,249.0],"12p0_23m1_34m1":[-119.0,-82.0,446.0,248.0],"12p0_23m1_40p0b4":[-120.0,-82.0,478.0,248.0],"12p0_23p0_35m1":[-119.0,-82.0,446.0,248.0],"12p0_25m1_33p0":[-119.0,-82.0,446.0,248.0],"12p0_32p0":[-119.0,-82.0,679.0,249.0],"12p0_42p0":[-119.0,-82.0,679.0,249.0],"13m1":[-120.0,-82.0,680.0,249.0],"13m1_23p0":[-120.0,-82.0,680.0,249.0],"13m1_44p1":[-119.0,-82.0,679.0,249.0],"13p0":[-119.0,-82.0,679.0,249.0],"13p0_20p0_35m1":[-119.0,-82.0,679.0,249.0],"13p0_23p0":[-119.0,-82.0,679.0,249.0],"13p0_23p0_33p0":[-119.0,-82.0,679.0,249.0],"13p0_24p0":[-119.0,-82.0,483.0,248.0],"13p0_24p0_41p0b5":[-119.0,-82.0,496.0,248.0],"13p0_24p0_45p0":[-119.0,-82.0,679.0,249.0],"13p0_25m1":[-119.0,-82.0,462.0,248.0],"13p0_30p0":[-119.0,-82.0,679.0,252.0],"13p0_31p0_44m1":[-119.0,-82.0,679.0,249.0],"13p0_33p0":[-119.0,-82.0,476.0,248.0],"13p0_34p0":[-119.0,-82.0,679.0,249.0],"13p0_40p0":[-119.0,-82.0,679.0,249.0],"13p0_43p0":[-119.0,-82.0,679.0,249.0],"13p0_44p0":[-119.0,-82.0,499.0,248.0],"13p0_44p1":[-119.0,-82.0,679.0,249.0],"14m1":[-119.0,-82.0,679.0,249.0],"14p0":[-119.0,-82.0,679.0,249.0],"14p0_24p0":[-119.0,-82.0,483.0,248.0],"14p0_24p0_34p0":[-119.0,-82.0,483.0,248.0],"14p0_25m1":[-119.0,-82.0,462.0,248.0],"14p0_25m1_30p0_41m1":[-119.0,-82.0,679.0,249.0],"14p0_30p0":[-119.0,-82.0,679.0,249.0],"14p0_31p0":[-119.0,-82.0,449.0,248.0],"14p0_34p0":[-119.0,-82.0,483.0,248.0],"14p0_40p0":[-119.0,-82.0,510.0,248.0],"14p0_44p0":[-119.0,-82.0,679.0,249.0],"15m1":[-119.0,-82.0,679.0,249.0],"15p0":[-119.0,-82.0,679.0,249.0],"15p0_21p0_34m1":[-119.0,-82.0,442.0,248.0],"15p0_25p0":[-119.0,-82.0,679.0,249.0],"15p0_25p0_35p0":[-119.0,-82.0,679.0,249.0],"15p0_35p0":[-119.0,-82.0,679.0,249.0],"15p0_45p0":[-119.0,-82.0,679.0,249.0],"20p0":[-119.0,-82.0,679.0,249.0],"20p0_30p0":[-119.0,-82.0,520.0,251.0],"20p0_30p0_40p0":[-119.0,-82.0,525.0,255.0],"20p0_31m1_42p0b4":[-119.0,-82.0,474.0,253.0],"20p0_40p0":[-119.0,-82.0,679.0,255.0],"20p0_41p0":[-119.0,-82.0,679.0,249.0],"21p0":[-119.0,-82.0,679.0,249.0],"21p0_31p0":[-119.0,-82.0,679.0,249.0],"21p0_31p0_41p0":[-119.0,-82.0,679.0,249.0],"21p0_41p0":[-119.0,-82.0,679.0,249.0],"22p0":[-119.0,-82.0,679.0,249.0],"22p0_32p0":[-119.0,-82.0,679.0,249.0],"22p0_32p0_42p0":[-119.0,-82.0,679.0,249.0],"22p0_42p0":[-119.0,-82.0,679.0,249.0],"23p0":[-119.0,-82.0,679.0,249.0],"23p0_33p0":[-119.0,-82.0,679.0,249.0],"23p0_33p0_43p0":[-119.0,-82.0,679.0,249.0],"23p0_43p0":[-119.0,-82.0,679.0,249.0],"24p0":[-119.0,-82.0,483.0,248.0],"24p0_34p0":[-119.0,-82.0,483.0,248.0],"24p0_34p0_44p0":[-119.0,-82.0,679.0,249.0],"24p0_44p0":[-119.0,-82.0,679.0,249.0],"25p0":[-119.0,-82.0,679.0,249.0],"25p0_35p0":[-119.0,-82.0,679.0,249.0],"25p0_35p0_45p0":[-119.0,-82.0,679.0,249.0],"25p0_45p0":[-119.0,-82.0,679.0,249.0],"30p0":[-119.0,-82.0,520.0,251.0],"30p0_40p0":[-119.0,-82.0,528.0,255.0],"30p0_40p1":[-119.0,-82.0,679.0,252.0],"30p0_41m1":[-119.0,-82.0,506.0,248.0],"30p0_41m1b4":[-119.0,-82.0,500.0,253.0],"30p0_41p1":[-119.0,-82.0,528.0,249.0],"31p0":[-119.0,-82.0,679.0,249.0],"31p0_41p0":[-119.0,-82.0,515.0,248.0],"31p0_41p1":[-119.0,-82.0,679.0,249.0],"32p0":[-120.0,-82.0,680.0,249.0],"32p0_42p0":[-119.0,-82.0,679.0,249.0],"33p0":[-119.0,-82.0,476.0,248.0],"33p0_43p0":[-119.0,-82.0,679.0,249.0],"34p0":[-119.0,-82.0,679.0,249.0],"34p0_44p0":[-119.0,-82.0,679.0,249.0],"35p0":[-119.0,-82.0,679.0,249.0],"35p0_45p0":[-119.0,-82.0,679.0,249.0],"40p0":[-119.0,-82.0,679.0,255.0],"40p0b2":[-119.0,-82.0,679.0,266.0],"40p1":[-119.0,-82.0,679.0,252.0],"41p0":[-119.0,-82.0,515.0,248.0],"41p0b3":[-119.0,-82.0,522.0,248.0],"41p1":[-119.0,-82.0,679.0,249.0],"42p0":[-119.0,-82.0,679.0,249.0],"42p1":[-119.0,-82.0,679.0,249.0],"43p0":[-119.0,-82.0,475.0,248.0],"43p1":[-119.0,-82.0,679.0,249.0],"44p0":[-119.0,-82.0,499.0,248.0],"44p1":[-119.0,-82.0,679.0,249.0],"45p0":[-119.0,-82.0,511.0,248.0],"45p1":[-119.0,-82.0,679.0,249.0],"idle":[-119.0,-82.0,679.0,249.0]};
 
 // ===== Player animado: braço + tab sincronizados com o som =====
 const TECH_NOME = { pick: 'Palhetada', tap: 'Tapping', h: 'Hammer-on', p: 'Pull-off', b: 'Bend', r: 'Release (soltar o bend)', slide: 'Slide', chord: 'Acorde' };
@@ -2083,6 +2106,7 @@ function plPlay(P, again, tNext) {
     P.lastCnt = 0; live(Math.floor(tt / bar), Math.min(3, Math.floor((tt % bar) / beat)));
     const u = tt / slot; let i = P.tl.steps.findIndex(x => u >= x.at && u < x.at + x.slots); if (i < 0) i = P.tl.steps.length - 1;
     const st = P.tl.steps[i], prog = (u - st.at) / st.slots, el = tt - st.at * slot;
+    if (P.prog && P.idx !== i && typeof improNote === 'function') improNote(P, i);
     setInfo(P, i); drawFrame(P, i, prog, el); P.idx = i; if (P.sc && SC.P === P) scTick(P);
     P.raf = requestAnimationFrame(loop);
   };
@@ -2666,34 +2690,40 @@ function impData(ti) {
 }
 // nome da nota (grafia da escala; se for nota do acorde fora da escala, grafia do acorde)
 function impNome(D, pc, C) { if (D.kd[pc]) return D.kd[pc].nome; const t = C && C.tones.find(x => x.pc === pc); return t ? t.nome : FLAT_NM[pc]; }
-function impCls(D, C, ct, tens, pc) { const t = ct.get(pc), inS = D.scale.has(pc); return t ? (pc === C.root ? 'raiz' : 'alvo') + (inS ? '' : ' fora') : inS ? (tens.has(pc) ? 'tens' : 'pass') : 'oos'; }
+// cor por função no acorde: tônica vermelha, 3ª dourada, 5ª azul, 7ª e outras cores violeta
+const impG = (deg) => deg === 'R' ? 'gr' : /^b?3$/.test(deg) ? 'g3' : /^[b#]?5$/.test(deg) ? 'g5' : 'g7';
+function impCls(D, C, ct, tens, pc) { const t = ct.get(pc), inS = D.scale.has(pc); return t ? (pc === C.root ? 'raiz' : 'alvo') + ' ' + impG(t.deg) + (inS ? '' : ' fora') : inS ? (tens.has(pc) ? 'tens' : 'pass') : 'oos'; }
 function impTens(D, C) { const ct = new Set(C.tones.map(t => t.pc)), s = new Set(); C.tones.forEach(t => { const p = (t.pc + 1) % 12; if (D.scale.has(p) && !ct.has(p)) s.add(p); }); return s; }
-function impAlvosTxt(D, C) { return C.tones.map(t => `${esc(impNome(D, t.pc, C))} <small>(${esc(impGx(t.deg))})</small>${D.scale.has(t.pc) ? '' : '<small class="ifo"> fora da escala</small>'}`).join(' · '); }
+function impAlvosTxt(D, C) { return C.tones.map(t => `<span class="dg ${impG(t.deg)}${D.scale.has(t.pc) ? '' : ' fo'}" title="${esc(impGx(t.deg))}${D.scale.has(t.pc) ? '' : ', fora da escala'}"><b>${esc(impNome(D, t.pc, C))}</b> ${esc(impGx(t.deg))}</span>`).join(''); }
 
 function improMapHtml(ti) {
   const D = impData(ti), tm = TUNINGS[D.U].midi, nm = cordaLabels(D.U);
   const W = IMP_X0 + IMP_FR * IMP_W + 8, H = IMP_Y0 + 5 * IMP_SG + 34, top = IMP_Y0 - 11, hb = 5 * IMP_SG + 22;
-  let s = `<rect x="${IMP_X0}" y="${top}" width="${IMP_FR * IMP_W}" height="${hb}" rx="3" class="iwood"/>`;
+  let s = `<defs><marker id="iah" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#39e0c0"/></marker><marker id="iahw" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#fff"/></marker></defs><rect x="${IMP_X0}" y="${top}" width="${IMP_FR * IMP_W}" height="${hb}" rx="3" class="iwood"/>`;
   for (const f of [3, 5, 7, 9, 15, 17]) s += `<circle cx="${impX(f)}" cy="${IMP_Y0 + 2.5 * IMP_SG}" r="5" class="iinl"/>`;
   s += `<circle cx="${impX(12)}" cy="${IMP_Y0 + 1.5 * IMP_SG}" r="5" class="iinl"/><circle cx="${impX(12)}" cy="${IMP_Y0 + 3.5 * IMP_SG}" r="5" class="iinl"/>`;
   for (let f = 0; f <= IMP_FR; f++) s += `<line x1="${IMP_X0 + f * IMP_W}" x2="${IMP_X0 + f * IMP_W}" y1="${top}" y2="${top + hb}" class="${f ? 'ifr' : 'inut'}"/>`;
   for (let k = 0; k < 6; k++) s += `<line x1="${IMP_X0 - 30}" x2="${IMP_X0 + IMP_FR * IMP_W}" y1="${impY(k)}" y2="${impY(k)}" class="istr" stroke-width="${(2.2 - k * 0.3).toFixed(1)}"/><text x="6" y="${impY(k) + 4}" class="isl">${esc(nm[k])}</text>`;
   for (let f = 1; f <= IMP_FR; f++) s += `<text x="${impX(f)}" y="${H - 6}" class="ifn">${f}</text>`;
+  s += '<g class="iarr"></g>';
   const pcs = new Set(D.scale); D.chords.forEach(c => c.tones.forEach(t => pcs.add(t.pc)));
   const C0 = D.chords[0], ct0 = new Map(C0.tones.map(t => [t.pc, t])), tn0 = impTens(D, C0);
+  // região inicial: a forma das frases de exemplo
+  const shI = Math.max(0, D.shapes.indexOf(impExShape(D))), sh0 = D.shapes[shI];
   for (let k = 0; k < 6; k++) for (let f = 0; f <= IMP_FR; f++) {
     const pc = (tm[k] + f) % 12; if (!pcs.has(pc)) continue;
-    s += `<g class="in ${impCls(D, C0, ct0, tn0, pc)}" data-pc="${pc}" data-k="${k}:${f}" transform="translate(${impX(f)},${impY(k)})"><circle class="ipr" r="12.5"/><circle class="idt" r="10"/><text y="3.8">${ct0.has(pc) ? esc(ct0.get(pc).deg) : ''}</text></g>`;
+    s += `<g class="in ${impCls(D, C0, ct0, tn0, pc)}${sh0 && !sh0.set.has(k + ':' + f) ? ' off' : ''}" data-pc="${pc}" data-k="${k}:${f}" transform="translate(${impX(f)},${impY(k)})"><circle class="ipr" r="12.5"/><circle class="idt" r="10"/><text y="3.8">${ct0.has(pc) ? esc(ct0.get(pc).deg) : ''}</text></g>`;
   }
-  const C = D.chords[0];
+  s += '<g class="ilive"></g>';
+  const C = D.chords[0], C1 = D.chords[1 % D.chords.length];
   return `<div class="imap" data-prog="${esc(D.key)}">
   <div class="ihead"><div class="inow"><span class="ilab">Agora</span><b class="ich">${esc(C.name)}</b><span class="itg">${impAlvosTxt(D, C)}</span><span class="icnt"></span></div>
-  <div class="inext"><span class="ilab">Próximo</span><b class="ich">${esc(D.chords[1 % D.chords.length].name)}</b><span class="itg">${impAlvosTxt(D, D.chords[1 % D.chords.length])}</span><span class="icnt"></span></div>
+  <div class="inext"><span class="ilab">Próximo</span><b class="ich">${esc(C1.name)}</b><span class="itg">${impAlvosTxt(D, C1)}</span><span class="icnt"></span></div>
   <div class="ibeats" aria-hidden="true"><i></i><i></i><i></i><i></i></div></div>
-  <div class="ichips"><span class="muted small">Ver os alvos de cada acorde:</span>${D.chords.map((c, i) => `<button class="ghost${i ? '' : ' on'}" data-ich="${i}">${esc(c.name)}</button>`).join('')}</div>
-  <div class="iboard"><svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Braço com as notas da escala e as notas-alvo do acorde">${s}</svg></div>
-  <div class="ishapes"><span class="muted small">Região:</span><button class="ghost on" data-ishape="-1">Braço todo</button>${D.shapes.map((x, i) => `<button class="ghost" data-ishape="${i}">Forma ${i + 1} <small>casas ${x.lo}–${x.hi}</small></button>`).join('')}</div>
-  <div class="ileg small"><span><i class="lg raiz"></i>tônica do acorde</span><span><i class="lg alvo"></i>outras notas do acorde (alvos)</span><span><i class="lg pass"></i>passagem (escala)</span><span><i class="lg tens"></i>tensão: meio tom acima de uma nota do acorde</span><span><i class="lg fora"></i>nota do acorde fora da escala</span><span><i class="lg prox"></i>alvos do próximo acorde (aparece 2 tempos antes)</span></div>
+  <div class="iprog">${D.chords.map((c, i) => `<button class="ghost${i ? '' : ' on'}" data-ich="${i}" title="Ver os alvos de ${esc(c.name)}">${esc(c.name)}</button>`).join('<span class="isep">›</span>')}</div>
+  <div class="iboard"><svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Braço com as notas da escala, as notas-alvo do acorde e as setas de troca">${s}</svg></div>
+  <div class="ishapes"><span class="muted small">Região:</span><button class="ghost" data-ishape="-1">Braço todo</button>${D.shapes.map((x, i) => `<button class="ghost${i === shI ? ' on' : ''}" data-ishape="${i}">Forma ${i + 1} <small>casas ${x.lo}–${x.hi}</small></button>`).join('')}</div>
+  <div class="ileg small"><span><i class="lg gr"></i>tônica</span><span><i class="lg g3"></i>3ª</span><span><i class="lg g5"></i>5ª</span><span><i class="lg g7"></i>7ª e outras do acorde</span><span><i class="lg pass"></i>passagem</span><span><i class="lg tens"></i>tensão (meio tom acima de nota do acorde)</span><span><i class="lg prox"></i>alvos do próximo acorde + seta: para onde ir (2 tempos antes)</span><span><i class="lg fica"></i>nota comum: fica</span></div>
 </div>`;
 }
 // aplica o acorde atual (cur), a prévia do próximo (nxt, ou null) e a contagem
@@ -2714,6 +2744,7 @@ function impSet(el, cur, nxt, beat, pre) {
   if (el._nxt !== nk) {
     el._nxt = nk; const np = nk >= 0 ? new Set(N.tones.map(t => t.pc)) : null;
     el.querySelectorAll('.in').forEach(n => n.classList.toggle('prox', !!np && np.has(+n.dataset.pc)));
+    impArrows(el);
   }
   const nb = el.querySelector('.inext'), nn = N || D.chords[(cur + 1) % D.chords.length];
   nb.querySelector('.ich').textContent = nn.name; nb.querySelector('.itg').innerHTML = impAlvosTxt(D, nn);
@@ -2733,14 +2764,57 @@ function improBeat(key, bar, beat) {
     const cur = bar % n; impSet(el, cur, beat >= 2 ? (cur + 1) % n : null, beat, false);
   });
 }
-function improStop(key) { document.querySelectorAll('.imap').forEach(el => { if (key && el.dataset.prog !== key) return; el.classList.remove('live', 'pre'); impSet(el, el._cur == null ? 0 : el._cur, null, null, false); }); }
+function improStop(key) { document.querySelectorAll('.imap').forEach(el => { if (key && el.dataset.prog !== key) return; el.classList.remove('live', 'pre', 'exlive'); const lv = el.querySelector('.ilive'); if (lv) lv.innerHTML = ''; impSet(el, el._cur == null ? 0 : el._cur, null, null, false); }); }
 document.addEventListener('click', (e) => {
   const b = e.target.closest && e.target.closest('[data-ich],[data-ishape]'); if (!b) return; const el = b.closest('.imap'); if (!el) return;
   if (b.dataset.ich) { if (!el.classList.contains('live')) impSet(el, +b.dataset.ich, null, null, false); return; }
   const k = +b.dataset.ishape, sh = k >= 0 ? IMP[el.dataset.prog].shapes[k] : null;
   el.querySelectorAll('[data-ishape]').forEach(x => x.classList.toggle('on', x === b));
   el.querySelectorAll('.in').forEach(n => n.classList.toggle('off', !!sh && !sh.set.has(n.dataset.k)));
+  impArrows(el);
 });
+// setas da troca: de cada nota do acorde atual (na região visível) para a nota do próximo acorde mais perto (até 3 casas, mesma corda ou vizinha);
+// nota comum aos dois acordes ganha o anel "fica"
+const impXY = (k, f) => [impX(f), impY(k)];
+function impArrows(el) {
+  const g = el.querySelector('.iarr'); if (!g) return;
+  el.querySelectorAll('.in.fica').forEach(n => n.classList.remove('fica'));
+  const D = IMP[el.dataset.prog]; if (!D || el._nxt == null || el._nxt < 0 || el.classList.contains('exlive')) { g.innerHTML = ''; return; }
+  const C = D.chords[el._cur], N = D.chords[el._nxt], cp = new Set(C.tones.map(t => t.pc)), np = new Set(N.tones.map(t => t.pc));
+  const vis = [...el.querySelectorAll('.in:not(.off)')].map(n => { const [k, f] = n.dataset.k.split(':').map(Number); return { n, k, f, pc: +n.dataset.pc }; });
+  const dst = vis.filter(v => np.has(v.pc));
+  let h = '';
+  vis.filter(v => cp.has(v.pc)).forEach(v => {
+    if (np.has(v.pc)) { v.n.classList.add('fica'); return; }
+    let b = null, bc = 1e9;
+    dst.forEach(d => { const df = Math.abs(d.f - v.f), dk = Math.abs(d.k - v.k); if (df > 3 || dk > 1) return; const c = df + dk * 1.6; if (c < bc) { bc = c; b = d; } });
+    if (!b) return;
+    const [x1, y1] = impXY(v.k, v.f), [x2, y2] = impXY(b.k, b.f), L = Math.hypot(x2 - x1, y2 - y1), ux = (x2 - x1) / L, uy = (y2 - y1) / L;
+    const ax = x1 + ux * 12, ay = y1 + uy * 12, bx = x2 - ux * 14, by = y2 - uy * 14, mx = (ax + bx) / 2 - uy * 7, my = (ay + by) / 2 + ux * 7 - (v.k === b.k ? 9 : 0);
+    h += `<path d="M${ax.toFixed(1)} ${ay.toFixed(1)}Q${mx.toFixed(1)} ${my.toFixed(1)} ${bx.toFixed(1)} ${by.toFixed(1)}" marker-end="url(#iah)"/>`;
+  });
+  g.innerHTML = h;
+}
+// trilha da frase de exemplo: anel na nota que soa, rastro das últimas notas e seta para a próxima
+function improNote(P, i) {
+  const key = P.prog.join(','), st = P.tl.steps, spb = { 'semínimas': 1, colcheias: 2, tercinas: 3, semicolcheias: 4 }[P.sub] || 1;
+  document.querySelectorAll('.imap').forEach(el => {
+    if (el.dataset.prog !== key) return; const g = el.querySelector('.ilive'); if (!g) return;
+    if (i < 0) { g.innerHTML = ''; el.classList.remove('exlive'); return; }
+    if (!el.classList.contains('exlive')) { el.classList.add('exlive'); impArrows(el); }
+    const cur = st[i]; if (!cur || cur.s == null) return;
+    let h = '';
+    const tr = []; for (let j = Math.max(0, i - 7); j <= i; j++) if (st[j] && st[j].s != null) tr.push(st[j]);
+    for (let j = 1; j < tr.length; j++) { const [x1, y1] = impXY(tr[j - 1].s, tr[j - 1].f), [x2, y2] = impXY(tr[j].s, tr[j].f); h += `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" class="itrl" style="opacity:${(0.15 + 0.75 * j / tr.length).toFixed(2)}"/>`; }
+    tr.slice(0, -1).forEach((t, j) => { const [x, y] = impXY(t.s, t.f); h += `<circle cx="${x}" cy="${y}" r="5" class="itrd" style="opacity:${(0.2 + 0.6 * j / tr.length).toFixed(2)}"/>`; });
+    // próximo alvo no tempo (primeira nota que cai no próximo tempo)
+    let j = i + 1; while (st[j] && st[j].at % spb) j++;
+    const nx = st[j] || st[0];
+    if (nx && nx !== cur) { const [x1, y1] = impXY(cur.s, cur.f), [x2, y2] = impXY(nx.s, nx.f); if (x1 !== x2 || y1 !== y2) { const L = Math.hypot(x2 - x1, y2 - y1), ux = (x2 - x1) / L, uy = (y2 - y1) / L; h += `<line x1="${(x1 + ux * 15).toFixed(1)}" y1="${(y1 + uy * 15).toFixed(1)}" x2="${(x2 - ux * 16).toFixed(1)}" y2="${(y2 - uy * 16).toFixed(1)}" class="inxa" marker-end="url(#iahw)"/>`; } h += `<circle cx="${x2}" cy="${y2}" r="15" class="inxt"/>`; }
+    const [x, y] = impXY(cur.s, cur.f); h += `<circle cx="${x}" cy="${y}" r="16" class="icur"/>`;
+    g.innerHTML = h;
+  });
+}
 
 // ---------- Frases de exemplo (geradas para a progressão e a escala do dia) ----------
 // alvo por acorde: 'R' tônica (se não estiver na escala, a 3ª, depois a 5ª); 'T' 3ª (no power chord, a 3ª da escala); 'C' qualquer nota do acorde
@@ -2769,57 +2843,88 @@ function impFill(a, b, len) {
   return [1, 2, 3].map(k => Math.max(0, Math.min(len - 1, Math.round(a + (b - a) * k / 4))));
 }
 function impNear(list, from, avoid) { let bi = -1; list.forEach(i => { if (i === avoid) return; if (bi < 0 || Math.abs(i - from) < Math.abs(bi - from) || (Math.abs(i - from) === Math.abs(bi - from) && i < bi)) bi = i; }); return bi < 0 ? list[0] : bi; }
+// forma das frases: Forma 1 (tônica na 6ª corda) se estiver entre as casas 2 e 15; senão a forma mais perto da casa 5
+function impExShape(D) {
+  const ok = D.shapes.filter(s => s.lo >= 2 && s.hi <= 15);
+  return (D.shapes[0] && D.shapes[0].lo >= 2 && D.shapes[0].hi <= 15 ? D.shapes[0] : ok.sort((a, b) => Math.abs(a.lo - 5) - Math.abs(b.lo - 5))[0]) || D.shapes[0];
+}
 function improPhrases(ti) {
-  const D = impData(ti), n = D.chords.length;
-  // posição: Forma 1 (tônica na 6ª corda) se estiver entre as casas 2 e 12; senão a forma mais perto da casa 5
-  const ok = D.shapes.filter(s => s.lo >= 2 && s.hi <= 15), sh = (D.shapes[0] && D.shapes[0].lo >= 2 && D.shapes[0].hi <= 15 ? D.shapes[0] : ok.sort((a, b) => Math.abs(a.lo - 5) - Math.abs(b.lo - 5))[0]) || D.shapes[0];
+  const D = impData(ti), n = D.chords.length, sh = impExShape(D);
   const P = [...sh.notes].sort((a, b) => a.midi - b.midi).filter((x, i, A) => !i || x.midi !== A[i - 1].midi).map(x => Object.assign({ pc: x.midi % 12 }, x));
-  const idx = (pcs) => P.map((x, i) => pcs.includes(x.pc) ? i : -1).filter(i => i >= 0), mid = Math.floor(P.length / 2);
+  const idx = (pcs) => P.map((x, i) => pcs.includes(x.pc) ? i : -1).filter(i => i >= 0), mid = Math.floor(P.length / 2), len = P.length;
   const ev = (i, tail) => ({ chord: [{ s: P[i].s, f: String(P[i].f) + (tail || '') }] });
+  const CT = D.chords.map(C => { const L = idx(impTarget(D, C, 'C').pcs); return L.length ? L : idx(impTarget(D, C, 'R').pcs).concat(L.length ? [] : [mid]).slice(0, 1); });
+  const tgC = D.chords.map(C => impTarget(D, C, 'C'));
+  const degOf = (C, pc) => { const t = C.tones.find(x => x.pc === pc); return t ? t.deg : ''; };
   const out = [];
-  // 1 e 2: alvo no tempo 1, segurado com vibrato por 3 tempos; no tempo 4, a nota da escala vizinha do próximo alvo
-  for (const kind of ['R', 'T']) {
-    const tg = D.chords.map(C => impTarget(D, C, kind)), T = [];
-    tg.forEach((t, i) => { const L = idx(t.pcs); T.push(L.length ? impNear(L, i ? T[i - 1] : mid) : mid); });
-    const evs = [], seq = [];
+  // Exemplo 1 "fica e troca": uma nota do acorde por compasso, segurada com vibrato; se ela também pertence ao próximo acorde, FICA
+  // (muda só a função dela); senão vai para a nota do próximo acorde mais perto, chegando pela nota vizinha no tempo 4.
+  // Nunca fica mais de 2 acordes seguidos na mesma nota, para a frase andar.
+  {
+    const T = []; let stay = 0;
+    for (let i = 0; i < n; i++) {
+      if (!i) { T.push(impNear(CT[0], mid)); continue; }
+      const pv = T[i - 1];
+      if (CT[i].includes(pv) && stay < 1) { T.push(pv); stay++; } else { T.push(impNear(CT[i], pv, CT[i].length > 1 ? pv : -1)); stay = 0; }
+    }
+    const evs = [], info = [];
     T.forEach((cur, i) => {
-      const nx = T[(i + 1) % n]; let ap = nx > cur ? nx - 1 : nx + 1;
-      if (ap === cur) ap = nx > cur ? nx + 1 : nx - 1;
-      if (ap < 0 || ap >= P.length) ap = nx > 0 ? nx - 1 : nx + 1;
-      if (i) evs.push({ bar: true }); evs.push(ev(cur, '~'), ev(ap)); seq.push([cur, ap]);
+      const nx = T[(i + 1) % n]; let ap;
+      if (nx === cur) ap = cur;
+      else { ap = nx > cur ? nx - 1 : nx + 1; if (ap === cur) ap = nx > cur ? nx + 1 : nx - 1; if (ap < 0 || ap >= len) ap = nx > 0 ? nx - 1 : nx + 1; }
+      if (i) evs.push({ bar: true }); evs.push(ev(cur, '~'), ev(ap));
+      const C = D.chords[i], pc = P[cur].pc;
+      info.push({ chord: C.name, nome: impNome(D, pc, C), deg: degOf(C, pc), fica: i > 0 && T[i - 1] === cur });
     });
-    out.push({ kind, sub: 'semínimas', evs, tg, seq, P });
+    out.push({ kind: 'F', sub: 'semínimas', evs, tg: tgC, T, info, P });
   }
-  // 3: colcheias; nota do acorde nos tempos 1 e 3, passagem pela escala entre elas, chegando no alvo por grau conjunto
-  const CT = D.chords.map(C => idx(impTarget(D, C, 'C').pcs));
-  const A = [], B = []; A[0] = impNear(CT[0], mid);
-  for (let i = 0; i < n; i++) {
-    const a = A[i], dir = i % 2 ? -1 : 1, L = CT[i].filter(x => x !== a);
-    const cand = (d) => L.filter(x => (x - a) * d >= 2 && (x - a) * d <= 4).sort((p, q) => Math.abs(Math.abs(p - a) - 3) - Math.abs(Math.abs(q - a) - 3))[0];
-    let b = cand(dir); if (b === undefined) b = cand(-dir); if (b === undefined) b = L.length ? impNear(L, a) : a;
-    B[i] = b; if (i < n - 1) A[i + 1] = impNear(CT[i + 1], b);
+  // Exemplo 2 "solo": semicolcheias; em cada tempo cai uma nota do acorde que está soando e as 3 notas seguintes passam pela escala
+  // até a próxima nota do acorde, chegando por grau conjunto. A linha muda de direção a cada 2 tempos (sobe e desce como um solo)
+  // e no fim dos compassos pares segura a nota com vibrato (respiro), puxando para o próximo acorde.
+  {
+    const G = []; let a = impNear(CT[0], mid), dir = 1;
+    for (let b = 0; b < n; b++) for (let q = 0; q < 4; q++) {
+      if (!q && b) { a = impNear(CT[b], a, -1); }
+      if (b || q) {
+        if (q) {
+          if (q === 2) dir = -dir;
+          const L = CT[b].filter(x => x !== a), want = (d) => L.filter(x => (x - a) * d >= 2 && (x - a) * d <= 4).sort((p, r) => Math.abs(Math.abs(p - a) - 3) - Math.abs(Math.abs(r - a) - 3))[0];
+          let nb = want(dir); if (nb === undefined) { dir = -dir; nb = want(dir); } if (nb === undefined) nb = L.length ? impNear(L, a) : a;
+          if (b === n - 1 && q === 3) { const h = impNear(CT[b], G[0].a); if (Math.abs(h - a) <= 6 && Math.abs(h - nb) > 0 && Math.abs(nb - G[0].a) > 4) nb = h; }
+          a = nb;
+        }
+      }
+      G.push({ b, q, a });
+    }
+    const evs = [];
+    G.forEach((g, k) => {
+      const nx = G[(k + 1) % G.length].a;
+      if (k && !g.q) evs.push({ bar: true });
+      let ap = nx > g.a ? nx - 1 : nx + 1; if (ap === g.a || ap < 0 || ap >= len) ap = nx > 0 && nx - 1 !== g.a ? nx - 1 : nx + 1;
+      if (nx === g.a) ap = g.a;
+      if (g.q === 3 && g.b % 2 === 1 && Math.abs(ap - g.a) <= 2) evs.push(ev(g.a, '~'), ev(ap));
+      else [g.a, ...impFill(g.a, nx, len)].forEach(x => evs.push(ev(x)));
+    });
+    out.push({ kind: 'S', sub: 'semicolcheias', evs, tg: tgC, G, P });
   }
-  const evs3 = [];
-  for (let i = 0; i < n; i++) {
-    const nx = A[(i + 1) % n];
-    if (i) evs3.push({ bar: true });
-    [A[i], ...impFill(A[i], B[i], P.length), B[i], ...impFill(B[i], nx, P.length)].forEach(k => evs3.push(ev(k)));
-  }
-  out.push({ kind: 'C', sub: 'colcheias', evs: evs3, tg: D.chords.map(C => impTarget(D, C, 'C')), A, B, P });
   return { D, sh, out };
 }
 const IMP_EX = {
-  R: ['Exemplo 1: cair na tônica de cada acorde', 'No tempo 1 de cada compasso, a tônica do acorde que está tocando, segurada com vibrato; no tempo 4, a nota da escala vizinha do próximo alvo, puxando para ele.'],
-  T: ['Exemplo 2: cair na 3ª de cada acorde', 'Mesmo ritmo, agora mirando a 3ª, a nota que diz se o acorde é maior ou menor. Quase sempre ela está a 1 ou 2 casas da 3ª do acorde seguinte.'],
-  C: ['Exemplo 3: linha em colcheias ligando os acordes', 'Notas do acorde nos tempos 1 e 3, notas da escala entre elas, e a chegada no próximo acorde sempre por grau conjunto (a nota vizinha).']
+  F: ['Exemplo 1 · Fica na nota e troca', 'Uma nota do acorde por compasso, segurada com vibrato. Se ela também pertence ao próximo acorde, ela FICA e só muda de função (ex.: a 3ª de um vira a 5ª do outro). Se não pertence, ela anda para a nota do próximo acorde mais perto, chegando pela nota vizinha no tempo 4.'],
+  S: ['Exemplo 2 · Solo rápido em semicolcheias', 'Quatro notas por tempo. A 1ª de cada tempo é sempre uma nota do acorde que está soando; as outras três passam pela escala até a próxima nota do acorde, chegando por grau conjunto. A linha sobe e desce a cada 2 tempos e respira com vibrato no fim dos compassos pares.']
 };
 function improExamplesHtml(ti) {
   let r; try { r = improPhrases(ti); } catch (e) { return ''; }
-  const { D, sh, out } = r, b0 = Math.max(40, Math.round(D.bpm * 0.75 / 5) * 5);
-  return `<h4 class="ihx">Frases de exemplo com a base</h4><p class="small">Todas na Forma ${D.shapes.indexOf(sh) + 1} (casas ${sh.lo}–${sh.hi}). O player toca a base junto e o mapa acima acompanha cada compasso. Ouça uma volta, depois toque junto e por fim faça a sua versão mudando o ritmo e mantendo os alvos.</p>` +
-    out.map((x, i) => `<details class="iex"${i ? '' : ' open'}><summary><b>${IMP_EX[x.kind][0]}</b></summary><p class="small">${IMP_EX[x.kind][1]}</p><p class="small muted">Alvos: ${D.chords.map((C, j) => `<b>${esc(C.name)}</b> ${esc(x.tg[j].txt)}`).join(' · ')}</p>${tabBlock(x.evs, D.U, b0, x.sub, Math.max(b0, D.bpm), { prog: D.chords.map(c => c.name) })}</details>`).join('');
+  const { D, sh, out } = r, fr = `Forma ${D.shapes.indexOf(sh) + 1} (casas ${sh.lo}–${sh.hi})`;
+  const ex1 = out[0], ex2 = out[1];
+  const roteiro = `<div class="iroute">${ex1.info.map((x, i) => `<span class="irs${x.fica ? ' fica' : ''}"><small>${esc(x.chord)}</small><b class="dg ${impG(x.deg || 'x')}">${esc(x.nome)}</b><em>${x.fica ? 'fica · ' : ''}${esc(impGx(x.deg))}</em></span>`).join('<i class="iarw">→</i>')}</div>`;
+  const b2 = Math.max(40, Math.round(D.bpm * 0.6 / 5) * 5);
+  return `<div class="iexs"><h4 class="ihx">Exemplos com a base <small class="muted">· ${fr} · clique para abrir</small></h4>
+  <details class="iex" data-iex="F"><summary><span class="ixt">${IMP_EX.F[0]}</span><span class="ixm">semínimas · ${D.bpm} BPM</span></summary><p class="small">${IMP_EX.F[1]}</p>${roteiro}${tabBlock(ex1.evs, D.U, D.bpm, ex1.sub, D.bpm, { prog: D.chords.map(c => c.name) })}</details>
+  <details class="iex" data-iex="S"><summary><span class="ixt">${IMP_EX.S[0]}</span><span class="ixm">semicolcheias · ${b2} → ${D.bpm} BPM</span></summary><p class="small">${IMP_EX.S[1]}</p>${tabBlock(ex2.evs, D.U, b2, ex2.sub, Math.max(b2, D.bpm), { prog: D.chords.map(c => c.name) })}</details>
+  <p class="small muted">No mapa, durante o exemplo: anel branco = nota que está soando, rastro = caminho que a frase fez, seta branca = para onde ela vai no próximo tempo.</p></div>`;
 }
-const IMP_COMO = () => `<div class="icomo"><p><b>Por onde começar:</b> você não fica preso à tônica. Pode começar e passar por qualquer nota da escala, em qualquer região do braço (as 5 formas cobrem o braço todo). As notas mais firmes para começar e, principalmente, para terminar uma frase ou cair no tempo 1 são as do acorde que está tocando naquele momento: no mapa, a tônica do acorde em vermelho e as outras notas do acorde em laranja. Comece mirando a tônica, depois a 3ª, que diz se o acorde é maior ou menor.</p><p>As demais notas da escala (pontos cinza) servem de passagem entre um alvo e outro. As que têm anel vermelho ficam meio tom acima de uma nota do acorde e soam tensas: use de passagem e resolva meio tom abaixo. Quando o acorde vai mudar, o anel azul mostra os alvos do próximo; vá para o mais perto de onde a sua mão está, muitas vezes a 1 ou 2 casas.</p><p class="src">Fontes: ${srcLinks(['jgTargets', 'pgGuide', 'pgTarget', 'wikiAvoid', 'nct'])}</p></div>`;
+const IMP_COMO = () => `<details class="icomo"><summary><b>Como pensar o improviso</b> <small class="muted">(abrir)</small></summary><p>Você pode passar por qualquer nota da escala, em qualquer região do braço. As notas mais firmes para cair no tempo 1 e para terminar uma frase são as do acorde que está tocando: no mapa, tônica em vermelho, 3ª em amarelo, 5ª em azul e 7ª em roxo. A 3ª é a que mais "canta" o acorde, porque diz se ele é maior ou menor.</p><p>Os pontos cinza são passagem. Os de anel vermelho ficam meio tom acima de uma nota do acorde e soam tensos: use de passagem e resolva meio tom abaixo. Dois tempos antes da troca, os alvos do próximo acorde ganham anel verde-água e as setas mostram o caminho mais curto; a nota com anel branco é comum aos dois acordes e pode ficar parada.</p><p class="src">Fontes: ${srcLinks(['jgTargets', 'pgGuide', 'pgTarget', 'wikiAvoid', 'nct'])}</p></details>`;
 
 // ===== Placar de notas e medidor de bend (com a guitarra ligada) =====
 const SC = { P: null, fO: null, fP: null };
@@ -3769,11 +3874,10 @@ function viewDay(idx, parts) {
   // 5 improviso
   const ti = tz.impro = tomImpro(d.id, d.impro), im = ti.im, q = encodeURIComponent(`${im.estilo} backing track ${im.tom} ${im.bpm} bpm`);
   const nImpro = blocks.length + 1;
-  blocks.push(['impro', 'Improviso sobre base', mins.impro, () => `${tomBar(ti, d.id)}<div class="impro"><div class="kv"><span>Tom</span><b>${esc(im.tom)}</b></div><div class="kv"><span>Escala</span><b>${esc(escNome(im.esc))}</b></div><div class="kv"><span>BPM</span><b>${im.bpm}</b></div><div class="kv"><span>Estilo</span><b>${esc(im.estilo)}</b></div></div>
-    <div class="prog" data-prog="${esc(im.prog.join(','))}">${im.prog.map(c => `<span>${esc(c)}</span>`).join('')}</div>
+  blocks.push(['impro', 'Improviso sobre base', mins.impro, () => `${tomBar(ti, d.id)}<div class="irow"><div class="impro"><div class="kv"><span>Tom</span><b>${esc(im.tom)}</b></div><div class="kv"><span>Escala</span><b>${esc(escNome(im.esc))}</b></div><div class="kv"><span>BPM</span><b>${im.bpm}</b></div><div class="kv"><span>Estilo</span><b>${esc(im.estilo)}</b></div></div>
+    <button class="primary" data-bt="${esc(im.prog.join(','))}" data-bpm="${im.bpm}">Tocar acompanhamento</button><a class="btnlink" href="https://www.youtube.com/results?search_query=${q}" target="_blank" rel="noopener" title="Busca no YouTube; escolha uma faixa no mesmo tom e BPM">Backing track no YouTube</a></div>
     ${d.tarefa ? `<p class="task"><b>Tarefa:</b> ${esc(d.tarefa)}</p>` : `<p>Um acorde por compasso, em loop. Use a escala do dia; termine frases em notas do acorde que está soando.</p>`}
-    <div class="row"><button data-bt="${esc(im.prog.join(','))}" data-bpm="${im.bpm}">Tocar acompanhamento</button><a class="btnlink" href="https://www.youtube.com/results?search_query=${q}" target="_blank" rel="noopener">Buscar backing track no YouTube</a></div>
-    <p class="muted small">O acompanhamento embutido é simples (bateria, baixo e acordes sintetizados). A busca no YouTube não aponta para um vídeo específico: escolha uma faixa no mesmo tom e BPM.</p>${improMapHtml(ti)}${IMP_COMO()}${improExamplesHtml(ti)}${resumoHtml(RESUMO.impro, seen, nImpro)}${resumoHtml(resumoEsc(im.esc), seen, nImpro)}`]);
+    ${improMapHtml(ti)}${improExamplesHtml(ti)}${IMP_COMO()}${resumoHtml(RESUMO.impro, seen, nImpro)}${resumoHtml(resumoEsc(im.esc), seen, nImpro)}`]);
 
   // corpo dos blocos (em ordem, para o resumo saber o que já apareceu)
   const bodies = blocks.map(b => b[3]());
@@ -3791,9 +3895,34 @@ function viewDay(idx, parts) {
   <button class="done ${rec.done ? 'is' : ''}" data-done="${d.id}">${rec.done ? 'Feito em ' + fmtDate(rec.at) + ' (desfazer)' : 'Marcar dia como feito'}</button></div>${tomDay}</section>`;
   if (parts) return { head, blocks, bodies };
   let h = head;
-  h += `<section class="blocks band">${blocks.map(([k, t, mn], i) => `<article class="block" id="b-${k}"><header><span class="bn">${i + 1}</span><h2>${esc(t)}</h2>${k === 'impro' ? `<span class="mins">${mn} min</span><button class="timer" data-timer="${mn}" data-bk="${k}">Iniciar ${mn}:00</button>` : `<span class="mins" data-timer="${mn}">${mn} min</span>`}</header><div class="body">${bodies[i]}</div></article>`).join('')}</section>`;
+  // blocos: faixa colorida por tipo, navegação por abas e opção de ver um bloco por vez (padrão) ou a página inteira
+  if (DVIEW.day !== d.id) { DVIEW.day = d.id; DVIEW.i = 0; }
+  const mode = dview(), cur = Math.min(DVIEW.i, blocks.length - 1);
+  h += `<nav class="bnav" aria-label="Blocos do dia"><div class="bchips">${blocks.map(([k, t, mn], i) => `<button class="bchip${i === cur ? ' on' : ''}" data-bsel="${i}" style="--bc:${BCOL[k]}"><span class="bn">${i + 1}</span><span class="bt">${esc(t)}</span><small>${mn} min</small></button>`).join('')}</div>
+  <div class="bmode" role="group" aria-label="Como mostrar os blocos"><button class="seg${mode === 'tabs' ? ' on' : ''}" data-dview="tabs">Um bloco por vez</button><button class="seg${mode === 'all' ? ' on' : ''}" data-dview="all">Página inteira</button></div></nav>`;
+  h += `<section class="blocks band mode-${mode}">${blocks.map(([k, t, mn], i) => `<article class="block${i === cur ? ' cur' : ''}" id="b-${k}" data-bi="${i}" style="--bc:${BCOL[k]}"><header class="bband"><span class="bn">${i + 1}</span><h2>${esc(t)}</h2>${k === 'impro' ? `<span class="mins">${mn} min</span><button class="timer" data-timer="${mn}" data-bk="${k}">Iniciar ${mn}:00</button>` : `<span class="mins" data-timer="${mn}">${mn} min</span>`}</header><div class="body">${bodies[i]}</div>
+  <footer class="bfoot">${i ? `<button class="ghost" data-bsel="${i - 1}">← ${esc(blocks[i - 1][1])}</button>` : '<span></span>'}${i < blocks.length - 1 ? `<button class="primary" data-bsel="${i + 1}">Próximo: ${esc(blocks[i + 1][1])} →</button>` : `<button class="primary" data-done-go="${d.id}">Terminei o dia</button>`}</footer></article>`).join('')}</section>`;
   return h;
 }
+const BCOL = { warm: '#f5a524', main: '#4c8dff', apply: '#2fbf71', rev: '#a970ff', teoria: '#22b8cf', impro: '#ff5d8f' };
+const DVIEW = { day: null, i: 0 };
+const dview = () => store.settings.dview === 'all' ? 'all' : 'tabs';
+// mostra o bloco i (no modo um por vez esconde os outros; na página inteira rola até ele)
+function showBlock(i, scroll) {
+  const bs = [...document.querySelectorAll('.blocks .block')]; if (!bs[i]) return; DVIEW.i = i;
+  bs.forEach((b, j) => b.classList.toggle('cur', j === i));
+  document.querySelectorAll('.bchip').forEach((c, j) => c.classList.toggle('on', j === i));
+  if (dview() === 'tabs' && PL_CUR && PL_CUR.root && !bs[i].contains(PL_CUR.root)) plStop(PL_CUR);
+  if (scroll) { const tg = dview() === 'tabs' ? document.querySelector('.bnav') : bs[i]; if (tg) tg.scrollIntoView({ behavior: 'smooth', block: 'start' }); }
+}
+function setDview(v) {
+  store.settings.dview = v; store.settings.v = Date.now(); persist('settings');
+  const sec = document.querySelector('.blocks'); if (sec) { sec.classList.toggle('mode-tabs', v === 'tabs'); sec.classList.toggle('mode-all', v === 'all'); }
+  document.querySelectorAll('[data-dview]').forEach(b => b.classList.toggle('on', b.dataset.dview === v));
+  showBlock(DVIEW.i, v === 'all');
+}
+function hdrH() { const hd = document.querySelector('header.top'); document.documentElement.style.setProperty('--hh', (hd ? hd.offsetHeight : 0) + 'px'); }
+window.addEventListener('resize', hdrH); setTimeout(hdrH, 0);
 function mainTitle(d) { return { scale: 'Escala do dia', tech: 'Técnica principal', chords: 'Acordes e ritmo', quiz: 'Teoria aplicada', ear: 'Treino de ouvido' }[d.main.kind]; }
 function diagHtml(g) {
   const r = resolveDiag(g, g.tuning || userAfin());
@@ -4008,7 +4137,7 @@ function startTimer(btn) {
     if (TM.left-- <= 0) {
       stopTimer(); btn.textContent = 'Tempo esgotado'; ac(); const t = A.ctx.currentTime; blip(t, 880, 0.4, 0.2); blip(t + 0.25, 1320, 0.4, 0.3);
       if (SES.on) { if (MET.on) schedStop(); runBlock(SES.i + 1); }
-      else { const nx = btn.closest('.block').nextElementSibling; if (nx) nx.scrollIntoView({ behavior: 'smooth', block: 'start' }); }
+      else { const nx = btn.closest('.block').nextElementSibling; if (nx) showBlock(+nx.dataset.bi, true); }
     }
   };
   tick(); TM.id = setInterval(tick, 1000);
@@ -4017,7 +4146,7 @@ function startSession() { SES.on = true; runBlock(0); }
 function runBlock(i) {
   const bl = [...document.querySelectorAll('.block')][i];
   if (!bl) { endSession(true); return; }
-  SES.i = i; bl.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  SES.i = i; showBlock(i, true);
   const chip = bl.querySelector('[data-met][data-alvo]'); if (chip) loadChip(chip, false);
   startTimer(bl.querySelector('[data-timer]'));
   renderSesBtn();
@@ -4073,6 +4202,9 @@ document.addEventListener('click', (e) => {
   const t = e.target.closest('button, a'); if (!t) return;
   const ds = t.dataset;
   if (ds.go !== undefined) { location.hash = DAYS[+ds.go].id; return; }
+  if (ds.bsel !== undefined) { showBlock(+ds.bsel, true); return; }
+  if (ds.dview) { setDview(ds.dview); return; }
+  if (ds.doneGo) { const b = document.querySelector(`[data-done="${ds.doneGo}"]`); if (b && !b.classList.contains('is')) b.click(); window.scrollTo({ top: 0, behavior: 'smooth' }); return; }
   if (ds.tompos) { tomPatch(ds.day, ds.tompos, { pc: +ds.pc, lo: +ds.lo }); refreshDay([ds.tompos]); return; }
   if (ds.afset) { setGuitarAfin(ds.afset); return; }
   if (ds.sfxt) { sfx(ds.sfxt, 0, true); return; }

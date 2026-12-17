@@ -3,7 +3,7 @@
 import bpy, sys, json, math, os
 from mathutils import Vector, Matrix
 J = json.load(open(sys.argv[sys.argv.index('--') + 1])); O = J.get('opts', {}); CFGS = J['cfgs']
-K = 0.32; FW = 62 * K; SH = 30 * K; P0 = 2; HS = O.get('hs', 0.86)
+K = 0.32; FW = 62 * K; SH = 30 * K; P0 = 2; HS = O.get('hs', 0.86); SX = O.get('sx', 1.0)
 def fretX(f): return (f - 0.5) * FW
 def strY(s): return (s - 5) * SH
 bpy.ops.wm.read_factory_settings(use_empty=True)
@@ -32,8 +32,9 @@ Ft = Vector((0, -math.cos(al), math.sin(al))); At = Vector((-1, 0, 0)); At = (At
 R = Matrix((Ft, At, Nt)).transposed() @ Matrix((f_, a_, n_arm)).transposed().transposed()
 def place(ky, kz, kx=0):
     K0 = Vector((fretX(P0 + 1.5) + kx, ky, kz))
-    arm.matrix_world = Matrix.Translation(K0) @ R.to_4x4() @ Matrix.Scale(1000 * HS, 4) @ Matrix.Translation(-M2)
+    arm.matrix_world = Matrix.Translation(K0) @ Matrix.Diagonal((SX, 1, 1, 1)) @ R.to_4x4() @ Matrix.Scale(1000 * HS, 4) @ Matrix.Translation(-M2)
     bpy.context.view_layer.update()
+MAXC = math.radians(O.get('maxCurl', 150))
 def solve(ch, T_arm, ZD, cflex=0.75, abd_max=35, perp=0.0, flat=0.0, step=1):
     Jt = [rest[x].copy() for x in ch[1:]]; L = [(Jt[i + 1] - Jt[i]).length for i in range(3)]
     d = (Jt[3] - Jt[0]).normalized(); ax = d.cross(n_arm).normalized()
@@ -46,6 +47,7 @@ def solve(ch, T_arm, ZD, cflex=0.75, abd_max=35, perp=0.0, flat=0.0, step=1):
         t1 = math.radians(a1)
         for a2 in range(0, 111, step):
             t2 = math.radians(a2); t3 = cflex * t2; T3 = t1 + t2 + t3
+            if T3 > MAXC: continue
             x = L[0] * math.cos(t1) + L[1] * math.cos(t1 + t2) + L[2] * math.cos(T3)
             y = L[0] * math.sin(t1) + L[1] * math.sin(t1 + t2) + L[2] * math.sin(T3)
             e = (x - tu) ** 2 + (y - tw) ** 2 + 1e-9 * (a1 * a1 + a2 * a2) + perp * (1 - (math.cos(T3) * zu + math.sin(T3) * zw)) ** 2 + flat * t2 * t2
@@ -92,12 +94,23 @@ def area(name, loc, rot, energy, size):
     l = bpy.data.lights.new(name, 'AREA'); l.energy = energy; l.size = size; o = bpy.data.objects.new(name, l); o.location = loc; o.rotation_euler = [math.radians(v) for v in rot]; bpy.context.collection.objects.link(o)
 area('key', (-60, 160, 260), (-30, -15, 0), 9e5, 160); area('fill', (260, -80, 200), (20, 40, 0), 2.5e5, 220); area('rim', (80, 260, -40), (-110, 0, 0), 3e5, 120)
 w = bpy.data.worlds.new('w'); w.use_nodes = True; w.node_tree.nodes['Background'].inputs[0].default_value = (0.02, 0.02, 0.025, 1); bpy.context.scene.world = w
-cam = bpy.data.cameras.new('cam'); cam.type = 'ORTHO'; co = bpy.data.objects.new('cam', cam); bpy.context.collection.objects.link(co)
-x0, x1, ys0, ys1 = 0, 8 * 62, -110, 200; Yt, Yb = -ys0 * K + strY(5), -ys1 * K + strY(5)
-th = math.radians(O.get('camtilt', 20)); ct, st_ = math.cos(th), math.sin(th)
-cam.ortho_scale = max((x1 - x0) * K, (Yt - Yb) * ct); C = Vector(((x0 + x1) / 2 * K, (Yt + Yb) / 2, 0))
-co.location = C + Vector((0, -st_, ct)) * 400; co.rotation_euler = (th, 0, 0); scn = bpy.context.scene; scn.camera = co
-scn.render.resolution_x = 992; scn.render.resolution_y = int(round(620 * ct)); scn.render.resolution_percentage = O.get('pct', 100)
+cam = bpy.data.cameras.new('cam'); cam.type = 'ORTHO'; co = bpy.data.objects.new('cam', cam); bpy.context.collection.objects.link(co); scn = bpy.context.scene; scn.camera = co
+# câmera oblíqua do ponto de vista de quem toca: acima das cordas graves e do lado do corpo da guitarra, olhando para a mão;
+# depois o pós-processamento endireita o plano do braço (mapa afim) para casar com o diagrama do app.
+ca, cb = O.get('cam', (0.7, 0.7)); dv = Vector((ca, -cb, 1.0)).normalized()
+Yc = Vector((0, 1, 0)); Yc = (Yc - Yc.dot(dv) * dv).normalized(); Xc = Yc.cross(dv).normalized()
+co.matrix_world = Matrix((Xc, Yc, dv)).transposed().to_4x4()
+XL, XR, YT, YB = O.get('xl', -120), O.get('xr', 560), O.get('ytop', -170), 200
+PW = lambda xu, yu: Vector((xu * K, -yu * K, 0))
+cor = [(xu, yu) for xu in (XL, XR) for yu in (YT, YB)]; uv = [(PW(*c).dot(Xc), PW(*c).dot(Yc)) for c in cor]
+u0, u1 = min(a for a, b in uv), max(a for a, b in uv); v0, v1 = min(b for a, b in uv), max(b for a, b in uv)
+co.location = Xc * (u0 + u1) / 2 + Yc * (v0 + v1) / 2 + dv * 500
+ppm = O.get('ppu', 1.6) / K; rx, ry = int(round((u1 - u0) * ppm)), int(round((v1 - v0) * ppm))
+cam.ortho_scale = max(u1 - u0, v1 - v0); scn.render.resolution_x = rx; scn.render.resolution_y = ry; scn.render.resolution_percentage = O.get('pct', 100)
+# mapa afim: pixel da saída (2 px por unidade do app, origem em XL, YT) -> pixel da imagem renderizada
+def campx(xu, yu): q = PW(xu, yu); return ((q.dot(Xc) - u0) * rx / (u1 - u0), (v1 - q.dot(Yc)) * ry / (v1 - v0))
+o0, ox, oy = campx(XL, YT), campx(XL + 0.5, YT), campx(XL, YT + 0.5)
+CAMJ = {'xl': XL, 'ytop': YT, 'w': (XR - XL) * 2, 'h': (YB - YT) * 2, 'affine': [ox[0] - o0[0], oy[0] - o0[0], o0[0], ox[1] - o0[1], oy[1] - o0[1], o0[1]]}
 scn.render.engine = 'CYCLES'; scn.cycles.samples = O.get('samples', 32); scn.cycles.use_denoising = True; scn.cycles.device = 'CPU'
 scn.cycles.max_bounces = 4; scn.cycles.diffuse_bounces = 2; scn.cycles.glossy_bounces = 2; scn.cycles.transmission_bounces = 2; scn.cycles.transparent_max_bounces = 4; scn.cycles.use_adaptive_sampling = True; scn.cycles.adaptive_threshold = 0.02
 bs.subsurface_method = O.get('sss', 'BURLEY')
@@ -107,6 +120,7 @@ scn.render.image_settings.file_format = 'PNG'; scn.render.image_settings.color_m
 PL = {0: (6, 8), 1: (12, 10), 2: (18, 12), 3: (22, 14), 4: (26, 16), 5: (29, 18)}
 PL.update({int(k): tuple(v) for k, v in O.get('place', {}).items()})
 out = O.get('out', '/tmp/bl/sprites/raw'); os.makedirs(out, exist_ok=True); report = {}
+json.dump(CAMJ, open(os.path.join(out, '_cam.json'), 'w'))
 for cfg in CFGS:
     F = cfg['f']; press = [v for v in F.values()]
     smin = min([v['s'] for v in press], default=None); bar = [v for v in press if v.get('b') is not None]
@@ -135,7 +149,11 @@ for cfg in CFGS:
     for k, fname in enumerate(FING, start=1):
         v = F.get(str(k))
         if v is None:
-            tgt = Vector((fretX(P0 + k - 1) + kx * 0.6, ky - O.get('idleDy', 36), max(kz + O.get('idleDz', -3), O.get('idleZmin', 9)))); kw = dict(cflex=O.get('idleFlex', 0.75), perp=O.get('idlePerp', 1e-5) / HS ** 2)
+            if O.get('hover', True):
+                sref = min(5, max(0, round(sum(v['s'] for v in press) / len(press)) if press else O.get('idleS', 3)))
+                tgt = Vector((fretX(P0 + k - 1) + O.get('dx', 2.0), strY(sref) + O.get('dy', 2.0), O.get('hoverZ', 13))); kw = dict(cflex=O.get('hoverFlex', 0.7), perp=O.get('hoverPerp', 1.5e-5) / HS ** 2)
+            else:
+                tgt = Vector((fretX(P0 + k - 1) + kx * 0.6, ky - O.get('idleDy', 36), max(kz + O.get('idleDz', -3), O.get('idleZmin', 9)))); kw = dict(cflex=O.get('idleFlex', 0.75), perp=O.get('idlePerp', 1e-5) / HS ** 2)
         else: tgt, kw = tgt_of(k, v, kx)
         heads, dirs, err = solve(CH[fname], mwi @ tgt, ZD, **kw); apply(CH[fname], heads, dirs); errs[k] = round(err * 1000 * HS, 1)
     tch = CH['thumb']; cmc = rest[tch[0]]; q = (rest[tch[-1]] - cmc).rotation_difference(mwi @ Vector((fretX(P0 + 0.5) + kx, -22, -26)) - cmc)

@@ -515,11 +515,10 @@ function viewDay(idx, parts) {
   // 5 improviso
   const ti = tz.impro = tomImpro(d.id, d.impro), im = ti.im, q = encodeURIComponent(`${im.estilo} backing track ${im.tom} ${im.bpm} bpm`);
   const nImpro = blocks.length + 1;
-  blocks.push(['impro', 'Improviso sobre base', mins.impro, () => `${tomBar(ti, d.id)}<div class="impro"><div class="kv"><span>Tom</span><b>${esc(im.tom)}</b></div><div class="kv"><span>Escala</span><b>${esc(escNome(im.esc))}</b></div><div class="kv"><span>BPM</span><b>${im.bpm}</b></div><div class="kv"><span>Estilo</span><b>${esc(im.estilo)}</b></div></div>
-    <div class="prog" data-prog="${esc(im.prog.join(','))}">${im.prog.map(c => `<span>${esc(c)}</span>`).join('')}</div>
+  blocks.push(['impro', 'Improviso sobre base', mins.impro, () => `${tomBar(ti, d.id)}<div class="irow"><div class="impro"><div class="kv"><span>Tom</span><b>${esc(im.tom)}</b></div><div class="kv"><span>Escala</span><b>${esc(escNome(im.esc))}</b></div><div class="kv"><span>BPM</span><b>${im.bpm}</b></div><div class="kv"><span>Estilo</span><b>${esc(im.estilo)}</b></div></div>
+    <button class="primary" data-bt="${esc(im.prog.join(','))}" data-bpm="${im.bpm}">Tocar acompanhamento</button><a class="btnlink" href="https://www.youtube.com/results?search_query=${q}" target="_blank" rel="noopener" title="Busca no YouTube; escolha uma faixa no mesmo tom e BPM">Backing track no YouTube</a></div>
     ${d.tarefa ? `<p class="task"><b>Tarefa:</b> ${esc(d.tarefa)}</p>` : `<p>Um acorde por compasso, em loop. Use a escala do dia; termine frases em notas do acorde que está soando.</p>`}
-    <div class="row"><button data-bt="${esc(im.prog.join(','))}" data-bpm="${im.bpm}">Tocar acompanhamento</button><a class="btnlink" href="https://www.youtube.com/results?search_query=${q}" target="_blank" rel="noopener">Buscar backing track no YouTube</a></div>
-    <p class="muted small">O acompanhamento embutido é simples (bateria, baixo e acordes sintetizados). A busca no YouTube não aponta para um vídeo específico: escolha uma faixa no mesmo tom e BPM.</p>${improMapHtml(ti)}${IMP_COMO()}${improExamplesHtml(ti)}${resumoHtml(RESUMO.impro, seen, nImpro)}${resumoHtml(resumoEsc(im.esc), seen, nImpro)}`]);
+    ${improMapHtml(ti)}${improExamplesHtml(ti)}${IMP_COMO()}${resumoHtml(RESUMO.impro, seen, nImpro)}${resumoHtml(resumoEsc(im.esc), seen, nImpro)}`]);
 
   // corpo dos blocos (em ordem, para o resumo saber o que já apareceu)
   const bodies = blocks.map(b => b[3]());
@@ -537,9 +536,34 @@ function viewDay(idx, parts) {
   <button class="done ${rec.done ? 'is' : ''}" data-done="${d.id}">${rec.done ? 'Feito em ' + fmtDate(rec.at) + ' (desfazer)' : 'Marcar dia como feito'}</button></div>${tomDay}</section>`;
   if (parts) return { head, blocks, bodies };
   let h = head;
-  h += `<section class="blocks band">${blocks.map(([k, t, mn], i) => `<article class="block" id="b-${k}"><header><span class="bn">${i + 1}</span><h2>${esc(t)}</h2>${k === 'impro' ? `<span class="mins">${mn} min</span><button class="timer" data-timer="${mn}" data-bk="${k}">Iniciar ${mn}:00</button>` : `<span class="mins" data-timer="${mn}">${mn} min</span>`}</header><div class="body">${bodies[i]}</div></article>`).join('')}</section>`;
+  // blocos: faixa colorida por tipo, navegação por abas e opção de ver um bloco por vez (padrão) ou a página inteira
+  if (DVIEW.day !== d.id) { DVIEW.day = d.id; DVIEW.i = 0; }
+  const mode = dview(), cur = Math.min(DVIEW.i, blocks.length - 1);
+  h += `<nav class="bnav" aria-label="Blocos do dia"><div class="bchips">${blocks.map(([k, t, mn], i) => `<button class="bchip${i === cur ? ' on' : ''}" data-bsel="${i}" style="--bc:${BCOL[k]}"><span class="bn">${i + 1}</span><span class="bt">${esc(t)}</span><small>${mn} min</small></button>`).join('')}</div>
+  <div class="bmode" role="group" aria-label="Como mostrar os blocos"><button class="seg${mode === 'tabs' ? ' on' : ''}" data-dview="tabs">Um bloco por vez</button><button class="seg${mode === 'all' ? ' on' : ''}" data-dview="all">Página inteira</button></div></nav>`;
+  h += `<section class="blocks band mode-${mode}">${blocks.map(([k, t, mn], i) => `<article class="block${i === cur ? ' cur' : ''}" id="b-${k}" data-bi="${i}" style="--bc:${BCOL[k]}"><header class="bband"><span class="bn">${i + 1}</span><h2>${esc(t)}</h2>${k === 'impro' ? `<span class="mins">${mn} min</span><button class="timer" data-timer="${mn}" data-bk="${k}">Iniciar ${mn}:00</button>` : `<span class="mins" data-timer="${mn}">${mn} min</span>`}</header><div class="body">${bodies[i]}</div>
+  <footer class="bfoot">${i ? `<button class="ghost" data-bsel="${i - 1}">← ${esc(blocks[i - 1][1])}</button>` : '<span></span>'}${i < blocks.length - 1 ? `<button class="primary" data-bsel="${i + 1}">Próximo: ${esc(blocks[i + 1][1])} →</button>` : `<button class="primary" data-done-go="${d.id}">Terminei o dia</button>`}</footer></article>`).join('')}</section>`;
   return h;
 }
+const BCOL = { warm: '#f5a524', main: '#4c8dff', apply: '#2fbf71', rev: '#a970ff', teoria: '#22b8cf', impro: '#ff5d8f' };
+const DVIEW = { day: null, i: 0 };
+const dview = () => store.settings.dview === 'all' ? 'all' : 'tabs';
+// mostra o bloco i (no modo um por vez esconde os outros; na página inteira rola até ele)
+function showBlock(i, scroll) {
+  const bs = [...document.querySelectorAll('.blocks .block')]; if (!bs[i]) return; DVIEW.i = i;
+  bs.forEach((b, j) => b.classList.toggle('cur', j === i));
+  document.querySelectorAll('.bchip').forEach((c, j) => c.classList.toggle('on', j === i));
+  if (dview() === 'tabs' && PL_CUR && PL_CUR.root && !bs[i].contains(PL_CUR.root)) plStop(PL_CUR);
+  if (scroll) { const tg = dview() === 'tabs' ? document.querySelector('.bnav') : bs[i]; if (tg) tg.scrollIntoView({ behavior: 'smooth', block: 'start' }); }
+}
+function setDview(v) {
+  store.settings.dview = v; store.settings.v = Date.now(); persist('settings');
+  const sec = document.querySelector('.blocks'); if (sec) { sec.classList.toggle('mode-tabs', v === 'tabs'); sec.classList.toggle('mode-all', v === 'all'); }
+  document.querySelectorAll('[data-dview]').forEach(b => b.classList.toggle('on', b.dataset.dview === v));
+  showBlock(DVIEW.i, v === 'all');
+}
+function hdrH() { const hd = document.querySelector('header.top'); document.documentElement.style.setProperty('--hh', (hd ? hd.offsetHeight : 0) + 'px'); }
+window.addEventListener('resize', hdrH); setTimeout(hdrH, 0);
 function mainTitle(d) { return { scale: 'Escala do dia', tech: 'Técnica principal', chords: 'Acordes e ritmo', quiz: 'Teoria aplicada', ear: 'Treino de ouvido' }[d.main.kind]; }
 function diagHtml(g) {
   const r = resolveDiag(g, g.tuning || userAfin());
@@ -754,7 +778,7 @@ function startTimer(btn) {
     if (TM.left-- <= 0) {
       stopTimer(); btn.textContent = 'Tempo esgotado'; ac(); const t = A.ctx.currentTime; blip(t, 880, 0.4, 0.2); blip(t + 0.25, 1320, 0.4, 0.3);
       if (SES.on) { if (MET.on) schedStop(); runBlock(SES.i + 1); }
-      else { const nx = btn.closest('.block').nextElementSibling; if (nx) nx.scrollIntoView({ behavior: 'smooth', block: 'start' }); }
+      else { const nx = btn.closest('.block').nextElementSibling; if (nx) showBlock(+nx.dataset.bi, true); }
     }
   };
   tick(); TM.id = setInterval(tick, 1000);
@@ -763,7 +787,7 @@ function startSession() { SES.on = true; runBlock(0); }
 function runBlock(i) {
   const bl = [...document.querySelectorAll('.block')][i];
   if (!bl) { endSession(true); return; }
-  SES.i = i; bl.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  SES.i = i; showBlock(i, true);
   const chip = bl.querySelector('[data-met][data-alvo]'); if (chip) loadChip(chip, false);
   startTimer(bl.querySelector('[data-timer]'));
   renderSesBtn();
@@ -819,6 +843,9 @@ document.addEventListener('click', (e) => {
   const t = e.target.closest('button, a'); if (!t) return;
   const ds = t.dataset;
   if (ds.go !== undefined) { location.hash = DAYS[+ds.go].id; return; }
+  if (ds.bsel !== undefined) { showBlock(+ds.bsel, true); return; }
+  if (ds.dview) { setDview(ds.dview); return; }
+  if (ds.doneGo) { const b = document.querySelector(`[data-done="${ds.doneGo}"]`); if (b && !b.classList.contains('is')) b.click(); window.scrollTo({ top: 0, behavior: 'smooth' }); return; }
   if (ds.tompos) { tomPatch(ds.day, ds.tompos, { pc: +ds.pc, lo: +ds.lo }); refreshDay([ds.tompos]); return; }
   if (ds.afset) { setGuitarAfin(ds.afset); return; }
   if (ds.sfxt) { sfx(ds.sfxt, 0, true); return; }

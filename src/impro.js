@@ -34,34 +34,40 @@ function impData(ti) {
 }
 // nome da nota (grafia da escala; se for nota do acorde fora da escala, grafia do acorde)
 function impNome(D, pc, C) { if (D.kd[pc]) return D.kd[pc].nome; const t = C && C.tones.find(x => x.pc === pc); return t ? t.nome : FLAT_NM[pc]; }
-function impCls(D, C, ct, tens, pc) { const t = ct.get(pc), inS = D.scale.has(pc); return t ? (pc === C.root ? 'raiz' : 'alvo') + (inS ? '' : ' fora') : inS ? (tens.has(pc) ? 'tens' : 'pass') : 'oos'; }
+// cor por função no acorde: tônica vermelha, 3ª dourada, 5ª azul, 7ª e outras cores violeta
+const impG = (deg) => deg === 'R' ? 'gr' : /^b?3$/.test(deg) ? 'g3' : /^[b#]?5$/.test(deg) ? 'g5' : 'g7';
+function impCls(D, C, ct, tens, pc) { const t = ct.get(pc), inS = D.scale.has(pc); return t ? (pc === C.root ? 'raiz' : 'alvo') + ' ' + impG(t.deg) + (inS ? '' : ' fora') : inS ? (tens.has(pc) ? 'tens' : 'pass') : 'oos'; }
 function impTens(D, C) { const ct = new Set(C.tones.map(t => t.pc)), s = new Set(); C.tones.forEach(t => { const p = (t.pc + 1) % 12; if (D.scale.has(p) && !ct.has(p)) s.add(p); }); return s; }
-function impAlvosTxt(D, C) { return C.tones.map(t => `${esc(impNome(D, t.pc, C))} <small>(${esc(impGx(t.deg))})</small>${D.scale.has(t.pc) ? '' : '<small class="ifo"> fora da escala</small>'}`).join(' · '); }
+function impAlvosTxt(D, C) { return C.tones.map(t => `<span class="dg ${impG(t.deg)}${D.scale.has(t.pc) ? '' : ' fo'}" title="${esc(impGx(t.deg))}${D.scale.has(t.pc) ? '' : ', fora da escala'}"><b>${esc(impNome(D, t.pc, C))}</b> ${esc(impGx(t.deg))}</span>`).join(''); }
 
 function improMapHtml(ti) {
   const D = impData(ti), tm = TUNINGS[D.U].midi, nm = cordaLabels(D.U);
   const W = IMP_X0 + IMP_FR * IMP_W + 8, H = IMP_Y0 + 5 * IMP_SG + 34, top = IMP_Y0 - 11, hb = 5 * IMP_SG + 22;
-  let s = `<rect x="${IMP_X0}" y="${top}" width="${IMP_FR * IMP_W}" height="${hb}" rx="3" class="iwood"/>`;
+  let s = `<defs><marker id="iah" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#39e0c0"/></marker><marker id="iahw" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#fff"/></marker></defs><rect x="${IMP_X0}" y="${top}" width="${IMP_FR * IMP_W}" height="${hb}" rx="3" class="iwood"/>`;
   for (const f of [3, 5, 7, 9, 15, 17]) s += `<circle cx="${impX(f)}" cy="${IMP_Y0 + 2.5 * IMP_SG}" r="5" class="iinl"/>`;
   s += `<circle cx="${impX(12)}" cy="${IMP_Y0 + 1.5 * IMP_SG}" r="5" class="iinl"/><circle cx="${impX(12)}" cy="${IMP_Y0 + 3.5 * IMP_SG}" r="5" class="iinl"/>`;
   for (let f = 0; f <= IMP_FR; f++) s += `<line x1="${IMP_X0 + f * IMP_W}" x2="${IMP_X0 + f * IMP_W}" y1="${top}" y2="${top + hb}" class="${f ? 'ifr' : 'inut'}"/>`;
   for (let k = 0; k < 6; k++) s += `<line x1="${IMP_X0 - 30}" x2="${IMP_X0 + IMP_FR * IMP_W}" y1="${impY(k)}" y2="${impY(k)}" class="istr" stroke-width="${(2.2 - k * 0.3).toFixed(1)}"/><text x="6" y="${impY(k) + 4}" class="isl">${esc(nm[k])}</text>`;
   for (let f = 1; f <= IMP_FR; f++) s += `<text x="${impX(f)}" y="${H - 6}" class="ifn">${f}</text>`;
+  s += '<g class="iarr"></g>';
   const pcs = new Set(D.scale); D.chords.forEach(c => c.tones.forEach(t => pcs.add(t.pc)));
   const C0 = D.chords[0], ct0 = new Map(C0.tones.map(t => [t.pc, t])), tn0 = impTens(D, C0);
+  // região inicial: a forma das frases de exemplo
+  const shI = Math.max(0, D.shapes.indexOf(impExShape(D))), sh0 = D.shapes[shI];
   for (let k = 0; k < 6; k++) for (let f = 0; f <= IMP_FR; f++) {
     const pc = (tm[k] + f) % 12; if (!pcs.has(pc)) continue;
-    s += `<g class="in ${impCls(D, C0, ct0, tn0, pc)}" data-pc="${pc}" data-k="${k}:${f}" transform="translate(${impX(f)},${impY(k)})"><circle class="ipr" r="12.5"/><circle class="idt" r="10"/><text y="3.8">${ct0.has(pc) ? esc(ct0.get(pc).deg) : ''}</text></g>`;
+    s += `<g class="in ${impCls(D, C0, ct0, tn0, pc)}${sh0 && !sh0.set.has(k + ':' + f) ? ' off' : ''}" data-pc="${pc}" data-k="${k}:${f}" transform="translate(${impX(f)},${impY(k)})"><circle class="ipr" r="12.5"/><circle class="idt" r="10"/><text y="3.8">${ct0.has(pc) ? esc(ct0.get(pc).deg) : ''}</text></g>`;
   }
-  const C = D.chords[0];
+  s += '<g class="ilive"></g>';
+  const C = D.chords[0], C1 = D.chords[1 % D.chords.length];
   return `<div class="imap" data-prog="${esc(D.key)}">
   <div class="ihead"><div class="inow"><span class="ilab">Agora</span><b class="ich">${esc(C.name)}</b><span class="itg">${impAlvosTxt(D, C)}</span><span class="icnt"></span></div>
-  <div class="inext"><span class="ilab">Próximo</span><b class="ich">${esc(D.chords[1 % D.chords.length].name)}</b><span class="itg">${impAlvosTxt(D, D.chords[1 % D.chords.length])}</span><span class="icnt"></span></div>
+  <div class="inext"><span class="ilab">Próximo</span><b class="ich">${esc(C1.name)}</b><span class="itg">${impAlvosTxt(D, C1)}</span><span class="icnt"></span></div>
   <div class="ibeats" aria-hidden="true"><i></i><i></i><i></i><i></i></div></div>
-  <div class="ichips"><span class="muted small">Ver os alvos de cada acorde:</span>${D.chords.map((c, i) => `<button class="ghost${i ? '' : ' on'}" data-ich="${i}">${esc(c.name)}</button>`).join('')}</div>
-  <div class="iboard"><svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Braço com as notas da escala e as notas-alvo do acorde">${s}</svg></div>
-  <div class="ishapes"><span class="muted small">Região:</span><button class="ghost on" data-ishape="-1">Braço todo</button>${D.shapes.map((x, i) => `<button class="ghost" data-ishape="${i}">Forma ${i + 1} <small>casas ${x.lo}–${x.hi}</small></button>`).join('')}</div>
-  <div class="ileg small"><span><i class="lg raiz"></i>tônica do acorde</span><span><i class="lg alvo"></i>outras notas do acorde (alvos)</span><span><i class="lg pass"></i>passagem (escala)</span><span><i class="lg tens"></i>tensão: meio tom acima de uma nota do acorde</span><span><i class="lg fora"></i>nota do acorde fora da escala</span><span><i class="lg prox"></i>alvos do próximo acorde (aparece 2 tempos antes)</span></div>
+  <div class="iprog">${D.chords.map((c, i) => `<button class="ghost${i ? '' : ' on'}" data-ich="${i}" title="Ver os alvos de ${esc(c.name)}">${esc(c.name)}</button>`).join('<span class="isep">›</span>')}</div>
+  <div class="iboard"><svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Braço com as notas da escala, as notas-alvo do acorde e as setas de troca">${s}</svg></div>
+  <div class="ishapes"><span class="muted small">Região:</span><button class="ghost" data-ishape="-1">Braço todo</button>${D.shapes.map((x, i) => `<button class="ghost${i === shI ? ' on' : ''}" data-ishape="${i}">Forma ${i + 1} <small>casas ${x.lo}–${x.hi}</small></button>`).join('')}</div>
+  <div class="ileg small"><span><i class="lg gr"></i>tônica</span><span><i class="lg g3"></i>3ª</span><span><i class="lg g5"></i>5ª</span><span><i class="lg g7"></i>7ª e outras do acorde</span><span><i class="lg pass"></i>passagem</span><span><i class="lg tens"></i>tensão (meio tom acima de nota do acorde)</span><span><i class="lg prox"></i>alvos do próximo acorde + seta: para onde ir (2 tempos antes)</span><span><i class="lg fica"></i>nota comum: fica</span></div>
 </div>`;
 }
 // aplica o acorde atual (cur), a prévia do próximo (nxt, ou null) e a contagem
@@ -82,6 +88,7 @@ function impSet(el, cur, nxt, beat, pre) {
   if (el._nxt !== nk) {
     el._nxt = nk; const np = nk >= 0 ? new Set(N.tones.map(t => t.pc)) : null;
     el.querySelectorAll('.in').forEach(n => n.classList.toggle('prox', !!np && np.has(+n.dataset.pc)));
+    impArrows(el);
   }
   const nb = el.querySelector('.inext'), nn = N || D.chords[(cur + 1) % D.chords.length];
   nb.querySelector('.ich').textContent = nn.name; nb.querySelector('.itg').innerHTML = impAlvosTxt(D, nn);
@@ -101,14 +108,57 @@ function improBeat(key, bar, beat) {
     const cur = bar % n; impSet(el, cur, beat >= 2 ? (cur + 1) % n : null, beat, false);
   });
 }
-function improStop(key) { document.querySelectorAll('.imap').forEach(el => { if (key && el.dataset.prog !== key) return; el.classList.remove('live', 'pre'); impSet(el, el._cur == null ? 0 : el._cur, null, null, false); }); }
+function improStop(key) { document.querySelectorAll('.imap').forEach(el => { if (key && el.dataset.prog !== key) return; el.classList.remove('live', 'pre', 'exlive'); const lv = el.querySelector('.ilive'); if (lv) lv.innerHTML = ''; impSet(el, el._cur == null ? 0 : el._cur, null, null, false); }); }
 document.addEventListener('click', (e) => {
   const b = e.target.closest && e.target.closest('[data-ich],[data-ishape]'); if (!b) return; const el = b.closest('.imap'); if (!el) return;
   if (b.dataset.ich) { if (!el.classList.contains('live')) impSet(el, +b.dataset.ich, null, null, false); return; }
   const k = +b.dataset.ishape, sh = k >= 0 ? IMP[el.dataset.prog].shapes[k] : null;
   el.querySelectorAll('[data-ishape]').forEach(x => x.classList.toggle('on', x === b));
   el.querySelectorAll('.in').forEach(n => n.classList.toggle('off', !!sh && !sh.set.has(n.dataset.k)));
+  impArrows(el);
 });
+// setas da troca: de cada nota do acorde atual (na região visível) para a nota do próximo acorde mais perto (até 3 casas, mesma corda ou vizinha);
+// nota comum aos dois acordes ganha o anel "fica"
+const impXY = (k, f) => [impX(f), impY(k)];
+function impArrows(el) {
+  const g = el.querySelector('.iarr'); if (!g) return;
+  el.querySelectorAll('.in.fica').forEach(n => n.classList.remove('fica'));
+  const D = IMP[el.dataset.prog]; if (!D || el._nxt == null || el._nxt < 0 || el.classList.contains('exlive')) { g.innerHTML = ''; return; }
+  const C = D.chords[el._cur], N = D.chords[el._nxt], cp = new Set(C.tones.map(t => t.pc)), np = new Set(N.tones.map(t => t.pc));
+  const vis = [...el.querySelectorAll('.in:not(.off)')].map(n => { const [k, f] = n.dataset.k.split(':').map(Number); return { n, k, f, pc: +n.dataset.pc }; });
+  const dst = vis.filter(v => np.has(v.pc));
+  let h = '';
+  vis.filter(v => cp.has(v.pc)).forEach(v => {
+    if (np.has(v.pc)) { v.n.classList.add('fica'); return; }
+    let b = null, bc = 1e9;
+    dst.forEach(d => { const df = Math.abs(d.f - v.f), dk = Math.abs(d.k - v.k); if (df > 3 || dk > 1) return; const c = df + dk * 1.6; if (c < bc) { bc = c; b = d; } });
+    if (!b) return;
+    const [x1, y1] = impXY(v.k, v.f), [x2, y2] = impXY(b.k, b.f), L = Math.hypot(x2 - x1, y2 - y1), ux = (x2 - x1) / L, uy = (y2 - y1) / L;
+    const ax = x1 + ux * 12, ay = y1 + uy * 12, bx = x2 - ux * 14, by = y2 - uy * 14, mx = (ax + bx) / 2 - uy * 7, my = (ay + by) / 2 + ux * 7 - (v.k === b.k ? 9 : 0);
+    h += `<path d="M${ax.toFixed(1)} ${ay.toFixed(1)}Q${mx.toFixed(1)} ${my.toFixed(1)} ${bx.toFixed(1)} ${by.toFixed(1)}" marker-end="url(#iah)"/>`;
+  });
+  g.innerHTML = h;
+}
+// trilha da frase de exemplo: anel na nota que soa, rastro das últimas notas e seta para a próxima
+function improNote(P, i) {
+  const key = P.prog.join(','), st = P.tl.steps, spb = { 'semínimas': 1, colcheias: 2, tercinas: 3, semicolcheias: 4 }[P.sub] || 1;
+  document.querySelectorAll('.imap').forEach(el => {
+    if (el.dataset.prog !== key) return; const g = el.querySelector('.ilive'); if (!g) return;
+    if (i < 0) { g.innerHTML = ''; el.classList.remove('exlive'); return; }
+    if (!el.classList.contains('exlive')) { el.classList.add('exlive'); impArrows(el); }
+    const cur = st[i]; if (!cur || cur.s == null) return;
+    let h = '';
+    const tr = []; for (let j = Math.max(0, i - 7); j <= i; j++) if (st[j] && st[j].s != null) tr.push(st[j]);
+    for (let j = 1; j < tr.length; j++) { const [x1, y1] = impXY(tr[j - 1].s, tr[j - 1].f), [x2, y2] = impXY(tr[j].s, tr[j].f); h += `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" class="itrl" style="opacity:${(0.15 + 0.75 * j / tr.length).toFixed(2)}"/>`; }
+    tr.slice(0, -1).forEach((t, j) => { const [x, y] = impXY(t.s, t.f); h += `<circle cx="${x}" cy="${y}" r="5" class="itrd" style="opacity:${(0.2 + 0.6 * j / tr.length).toFixed(2)}"/>`; });
+    // próximo alvo no tempo (primeira nota que cai no próximo tempo)
+    let j = i + 1; while (st[j] && st[j].at % spb) j++;
+    const nx = st[j] || st[0];
+    if (nx && nx !== cur) { const [x1, y1] = impXY(cur.s, cur.f), [x2, y2] = impXY(nx.s, nx.f); if (x1 !== x2 || y1 !== y2) { const L = Math.hypot(x2 - x1, y2 - y1), ux = (x2 - x1) / L, uy = (y2 - y1) / L; h += `<line x1="${(x1 + ux * 15).toFixed(1)}" y1="${(y1 + uy * 15).toFixed(1)}" x2="${(x2 - ux * 16).toFixed(1)}" y2="${(y2 - uy * 16).toFixed(1)}" class="inxa" marker-end="url(#iahw)"/>`; } h += `<circle cx="${x2}" cy="${y2}" r="15" class="inxt"/>`; }
+    const [x, y] = impXY(cur.s, cur.f); h += `<circle cx="${x}" cy="${y}" r="16" class="icur"/>`;
+    g.innerHTML = h;
+  });
+}
 
 // ---------- Frases de exemplo (geradas para a progressão e a escala do dia) ----------
 // alvo por acorde: 'R' tônica (se não estiver na escala, a 3ª, depois a 5ª); 'T' 3ª (no power chord, a 3ª da escala); 'C' qualquer nota do acorde
@@ -137,54 +187,85 @@ function impFill(a, b, len) {
   return [1, 2, 3].map(k => Math.max(0, Math.min(len - 1, Math.round(a + (b - a) * k / 4))));
 }
 function impNear(list, from, avoid) { let bi = -1; list.forEach(i => { if (i === avoid) return; if (bi < 0 || Math.abs(i - from) < Math.abs(bi - from) || (Math.abs(i - from) === Math.abs(bi - from) && i < bi)) bi = i; }); return bi < 0 ? list[0] : bi; }
+// forma das frases: Forma 1 (tônica na 6ª corda) se estiver entre as casas 2 e 15; senão a forma mais perto da casa 5
+function impExShape(D) {
+  const ok = D.shapes.filter(s => s.lo >= 2 && s.hi <= 15);
+  return (D.shapes[0] && D.shapes[0].lo >= 2 && D.shapes[0].hi <= 15 ? D.shapes[0] : ok.sort((a, b) => Math.abs(a.lo - 5) - Math.abs(b.lo - 5))[0]) || D.shapes[0];
+}
 function improPhrases(ti) {
-  const D = impData(ti), n = D.chords.length;
-  // posição: Forma 1 (tônica na 6ª corda) se estiver entre as casas 2 e 12; senão a forma mais perto da casa 5
-  const ok = D.shapes.filter(s => s.lo >= 2 && s.hi <= 15), sh = (D.shapes[0] && D.shapes[0].lo >= 2 && D.shapes[0].hi <= 15 ? D.shapes[0] : ok.sort((a, b) => Math.abs(a.lo - 5) - Math.abs(b.lo - 5))[0]) || D.shapes[0];
+  const D = impData(ti), n = D.chords.length, sh = impExShape(D);
   const P = [...sh.notes].sort((a, b) => a.midi - b.midi).filter((x, i, A) => !i || x.midi !== A[i - 1].midi).map(x => Object.assign({ pc: x.midi % 12 }, x));
-  const idx = (pcs) => P.map((x, i) => pcs.includes(x.pc) ? i : -1).filter(i => i >= 0), mid = Math.floor(P.length / 2);
+  const idx = (pcs) => P.map((x, i) => pcs.includes(x.pc) ? i : -1).filter(i => i >= 0), mid = Math.floor(P.length / 2), len = P.length;
   const ev = (i, tail) => ({ chord: [{ s: P[i].s, f: String(P[i].f) + (tail || '') }] });
+  const CT = D.chords.map(C => { const L = idx(impTarget(D, C, 'C').pcs); return L.length ? L : idx(impTarget(D, C, 'R').pcs).concat(L.length ? [] : [mid]).slice(0, 1); });
+  const tgC = D.chords.map(C => impTarget(D, C, 'C'));
+  const degOf = (C, pc) => { const t = C.tones.find(x => x.pc === pc); return t ? t.deg : ''; };
   const out = [];
-  // 1 e 2: alvo no tempo 1, segurado com vibrato por 3 tempos; no tempo 4, a nota da escala vizinha do próximo alvo
-  for (const kind of ['R', 'T']) {
-    const tg = D.chords.map(C => impTarget(D, C, kind)), T = [];
-    tg.forEach((t, i) => { const L = idx(t.pcs); T.push(L.length ? impNear(L, i ? T[i - 1] : mid) : mid); });
-    const evs = [], seq = [];
+  // Exemplo 1 "fica e troca": uma nota do acorde por compasso, segurada com vibrato; se ela também pertence ao próximo acorde, FICA
+  // (muda só a função dela); senão vai para a nota do próximo acorde mais perto, chegando pela nota vizinha no tempo 4.
+  // Nunca fica mais de 2 acordes seguidos na mesma nota, para a frase andar.
+  {
+    const T = []; let stay = 0;
+    for (let i = 0; i < n; i++) {
+      if (!i) { T.push(impNear(CT[0], mid)); continue; }
+      const pv = T[i - 1];
+      if (CT[i].includes(pv) && stay < 1) { T.push(pv); stay++; } else { T.push(impNear(CT[i], pv, CT[i].length > 1 ? pv : -1)); stay = 0; }
+    }
+    const evs = [], info = [];
     T.forEach((cur, i) => {
-      const nx = T[(i + 1) % n]; let ap = nx > cur ? nx - 1 : nx + 1;
-      if (ap === cur) ap = nx > cur ? nx + 1 : nx - 1;
-      if (ap < 0 || ap >= P.length) ap = nx > 0 ? nx - 1 : nx + 1;
-      if (i) evs.push({ bar: true }); evs.push(ev(cur, '~'), ev(ap)); seq.push([cur, ap]);
+      const nx = T[(i + 1) % n]; let ap;
+      if (nx === cur) ap = cur;
+      else { ap = nx > cur ? nx - 1 : nx + 1; if (ap === cur) ap = nx > cur ? nx + 1 : nx - 1; if (ap < 0 || ap >= len) ap = nx > 0 ? nx - 1 : nx + 1; }
+      if (i) evs.push({ bar: true }); evs.push(ev(cur, '~'), ev(ap));
+      const C = D.chords[i], pc = P[cur].pc;
+      info.push({ chord: C.name, nome: impNome(D, pc, C), deg: degOf(C, pc), fica: i > 0 && T[i - 1] === cur });
     });
-    out.push({ kind, sub: 'semínimas', evs, tg, seq, P });
+    out.push({ kind: 'F', sub: 'semínimas', evs, tg: tgC, T, info, P });
   }
-  // 3: colcheias; nota do acorde nos tempos 1 e 3, passagem pela escala entre elas, chegando no alvo por grau conjunto
-  const CT = D.chords.map(C => idx(impTarget(D, C, 'C').pcs));
-  const A = [], B = []; A[0] = impNear(CT[0], mid);
-  for (let i = 0; i < n; i++) {
-    const a = A[i], dir = i % 2 ? -1 : 1, L = CT[i].filter(x => x !== a);
-    const cand = (d) => L.filter(x => (x - a) * d >= 2 && (x - a) * d <= 4).sort((p, q) => Math.abs(Math.abs(p - a) - 3) - Math.abs(Math.abs(q - a) - 3))[0];
-    let b = cand(dir); if (b === undefined) b = cand(-dir); if (b === undefined) b = L.length ? impNear(L, a) : a;
-    B[i] = b; if (i < n - 1) A[i + 1] = impNear(CT[i + 1], b);
+  // Exemplo 2 "solo": semicolcheias; em cada tempo cai uma nota do acorde que está soando e as 3 notas seguintes passam pela escala
+  // até a próxima nota do acorde, chegando por grau conjunto. A linha muda de direção a cada 2 tempos (sobe e desce como um solo)
+  // e no fim dos compassos pares segura a nota com vibrato (respiro), puxando para o próximo acorde.
+  {
+    const G = []; let a = impNear(CT[0], mid), dir = 1;
+    for (let b = 0; b < n; b++) for (let q = 0; q < 4; q++) {
+      if (!q && b) { a = impNear(CT[b], a, -1); }
+      if (b || q) {
+        if (q) {
+          if (q === 2) dir = -dir;
+          const L = CT[b].filter(x => x !== a), want = (d) => L.filter(x => (x - a) * d >= 2 && (x - a) * d <= 4).sort((p, r) => Math.abs(Math.abs(p - a) - 3) - Math.abs(Math.abs(r - a) - 3))[0];
+          let nb = want(dir); if (nb === undefined) { dir = -dir; nb = want(dir); } if (nb === undefined) nb = L.length ? impNear(L, a) : a;
+          if (b === n - 1 && q === 3) { const h = impNear(CT[b], G[0].a); if (Math.abs(h - a) <= 6 && Math.abs(h - nb) > 0 && Math.abs(nb - G[0].a) > 4) nb = h; }
+          a = nb;
+        }
+      }
+      G.push({ b, q, a });
+    }
+    const evs = [];
+    G.forEach((g, k) => {
+      const nx = G[(k + 1) % G.length].a;
+      if (k && !g.q) evs.push({ bar: true });
+      let ap = nx > g.a ? nx - 1 : nx + 1; if (ap === g.a || ap < 0 || ap >= len) ap = nx > 0 && nx - 1 !== g.a ? nx - 1 : nx + 1;
+      if (nx === g.a) ap = g.a;
+      if (g.q === 3 && g.b % 2 === 1 && Math.abs(ap - g.a) <= 2) evs.push(ev(g.a, '~'), ev(ap));
+      else [g.a, ...impFill(g.a, nx, len)].forEach(x => evs.push(ev(x)));
+    });
+    out.push({ kind: 'S', sub: 'semicolcheias', evs, tg: tgC, G, P });
   }
-  const evs3 = [];
-  for (let i = 0; i < n; i++) {
-    const nx = A[(i + 1) % n];
-    if (i) evs3.push({ bar: true });
-    [A[i], ...impFill(A[i], B[i], P.length), B[i], ...impFill(B[i], nx, P.length)].forEach(k => evs3.push(ev(k)));
-  }
-  out.push({ kind: 'C', sub: 'colcheias', evs: evs3, tg: D.chords.map(C => impTarget(D, C, 'C')), A, B, P });
   return { D, sh, out };
 }
 const IMP_EX = {
-  R: ['Exemplo 1: cair na tônica de cada acorde', 'No tempo 1 de cada compasso, a tônica do acorde que está tocando, segurada com vibrato; no tempo 4, a nota da escala vizinha do próximo alvo, puxando para ele.'],
-  T: ['Exemplo 2: cair na 3ª de cada acorde', 'Mesmo ritmo, agora mirando a 3ª, a nota que diz se o acorde é maior ou menor. Quase sempre ela está a 1 ou 2 casas da 3ª do acorde seguinte.'],
-  C: ['Exemplo 3: linha em colcheias ligando os acordes', 'Notas do acorde nos tempos 1 e 3, notas da escala entre elas, e a chegada no próximo acorde sempre por grau conjunto (a nota vizinha).']
+  F: ['Exemplo 1 · Fica na nota e troca', 'Uma nota do acorde por compasso, segurada com vibrato. Se ela também pertence ao próximo acorde, ela FICA e só muda de função (ex.: a 3ª de um vira a 5ª do outro). Se não pertence, ela anda para a nota do próximo acorde mais perto, chegando pela nota vizinha no tempo 4.'],
+  S: ['Exemplo 2 · Solo rápido em semicolcheias', 'Quatro notas por tempo. A 1ª de cada tempo é sempre uma nota do acorde que está soando; as outras três passam pela escala até a próxima nota do acorde, chegando por grau conjunto. A linha sobe e desce a cada 2 tempos e respira com vibrato no fim dos compassos pares.']
 };
 function improExamplesHtml(ti) {
   let r; try { r = improPhrases(ti); } catch (e) { return ''; }
-  const { D, sh, out } = r, b0 = Math.max(40, Math.round(D.bpm * 0.75 / 5) * 5);
-  return `<h4 class="ihx">Frases de exemplo com a base</h4><p class="small">Todas na Forma ${D.shapes.indexOf(sh) + 1} (casas ${sh.lo}–${sh.hi}). O player toca a base junto e o mapa acima acompanha cada compasso. Ouça uma volta, depois toque junto e por fim faça a sua versão mudando o ritmo e mantendo os alvos.</p>` +
-    out.map((x, i) => `<details class="iex"${i ? '' : ' open'}><summary><b>${IMP_EX[x.kind][0]}</b></summary><p class="small">${IMP_EX[x.kind][1]}</p><p class="small muted">Alvos: ${D.chords.map((C, j) => `<b>${esc(C.name)}</b> ${esc(x.tg[j].txt)}`).join(' · ')}</p>${tabBlock(x.evs, D.U, b0, x.sub, Math.max(b0, D.bpm), { prog: D.chords.map(c => c.name) })}</details>`).join('');
+  const { D, sh, out } = r, fr = `Forma ${D.shapes.indexOf(sh) + 1} (casas ${sh.lo}–${sh.hi})`;
+  const ex1 = out[0], ex2 = out[1];
+  const roteiro = `<div class="iroute">${ex1.info.map((x, i) => `<span class="irs${x.fica ? ' fica' : ''}"><small>${esc(x.chord)}</small><b class="dg ${impG(x.deg || 'x')}">${esc(x.nome)}</b><em>${x.fica ? 'fica · ' : ''}${esc(impGx(x.deg))}</em></span>`).join('<i class="iarw">→</i>')}</div>`;
+  const b2 = Math.max(40, Math.round(D.bpm * 0.6 / 5) * 5);
+  return `<div class="iexs"><h4 class="ihx">Exemplos com a base <small class="muted">· ${fr} · clique para abrir</small></h4>
+  <details class="iex" data-iex="F"><summary><span class="ixt">${IMP_EX.F[0]}</span><span class="ixm">semínimas · ${D.bpm} BPM</span></summary><p class="small">${IMP_EX.F[1]}</p>${roteiro}${tabBlock(ex1.evs, D.U, D.bpm, ex1.sub, D.bpm, { prog: D.chords.map(c => c.name) })}</details>
+  <details class="iex" data-iex="S"><summary><span class="ixt">${IMP_EX.S[0]}</span><span class="ixm">semicolcheias · ${b2} → ${D.bpm} BPM</span></summary><p class="small">${IMP_EX.S[1]}</p>${tabBlock(ex2.evs, D.U, b2, ex2.sub, Math.max(b2, D.bpm), { prog: D.chords.map(c => c.name) })}</details>
+  <p class="small muted">No mapa, durante o exemplo: anel branco = nota que está soando, rastro = caminho que a frase fez, seta branca = para onde ela vai no próximo tempo.</p></div>`;
 }
-const IMP_COMO = () => `<div class="icomo"><p><b>Por onde começar:</b> você não fica preso à tônica. Pode começar e passar por qualquer nota da escala, em qualquer região do braço (as 5 formas cobrem o braço todo). As notas mais firmes para começar e, principalmente, para terminar uma frase ou cair no tempo 1 são as do acorde que está tocando naquele momento: no mapa, a tônica do acorde em vermelho e as outras notas do acorde em laranja. Comece mirando a tônica, depois a 3ª, que diz se o acorde é maior ou menor.</p><p>As demais notas da escala (pontos cinza) servem de passagem entre um alvo e outro. As que têm anel vermelho ficam meio tom acima de uma nota do acorde e soam tensas: use de passagem e resolva meio tom abaixo. Quando o acorde vai mudar, o anel azul mostra os alvos do próximo; vá para o mais perto de onde a sua mão está, muitas vezes a 1 ou 2 casas.</p><p class="src">Fontes: ${srcLinks(['jgTargets', 'pgGuide', 'pgTarget', 'wikiAvoid', 'nct'])}</p></div>`;
+const IMP_COMO = () => `<details class="icomo"><summary><b>Como pensar o improviso</b> <small class="muted">(abrir)</small></summary><p>Você pode passar por qualquer nota da escala, em qualquer região do braço. As notas mais firmes para cair no tempo 1 e para terminar uma frase são as do acorde que está tocando: no mapa, tônica em vermelho, 3ª em amarelo, 5ª em azul e 7ª em roxo. A 3ª é a que mais "canta" o acorde, porque diz se ele é maior ou menor.</p><p>Os pontos cinza são passagem. Os de anel vermelho ficam meio tom acima de uma nota do acorde e soam tensos: use de passagem e resolva meio tom abaixo. Dois tempos antes da troca, os alvos do próximo acorde ganham anel verde-água e as setas mostram o caminho mais curto; a nota com anel branco é comum aos dois acordes e pode ficar parada.</p><p class="src">Fontes: ${srcLinks(['jgTargets', 'pgGuide', 'pgTarget', 'wikiAvoid', 'nct'])}</p></details>`;

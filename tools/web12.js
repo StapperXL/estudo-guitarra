@@ -7,7 +7,7 @@ const { chromium } = require(process.env.PW || 'playwright');
   const p = await b.newPage({ viewport: { width: 1200, height: 900 } }); const errs = [], out = [];
   p.on('pageerror', e => errs.push(e.message)); p.on('console', m => { if (m.type() === 'error' && !/firebase|config/i.test(m.text())) errs.push('console ' + m.text()); });
   const go = async (h) => { await p.evaluate(x => { location.hash = x; }, h); await p.waitForTimeout(400); };
-  await p.goto(url + '#s1d1'); await p.waitForTimeout(800);
+  await p.goto(url + '#s1d1'); await p.waitForTimeout(800); await p.click('[data-dview="all"]'); await p.waitForTimeout(300);
   // 1) mão e dedos no passo a passo
   const W = '#b-warm';
   await p.click(`${W} [data-pstep][data-d="1"]`); await p.waitForTimeout(250); await p.click(`${W} [data-pstep][data-d="1"]`); await p.waitForTimeout(250);

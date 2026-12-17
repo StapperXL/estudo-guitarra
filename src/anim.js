@@ -478,6 +478,7 @@ function plPlay(P, again, tNext) {
     P.lastCnt = 0; live(Math.floor(tt / bar), Math.min(3, Math.floor((tt % bar) / beat)));
     const u = tt / slot; let i = P.tl.steps.findIndex(x => u >= x.at && u < x.at + x.slots); if (i < 0) i = P.tl.steps.length - 1;
     const st = P.tl.steps[i], prog = (u - st.at) / st.slots, el = tt - st.at * slot;
+    if (P.prog && P.idx !== i && typeof improNote === 'function') improNote(P, i);
     setInfo(P, i); drawFrame(P, i, prog, el); P.idx = i; if (P.sc && SC.P === P) scTick(P);
     P.raf = requestAnimationFrame(loop);
   };
