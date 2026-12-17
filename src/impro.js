@@ -61,7 +61,7 @@ function improMapHtml(ti) {
     const pc = (tm[k] + f) % 12; if (!pcs.has(pc)) continue;
     s += `<g class="in ${impCls(D, C0, ct0, tn0, pc)}${sh0 && !sh0.set.has(k + ':' + f) ? ' off' : ''}" data-pc="${pc}" data-k="${k}:${f}" transform="translate(${impX(f)},${impY(k)})"><circle class="ipr" r="12.5"/><circle class="idt" r="10"/><text y="3.8">${ct0.has(pc) ? esc(ct0.get(pc).deg) : ''}</text></g>`;
   }
-  s += '<g class="ilive"></g>';
+  s += '<g class="ilive"></g><g class="iplay"></g>';
   const C = D.chords[0], C1 = D.chords[1 % D.chords.length];
   return `<div class="imap" data-prog="${esc(D.key)}">
   <div class="ihead"><div class="inow"><span class="ilab">Agora</span><b class="ich">${esc(C.name)}</b><span class="itg">${impAlvosTxt(D, C)}</span><span class="icnt"></span></div>
@@ -69,7 +69,9 @@ function improMapHtml(ti) {
   <div class="ibeats" aria-hidden="true"><i></i><i></i><i></i><i></i></div></div>
   <div class="iprog">${D.chords.map((c, i) => `<button class="ghost${i ? '' : ' on'}" data-ich="${i}" title="Ver os alvos de ${esc(c.name)}">${esc(c.name)}</button>`).join('<span class="isep">›</span>')}</div>
   <div class="iboard"><svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Braço com as notas da escala, as notas-alvo do acorde e as setas de troca">${s}</svg></div>
+  <div class="itip small muted">Clique em qualquer nota para ouvir e ver o papel dela no acorde; arraste para tocar uma sequência.</div>
   <div class="ishapes"><span class="muted small">Região:</span><button class="ghost" data-ishape="-1">Braço todo</button>${D.shapes.map((x, i) => `<button class="ghost${i === shI ? ' on' : ''}" data-ishape="${i}">Forma ${i + 1} <small>casas ${x.lo}–${x.hi}</small></button>`).join('')}</div>
+  ${MIC_OK ? `<div class="ilisten"><button class="ghost" data-ilisten>🎸 Tocar junto e ver no braço</button><span class="ilstat small muted">Liga a entrada (Spark 2 ou microfone): cada nota que você toca acende no mapa. Verde = nota do acorde que está soando, branca = passagem da escala, vermelha = fora da escala.</span></div>` : (typeof WEB_APP_URL !== 'undefined' ? `<p class="small muted">Para tocar junto e ver as suas notas acendendo no braço, abra no <a href="${WEB_APP_URL}" target="_blank" rel="noopener">site</a> (o microfone não funciona aqui).</p>` : '')}
   <div class="ileg small"><span><i class="lg gr"></i>tônica</span><span><i class="lg g3"></i>3ª</span><span><i class="lg g5"></i>5ª</span><span><i class="lg g7"></i>7ª e outras do acorde</span><span><i class="lg pass"></i>passagem</span><span><i class="lg tens"></i>tensão (meio tom acima de nota do acorde)</span><span><i class="lg prox"></i>alvos do próximo acorde + seta: para onde ir (2 tempos antes)</span><span><i class="lg fica"></i>nota comum: fica</span></div>
 </div>`;
 }
@@ -108,7 +110,7 @@ function improBeat(key, bar, beat) {
     if (el.dataset.prog !== key || !IMP[key]) return; const n = IMP[key].chords.length;
     el.classList.add('live');
     if (bar < 0) { impSet(el, 0, null, beat, true); return; }
-    const cur = bar % n; impSet(el, cur, beat >= 2 ? (cur + 1) % n : null, beat, false);
+    const cur = bar % n; impSet(el, cur, beat >= 2 ? (cur + 1) % n : null, beat, false); if (typeof impListenBeat === 'function') impListenBeat(el, cur, beat);
   });
 }
 function improStop(key) { document.querySelectorAll('.imap').forEach(el => { if (key && el.dataset.prog !== key) return; el.classList.remove('live', 'pre', 'exlive'); const lv = el.querySelector('.ilive'); if (lv) lv.innerHTML = ''; impSet(el, el._cur == null ? 0 : el._cur, null, null, false); }); }
@@ -336,3 +338,76 @@ document.addEventListener('click', (e) => {
   box.querySelectorAll('[data-itr]').forEach(x => x.classList.toggle('on', x === b));
   box.querySelectorAll('[data-itrp]').forEach(p => { const show = p.dataset.itrp === b.dataset.itr; if (!show && PL_CUR && PL_CUR.root && p.contains(PL_CUR.root)) plStop(PL_CUR); p.hidden = !show; });
 });
+
+// ---------- Tocar junto: a nota que a guitarra toca acende no mapa ----------
+// estável = mesma nota (arredondada) em 3 quadros seguidos; posição: dentro da região escolhida, a mais perto da última nota tocada
+const ILIS = { el: null, sub: null, run: 0, last: null, lastPos: null, trail: [], hit: 0, tot: 0, at: 0 };
+function impPos(el, midi) {
+  const D = IMP[el.dataset.prog]; if (!D) return null; const tm = TUNINGS[D.U].midi, c = [];
+  for (let k = 0; k < 6; k++) { const f = midi - tm[k]; if (f >= 0 && f <= IMP_FR) c.push({ k, f }); }
+  if (!c.length) return null;
+  const off = (p) => { const n = el.querySelector(`.in[data-k="${p.k}:${p.f}"]`); return n ? n.classList.contains('off') : true; };
+  const L = ILIS.lastPos, d = (p) => (off(p) ? 100 : 0) + (L ? Math.abs(p.f - L.f) + Math.abs(p.k - L.k) * 1.5 : Math.abs(p.f - 6));
+  return c.sort((a, b) => d(a) - d(b))[0];
+}
+function impPlayDraw(el) {
+  const g = el.querySelector('.iplay'); if (!g) return; let h = '';
+  const tr = ILIS.trail, n = tr.length;
+  for (let j = 1; j < n; j++) { const [x1, y1] = impXY(tr[j - 1].k, tr[j - 1].f), [x2, y2] = impXY(tr[j].k, tr[j].f); h += `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" class="iptl ${tr[j].c}" style="opacity:${(0.15 + 0.7 * j / n).toFixed(2)}"/>`; }
+  tr.forEach((t, j) => { const [x, y] = impXY(t.k, t.f), last = j === n - 1; h += `<circle cx="${x}" cy="${y}" r="${last ? 17 : 7}" class="ipn ${t.c}${last ? ' cur' : ''}" style="opacity:${last ? 1 : (0.25 + 0.6 * j / n).toFixed(2)}"/>`; });
+  g.innerHTML = h;
+}
+function impListenStat(el) { const s = el.querySelector('.ilstat'); if (!s) return; s.classList.remove('muted'); s.innerHTML = ILIS.tot ? `Nas trocas (tempo 1): <b>${ILIS.hit} de ${ILIS.tot}</b> em nota do acorde novo` : 'Ouvindo… toque com a base ("Tocar acompanhamento" ou um exemplo) para contar os acertos nas trocas.'; }
+function impListenOn(el, on) {
+  const b = el.querySelector('[data-ilisten]');
+  if (ILIS.sub) { IN.subs.delete(ILIS.sub); ILIS.sub = null; }
+  if (ILIS.el && ILIS.el !== el) { const ob = ILIS.el.querySelector('[data-ilisten]'); if (ob) ob.classList.remove('on'); }
+  ILIS.el = on ? el : null; ILIS.trail = []; ILIS.last = null; ILIS.run = 0; ILIS.hit = 0; ILIS.tot = 0; ILIS.cand = null;
+  if (b) { b.classList.toggle('on', on); b.textContent = on ? '■ Parar de ouvir' : '🎸 Tocar junto e ver no braço'; }
+  const g = el.querySelector('.iplay'); if (g) g.innerHTML = '';
+  if (!on) return;
+  ILIS.sub = (ev) => {
+    if (!ILIS.el || !document.body.contains(ILIS.el)) { IN.subs.delete(ILIS.sub); ILIS.sub = null; ILIS.el = null; return; }
+    const m = isFinite(ev.midi) ? Math.round(ev.midi) : null;
+    if (m === null) { ILIS.cand = null; ILIS.run = 0; if (ev.rms < -62) ILIS.last = null; return; }
+    if (m === ILIS.cand) ILIS.run++; else { ILIS.cand = m; ILIS.run = 1; }
+    if (ILIS.run !== 3 || m === ILIS.last) return;
+    ILIS.last = m; const e2 = ILIS.el, D = IMP[e2.dataset.prog], p = impPos(e2, m); if (!D || !p) return;
+    const C = D.chords[e2._cur || 0], pc = ((m % 12) + 12) % 12, c = C.tones.some(t => t.pc === pc) ? 'ok' : D.scale.has(pc) ? 'ps' : 'out';
+    ILIS.lastPos = p; ILIS.at = performance.now(); ILIS.pc = pc;
+    ILIS.trail.push({ k: p.k, f: p.f, c }); if (ILIS.trail.length > 8) ILIS.trail.shift();
+    impPlayDraw(e2);
+  };
+  IN.subs.add(ILIS.sub); impListenStat(el);
+}
+// chamado a cada tempo da base: no tempo 1 de um compasso com troca, vale a nota que está soando (tocada até 350 ms antes ou logo depois)
+function impListenBeat(el, cur, beat) {
+  if (ILIS.el !== el || beat !== 0) return;
+  setTimeout(() => {
+    if (ILIS.el !== el) return; const D = IMP[el.dataset.prog]; if (!D) return;
+    const C = D.chords[cur], ok = ILIS.last !== null && performance.now() - ILIS.at < 900 && C.tones.some(t => t.pc === ILIS.pc);
+    ILIS.tot++; if (ok) ILIS.hit++; impListenStat(el);
+    const s = el.querySelector('.ilstat'); if (s) { s.classList.remove('flash-ok', 'flash-no'); void s.offsetWidth; s.classList.add(ok ? 'flash-ok' : 'flash-no'); }
+  }, 150);
+}
+document.addEventListener('click', async (e) => {
+  const b = e.target.closest && e.target.closest('[data-ilisten]'); if (!b) return; const el = b.closest('.imap'); if (!el) return;
+  if (ILIS.el === el) { impListenOn(el, false); return; }
+  if (!IN.on) { b.disabled = true; b.textContent = 'Ligando a entrada…'; const ok = await inStart(IN.dev); b.disabled = false; if (!ok) { b.textContent = '🎸 Tocar junto e ver no braço'; const s = el.querySelector('.ilstat'); if (s) s.innerHTML = 'Não consegui ligar a entrada de áudio. Veja a página <a href="#entrada">Entrada</a> (permissão do microfone ou Spark 2).'; return; } }
+  impListenOn(el, true);
+});
+
+// ---------- Braço clicável: clicar toca a nota e mostra nome e grau; arrastar toca cada nota por onde passa ----------
+function impTap(el, n) {
+  const D = IMP[el.dataset.prog]; if (!D || !n) return;
+  const [k, f] = n.dataset.k.split(':').map(Number), m = TUNINGS[D.U].midi[k] + f, pc = +n.dataset.pc, C = D.chords[el._cur || 0];
+  if (typeof stopAll === 'function' && !(typeof PL_CUR !== 'undefined' && PL_CUR) && !MET.on) stopAll('tab');
+  ac(); pluck(A.ctx.currentTime + 0.01, m, 0.9);
+  const t = C.tones.find(x => x.pc === pc), papel = t ? `${impGx(t.deg)} de ${C.name}` : D.scale.has(pc) ? 'passagem (escala)' : 'fora da escala';
+  const tip = el.querySelector('.itip'); if (tip) { tip.innerHTML = `<b>${esc(impNome(D, pc, C))}</b> · ${esc(papel)} · casa ${f}, ${esc(cordaLabels(D.U)[k])}`; tip.className = 'itip small ' + (t ? impG(t.deg) : D.scale.has(pc) ? 'gp' : 'gx'); }
+  n.classList.remove('tap'); void n.getBoundingClientRect(); n.classList.add('tap');
+}
+const IDRAG = { on: false, last: null };
+document.addEventListener('pointerdown', (e) => { const n = e.target.closest && e.target.closest('.imap .in'); if (!n) return; const el = n.closest('.imap'); IDRAG.on = true; IDRAG.last = n; impTap(el, n); e.preventDefault(); });
+document.addEventListener('pointermove', (e) => { if (!IDRAG.on) return; const t = document.elementFromPoint(e.clientX, e.clientY), n = t && t.closest && t.closest('.imap .in'); if (n && n !== IDRAG.last) { IDRAG.last = n; impTap(n.closest('.imap'), n); } });
+document.addEventListener('pointerup', () => { IDRAG.on = false; IDRAG.last = null; });
