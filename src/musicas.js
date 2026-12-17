@@ -26,10 +26,10 @@ function viewMusicas() {
      <label class="inline small"><input type="checkbox" id="mus-met"> Metrônomo</label>
      <label class="inline small">Mostrar <select id="mus-stave"><option value="Tab">Só tab</option><option value="ScoreTab">Tab e partitura</option><option value="Score">Só partitura</option></select></label></div>
     <p id="mus-afin" class="tomnote" hidden></p>
-    <div id="mus-board" class="musboard"></div><p id="mus-tec" class="small mustec"></p>
    </div>
+   <div class="muspaper" id="mus-paper"><div id="mus-at"></div></div>
+   <div class="musnow"><div id="mus-board" class="musboard"></div><p id="mus-tec" class="small mustec"></p></div>
    <p class="muted small">Clique numa nota da tab para tocar dali. Arraste sobre a tab para marcar um trecho e ligue "Repetir trecho"; sem trecho marcado, repete a música toda.</p>
-   <div class="muspaper"><div id="mus-at"></div></div>
   </div>
   <p class="src">Leitor de partituras: <a href="https://alphatab.net" target="_blank" rel="noopener">alphaTab</a> (código aberto, licença MPL 2.0). Som: SoundFont Sonivox (licença Apache 2.0).</p></section>`;
 }
@@ -68,22 +68,28 @@ async function musOpen(id) {
   const api = MUS.api = new lib.AlphaTabApi(el, {
     core: { fontDirectory: base + 'font/' },
     display: { scale: innerWidth < 600 ? 0.75 : 0.95, staveProfile: rec.stave || 'Tab' },
-    player: { enablePlayer: true, enableCursor: true, enableUserInteraction: true, soundFont: base + 'soundfont/sonivox.sf3', scrollOffsetY: -($('#mus-top').offsetHeight + 70) }
+    player: { enablePlayer: true, enableCursor: true, enableAnimatedBeatCursor: true, enableUserInteraction: true, soundFont: base + 'soundfont/sonivox.sf3', scrollElement: $('#mus-paper'), scrollOffsetY: -30 }
   });
   api.error.on(e => { msg.textContent = 'Não consegui ler este arquivo' + (e && e.message ? ': ' + e.message : '.') + ' Se for MusicXML, tente exportar em Guitar Pro.'; });
   api.scoreLoaded.on(score => {
     msg.textContent = '';
-    const tr = score.tracks, guit = tr.findIndex(t => t.staves[0] && t.staves[0].isStringed && t.staves[0].tuning.length === 6);
+    const tr = score.tracks, str = (t) => t.staves[0] && t.staves[0].isStringed && t.staves[0].tuning.length >= 4; let guit = tr.findIndex(t => str(t) && t.staves[0].tuning.length === 6); if (guit < 0) guit = tr.findIndex(str);
     const ti = rec.track != null && tr[rec.track] ? rec.track : Math.max(0, guit);
     $('#mus-track').innerHTML = tr.map((t, i) => `<option value="${i}"${i === ti ? ' selected' : ''}>${esc(t.name || 'Faixa ' + (i + 1))}</option>`).join('');
     if (ti !== 0 || tr.length > 1) api.renderTracks([tr[ti]]);
-    musTrack(tr[ti]);
+    musTrack(tr[ti]); musStaveFix(tr[ti]);
   });
   api.playerReady.on(() => { MUS.ready = true; const b = $('#mus-play'); if (b) { b.disabled = false; b.textContent = 'Play'; } musApplyOpts(); });
   api.playerStateChanged.on(e => { const b = $('#mus-play'); if (b && MUS.ready) b.textContent = e.state === 1 ? 'Pausar' : 'Play'; });
   api.playedBeatChanged.on(b => musBeat(b));
   api.beatMouseDown.on(b => musBeat(b));
   api.load(new Uint8Array(rec.data));
+}
+// faixa sem tablatura (voz, teclado, bateria): no modo "Só tab" não haveria nada para desenhar, então mostra a partitura e avisa
+function musStaveFix(t) {
+  const st = t && t.staves[0], sel = $('#mus-stave'); if (!st || !sel) return;
+  const has = st.isStringed && st.tuning.length >= 4; [...sel.options].forEach(o => { if (o.value !== 'Score') o.disabled = !has; });
+  if (!has && sel.value !== 'Score') { sel.value = 'Score'; MUS.api.settings.display.staveProfile = MUS.lib.StaveProfile.Score; MUS.api.updateSettings(); MUS.api.render(); const m = $('#mus-msg'); if (m) m.textContent = 'Esta faixa não tem tablatura (não é de instrumento de cordas). Escolha a faixa da guitarra em "Faixa" para ver a tab.'; }
 }
 // Afinação e capotraste da faixa, comparados com a sua guitarra
 function musTrack(t) {
@@ -143,14 +149,14 @@ document.addEventListener('click', async (e) => {
   const t = e.target.closest('button'); if (!t) return;
   if (t.dataset.musopen) { musOpen(t.dataset.musopen); return; }
   if (t.dataset.musdel) { const id = t.dataset.musdel; if (MUS.rec && MUS.rec.id === id) { musClose(); $('#mus-view').hidden = true; history.replaceState(null, '', '#musicas'); } await musDel(id); musRenderList(); return; }
-  if (t.id === 'mus-play' && MUS.api) { musApplyOpts(); if (MUS.api.playerState !== 1) stopAll('mus'); MUS.api.playPause(); return; }
+  if (t.id === 'mus-play' && MUS.api) { musApplyOpts(); if (MUS.api.playerState !== 1) { stopAll('mus'); const v = $('#mus-view'); if (v) v.scrollIntoView({ behavior: 'smooth', block: 'start' }); } MUS.api.playPause(); return; }
   if (t.id === 'mus-stop' && MUS.api) { MUS.api.stop(); return; }
 });
 document.addEventListener('change', (e) => {
   const t = e.target;
   if (t.id === 'mus-file') { musAdd([...t.files]); t.value = ''; return; }
   if (!MUS.api) return;
-  if (t.id === 'mus-track') { const tr = MUS.api.score.tracks[+t.value]; MUS.api.renderTracks([tr]); musTrack(tr); musSave({ track: +t.value }); return; }
+  if (t.id === 'mus-track') { const tr = MUS.api.score.tracks[+t.value]; MUS.api.renderTracks([tr]); musTrack(tr); musStaveFix(tr); musSave({ track: +t.value }); return; }
   if (t.id === 'mus-stave') { MUS.api.settings.display.staveProfile = MUS.lib.StaveProfile[t.value]; MUS.api.updateSettings(); MUS.api.render(); musSave({ stave: t.value }); return; }
   if (t.id === 'mus-speed') musSave({ speed: +t.value });
   if (t.id === 'mus-alt') musSave({ alt: t.checked });
