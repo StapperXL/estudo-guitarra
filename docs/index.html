@@ -166,7 +166,7 @@ table{border-collapse:collapse;font-size:14px}th,td{border-bottom:1px solid var(
 .settings{display:grid;gap:14px;max-width:520px}.settings label{display:grid;gap:4px;font-weight:600;font-size:14px}
 textarea{width:100%;max-width:640px;font-family:"JetBrains Mono",monospace;font-size:13px}
 .srcs li{margin:4px 0}
-#metbar{position:fixed;left:0;right:0;bottom:0;z-index:30;background:#0d0e10;border-top:1px solid var(--line);padding:8px max(2vw,10px) calc(8px + env(safe-area-inset-bottom));box-shadow:0 -8px 24px rgba(0,0,0,.45)}
+body.nomet #metbar{display:none}.muscats{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0}.muscats small{opacity:.7;margin-left:2px}#metbar{position:fixed;left:0;right:0;bottom:0;z-index:30;background:#0d0e10;border-top:1px solid var(--line);padding:8px max(2vw,10px) calc(8px + env(safe-area-inset-bottom));box-shadow:0 -8px 24px rgba(0,0,0,.45)}
 .mrow{display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:center;max-width:1240px;margin:0 auto}
 .bpmgroup{display:flex;gap:4px;align-items:center}
 .sq{min-width:44px;justify-content:center;padding:0 8px;font-family:"JetBrains Mono",monospace;font-weight:500}
@@ -2506,18 +2506,19 @@ function viewMusicas() {
   const head = `<h1>Minhas músicas</h1><p class="sub">Abra arquivos do Guitar Pro (.gp, .gp3, .gp4, .gp5, .gpx) ou MusicXML (.musicxml, .xml, .mxl) e estude com tab, partitura, player, repetição de trecho e o braço mostrando cada nota.</p>`;
   if (typeof WEB_BUILD === 'undefined') return `<section class="band">${head}<p>Esta página roda na versão do app no navegador, onde o arquivo fica salvo no seu aparelho.</p><a class="btnlink" href="${WEB_APP_URL}#musicas" target="_blank" rel="noopener">Abrir Minhas músicas no navegador</a></section>`;
   return `<section class="band">${head}
-  <label class="drop" id="mus-drop"><input type="file" id="mus-file" accept=".gp,.gp3,.gp4,.gp5,.gpx,.musicxml,.xml,.mxl" multiple><span><b>Escolher arquivo</b> ou arrastar para cá</span><small class="muted">O arquivo fica salvo só neste aparelho. Guitar Pro é o formato mais completo.</small></label>
+  <label class="drop" id="mus-drop"><input type="file" id="mus-file" accept=".gp,.gp3,.gp4,.gp5,.gpx,.musicxml,.xml,.mxl"><span><b>Escolher arquivo</b> ou arrastar para cá</span><small class="muted">Fica salva só uma música por vez neste aparelho: abrir outra substitui a anterior. Guitar Pro é o formato mais completo.</small></label>
   <p id="mus-msg" class="muted" role="status"></p><div id="mus-list" class="muslist"></div>
   <div id="mus-view" hidden>
    <div class="mustop" id="mus-top">
     <h2 id="mus-title"></h2>
     <div class="row musctl"><button class="primary" id="mus-play" disabled>Carregando o som...</button><button class="ghost" id="mus-stop">Parar</button>
-     <label class="inline small">Faixa <select id="mus-track"></select></label>
      <label class="inline small">Andamento <select id="mus-speed">${[25, 40, 50, 60, 70, 75, 80, 85, 90, 95, 100, 110, 125, 150].map(v => `<option value="${v}"${v === 100 ? ' selected' : ''}>${v}%</option>`).join('')}</select></label><span id="mus-bpm" class="mono small"></span>
      <label class="inline small"><input type="checkbox" id="mus-loop"> Repetir trecho</label>
      <label class="inline small"><input type="checkbox" id="mus-count" checked> Contagem</label>
      <label class="inline small"><input type="checkbox" id="mus-met"> Metrônomo</label>
      <label class="inline small">Mostrar <select id="mus-stave"><option value="Tab">Só tab</option><option value="ScoreTab">Tab e partitura</option><option value="Score">Só partitura</option></select></label></div>
+    <div class="muscats" id="mus-cats" role="group" aria-label="Tipo de instrumento"></div>
+    <div class="row musctl"><label class="inline small">Faixa <select id="mus-track"></select></label></div>
     <p id="mus-afin" class="tomnote" hidden></p>
    </div>
    <div class="muspaper" id="mus-paper"><div id="mus-at"></div></div>
@@ -2537,26 +2538,27 @@ async function musRenderList() {
   all.sort((a, b) => b.at - a.at);
   el.innerHTML = all.length ? all.map(r => `<div class="musitem${MUS.rec && MUS.rec.id === r.id ? ' on' : ''}"><button class="linkbtn" data-musopen="${esc(r.id)}">${esc(r.name)}</button><span class="muted small">${fmtKB(r.size)} · ${musDate(r.at)}</span><button class="ghost sq" data-musdel="${esc(r.id)}" aria-label="Apagar ${esc(r.name)}">×</button></div>`).join('') : '<p class="muted">Nenhum arquivo ainda.</p>';
 }
+// uma música por vez: a nova substitui a anterior (nada fica empilhado)
 async function musAdd(files) {
-  const msg = $('#mus-msg'); let last = null;
+  const msg = $('#mus-msg'); let last = null; files = files.slice(-1);
   for (const f of files) {
     if (!MUS_EXT.test(f.name)) { msg.textContent = `${f.name}: formato não aceito. Use .gp, .gp3, .gp4, .gp5, .gpx, .musicxml, .xml ou .mxl.`; continue; }
     if (f.size > MUS_MAX) { msg.textContent = `${f.name}: arquivo grande demais (máximo 20 MB).`; continue; }
     const rec = { id: Date.now().toString(36) + Math.random().toString(36).slice(2, 6), name: f.name, size: f.size, at: Date.now(), data: await f.arrayBuffer() };
-    try { await musPut(rec); last = rec.id; msg.textContent = `${f.name} salvo neste aparelho.`; } catch (e) { msg.textContent = 'Não consegui salvar o arquivo neste navegador.'; }
+    try { musClose(); const old = await musAll(); for (const o of old) await musDel(o.id); await musPut(rec); last = rec.id; msg.textContent = `${f.name} aberto (substituiu a música anterior).`; } catch (e) { msg.textContent = 'Não consegui salvar o arquivo neste navegador.'; }
   }
   await musRenderList(); if (last) musOpen(last);
 }
-function musClose() { if (MUS.api) { try { MUS.api.stop(); MUS.api.destroy(); } catch (e) { } } MUS.api = null; MUS.rec = null; MUS.ready = false; }
+function musClose() { MUS.gen = (MUS.gen || 0) + 1; if (MUS.api) { try { MUS.api.stop(); MUS.api.destroy(); } catch (e) { } } const el = $('#mus-at'); if (el) el.innerHTML = ''; MUS.api = null; MUS.rec = null; MUS.ready = false; }
 async function musLib() { if (!MUS.lib) MUS.lib = await import(new URL('alphatab/alphaTab.min.mjs', document.baseURI).href); return MUS.lib; }
 async function musOpen(id) {
   const rec = await musGet(id), msg = $('#mus-msg'); if (!rec) { msg.textContent = 'Arquivo não encontrado neste aparelho.'; return; }
-  musClose(); MUS.rec = rec; musRenderList();
+  musClose(); MUS.rec = rec; const gen = MUS.gen; musRenderList();
   if (location.hash !== '#musica-' + encodeURIComponent(id)) history.replaceState(null, '', '#musica-' + encodeURIComponent(id));
   $('#mus-view').hidden = false; $('#mus-title').textContent = rec.name; $('#mus-afin').hidden = true; $('#mus-board').innerHTML = ''; $('#mus-tec').textContent = '';
   msg.textContent = 'Carregando o leitor...';
   let lib; try { lib = await musLib(); } catch (e) { msg.textContent = 'Não consegui carregar o leitor de partituras. Confira a internet e tente de novo.'; return; }
-  const base = new URL('alphatab/', document.baseURI).href, el = $('#mus-at'); if (!el || MUS.rec !== rec) return;
+  const base = new URL('alphatab/', document.baseURI).href, el = $('#mus-at'); if (!el || MUS.rec !== rec || MUS.gen !== gen) return;
   $('#mus-stave').value = rec.stave || 'Tab'; $('#mus-speed').value = String(rec.speed || 100);
   const api = MUS.api = new lib.AlphaTabApi(el, {
     core: { fontDirectory: base + 'font/' },
@@ -2579,11 +2581,27 @@ function musLoaded(api, rec, score) {
     $('#mus-msg').textContent = '';
     const tr = score.tracks, str = (t) => musModes(t).Tab; let guit = tr.findIndex(t => str(t) && t.staves[0].tuning.length === 6); if (guit < 0) guit = tr.findIndex(str);
     const ti = rec.track != null && tr[rec.track] ? rec.track : Math.max(0, guit);
-    $('#mus-track').innerHTML = tr.map((t, i) => `<option value="${i}"${i === ti ? ' selected' : ''}>${esc(t.name || 'Faixa ' + (i + 1))}</option>`).join('');
+    musCats(tr, ti);
     // escolhe o modo que a faixa consegue mostrar ANTES de desenhar (o leitor quebra com "staves" quando o modo não tem nada para desenhar)
     musProfile(tr[ti], rec.stave || 'Tab', true); api.renderTracks([tr[ti]]);
     musTrack(tr[ti]);
 }
+// Faixas separadas por instrumento: Guitarra, Baixo, Bateria, Voz e Outros
+const MUS_CAT = [['gtr', 'Guitarra'], ['bass', 'Baixo'], ['drum', 'Bateria'], ['voz', 'Voz'], ['out', 'Outros']];
+function musCat(t) {
+  const st = t.staves[0] || {}, nm = (t.name || '') + ' ' + (t.shortName || ''), pi = t.playbackInfo || {}, pg = pi.program, n = (st.tuning || []).length;
+  if (t.isPercussion || st.isPercussion || pi.primaryChannel === 9 || /drum|bateria|percus/i.test(nm)) return 'drum';
+  if (/\b(vo[cz]|vocals?|voice|voz|singer|lyrics?)\b/i.test(nm) || [52, 53, 54, 85].includes(pg)) return 'voz';
+  if (/bass|baixo/i.test(nm) || (pg >= 32 && pg <= 39) || (st.isStringed && n >= 4 && n <= 5)) return 'bass';
+  if ((st.isStringed && n >= 6 && musModes(t).Tab) || (pg >= 24 && pg <= 31) || /guit|guitarra|gtr/i.test(nm)) return 'gtr';
+  return 'out';
+}
+function musCats(tr, ti) {
+  const c = musCat(tr[ti]), cnt = {}; tr.forEach(t => { const k = musCat(t); cnt[k] = (cnt[k] || 0) + 1; });
+  $('#mus-cats').innerHTML = MUS_CAT.filter(([k]) => cnt[k]).map(([k, l]) => `<button class="seg${k === c ? ' on' : ''}" data-muscat="${k}">${l} <small>${cnt[k]}</small></button>`).join('');
+  $('#mus-track').innerHTML = tr.map((t, i) => [t, i]).filter(([t]) => musCat(t) === c).map(([t, i]) => `<option value="${i}"${i === ti ? ' selected' : ''}>${esc(t.name || 'Faixa ' + (i + 1))}</option>`).join('');
+}
+function musPick(i) { const tr = MUS.api.score.tracks, t = tr[i]; musCats(tr, i); musProfile(t, (MUS.rec && MUS.rec.stave) || 'Tab'); MUS.api.renderTracks([t]); musTrack(t); musSave({ track: i }); }
 // Modos possíveis para a faixa: tab só se a faixa tiver tablatura; partitura só se tiver pauta. Um modo vazio quebra o leitor.
 function musModes(t) {
   const st = t && t.staves[0]; if (!st) return { Tab: false, ScoreTab: false, Score: true };
@@ -2595,14 +2613,14 @@ function musProfile(t, want, silent) {
   if (sel) { [...sel.options].forEach(o => { o.disabled = !ok[o.value]; }); sel.value = use; }
   const prof = use === 'Score' && !ok.Tab && !(t.staves[0] && t.staves[0].showStandardNotation !== false) ? 'Default' : use;
   MUS.api.settings.display.staveProfile = lib.StaveProfile[prof]; MUS.api.updateSettings();
-  const m = $('#mus-msg'); if (m) m.textContent = use !== want && !silent ? (ok.Tab ? 'Esta faixa não tem partitura; mostrando a tab.' : 'Esta faixa não tem tablatura (não é de instrumento de cordas). Escolha a faixa da guitarra em "Faixa" para ver a tab.') : (use !== want ? (ok.Tab ? '' : 'Esta faixa não tem tablatura. Escolha a faixa da guitarra em "Faixa" para ver a tab.') : '');
+  const m = $('#mus-msg'); if (m) m.textContent = use !== want && !silent ? (ok.Tab ? 'Esta faixa não tem partitura; mostrando a tab.' : 'Esta faixa não tem tablatura. Para ver a tab, escolha a seção Guitarra ou Baixo.') : (use !== want ? (ok.Tab ? '' : 'Esta faixa não tem tablatura. Para ver a tab, escolha a seção Guitarra ou Baixo.') : '');
   return use;
 }
 // Afinação e capotraste da faixa, comparados com a sua guitarra
 function musTrack(t) {
   MUS.tk = null; const st = t && t.staves[0], box = $('#mus-afin');
   musBpm();
-  if (!st || !st.isStringed) { box.hidden = false; box.textContent = 'Esta faixa não é de instrumento de cordas; o braço fica desligado.'; $('#mus-board').innerHTML = ''; return; }
+  if (!st || !musModes(t).Tab) { box.hidden = false; box.textContent = 'Esta faixa não tem tablatura (voz, bateria ou teclado): mostra a partitura e o braço fica desligado.'; $('#mus-board').innerHTML = ''; return; }
   const n = st.tuning.length, midi = st.tuning.slice().reverse();
   if (n !== 6) { box.hidden = false; box.textContent = `Esta faixa tem ${n} cordas; por enquanto o braço animado mostra só guitarras de 6 cordas.`; $('#mus-board').innerHTML = ''; return; }
   const k = afinKeyFor(midi, 'Afinação do arquivo'), U = userAfin(), u = uniformDiff(TUNINGS[k].midi, TUNINGS[U].midi);
@@ -2632,7 +2650,7 @@ function musBeat(beat) {
   const tk = MUS.tk, board = $('#mus-board'); if (!tk || !board || !beat) return;
   const map = {}; for (let pc = 0; pc < 12; pc++) map[pc] = { nome: (afinOff(TUNINGS[tk.k].midi) < 0 ? FLAT_NM : SHARP)[pc], grau: '' };
   const t = TUNINGS[tk.k].midi, notes = [], seen = new Map();
-  const add = (n, cur) => { if (n.isDead || n.string < 1 || n.string > 6) return; const s = n.string - 1, k = s + ':' + n.fret; if (seen.has(k)) { if (cur) seen.get(k).cur = true; return; } const o = { s, f: n.fret, midi: t[s] + tk.capo + n.fret, cur }; seen.set(k, o); notes.push(o); };
+  const add = (n, cur) => { if (!Number.isFinite(n.fret) || n.isDead || n.string < 1 || n.string > 6) return; const s = n.string - 1, k = s + ':' + n.fret; if (seen.has(k)) { if (cur) seen.get(k).cur = true; return; } const o = { s, f: n.fret, midi: t[s] + tk.capo + n.fret, cur }; seen.set(k, o); notes.push(o); };
   const bar = beat.voice.bar;
   bar.voices.forEach(v => v.beats.forEach(b => b.notes.forEach(n => add(n, false))));
   beat.notes.forEach(n => add(n, true));
@@ -2660,6 +2678,7 @@ document.addEventListener('click', async (e) => {
   const t = e.target.closest('button'); if (!t) return;
   if (t.dataset.musopen) { musOpen(t.dataset.musopen); return; }
   if (t.dataset.musdel) { const id = t.dataset.musdel; if (MUS.rec && MUS.rec.id === id) { musClose(); $('#mus-view').hidden = true; history.replaceState(null, '', '#musicas'); } await musDel(id); musRenderList(); return; }
+  if (t.dataset.muscat && MUS.api && MUS.api.score) { const i = MUS.api.score.tracks.findIndex(x => musCat(x) === t.dataset.muscat); if (i >= 0) musPick(i); return; }
   if (t.id === 'mus-play' && MUS.api) { musApplyOpts(); if (MUS.api.playerState !== 1) { stopAll('mus'); const v = $('#mus-view'); if (v) v.scrollIntoView({ behavior: 'smooth', block: 'start' }); } MUS.api.playPause(); return; }
   if (t.id === 'mus-stop' && MUS.api) { MUS.api.stop(); return; }
 });
@@ -2667,7 +2686,7 @@ document.addEventListener('change', (e) => {
   const t = e.target;
   if (t.id === 'mus-file') { musAdd([...t.files]); t.value = ''; return; }
   if (!MUS.api) return;
-  if (t.id === 'mus-track') { const tr = MUS.api.score.tracks[+t.value]; musProfile(tr, (MUS.rec && MUS.rec.stave) || $('#mus-stave').value); MUS.api.renderTracks([tr]); musTrack(tr); musSave({ track: +t.value }); return; }
+  if (t.id === 'mus-track') { musPick(+t.value); return; }
   if (t.id === 'mus-stave') { const tr = MUS.api.tracks[0]; musSave({ stave: musProfile(tr, t.value) }); MUS.api.render(); return; }
   if (t.id === 'mus-speed') musSave({ speed: +t.value });
   if (t.id === 'mus-alt') musSave({ alt: t.checked });
@@ -4278,6 +4297,8 @@ function route() {
   document.querySelectorAll('nav a').forEach(a => a.classList.toggle('on', a.getAttribute('href') === '#' + hsh || (hsh.startsWith('tec-') && a.getAttribute('href') === '#tecnicas') || (hsh.startsWith('s') && /^s\d+d\d$/.test(hsh) && a.getAttribute('href') === '#hoje')));
   const wasSes = SES.on; if (wasSes) { sesSave(); SES.on = false; stopTimer(); renderSesBar(); }
   stopAll(); musClose(); cloud.dirty = false;
+  // Minhas músicas tem metrônomo e contagem próprios: a barra do metrônomo geral some lá
+  const nomet = hsh === 'musicas' || hsh.startsWith('musica-'); document.body.classList.toggle('nomet', nomet); document.documentElement.style.setProperty('--mbh', nomet ? '0px' : (($('#metbar') || {}).offsetHeight || 0) + 'px');
   for (const k of Object.keys(PL)) delete PL[k];
   if (hsh === 'plano') main.innerHTML = viewPlan();
   else if (hsh === 'revisao') main.innerHTML = viewReview();

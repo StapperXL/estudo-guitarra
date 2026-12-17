@@ -11,7 +11,7 @@ const { chromium } = require(process.env.PW || 'playwright');
   const info = () => p.evaluate(() => { const nums = [...document.querySelectorAll('#mus-board .fnum')].map(x => +x.textContent); return `faixa "${document.querySelector('#mus-track').selectedOptions[0].text}" modo ${document.querySelector('#mus-stave').value} | msg "${document.querySelector('#mus-msg').textContent}" | braço até casa ${Math.max(0, ...nums)} | tab ${Math.round(document.querySelector('#mus-at').getBoundingClientRect().height)}px`; });
   out.push('aberto: ' + await info());
   for (const [tr, md] of [[2, 'Tab'], [0, 'Tab'], [1, 'Tab'], [1, 'ScoreTab'], [2, 'Tab']]) {
-    await p.selectOption('#mus-track', String(tr)); await p.waitForTimeout(1500);
+    await p.click(tr === 0 ? '[data-muscat="voz"]' : '[data-muscat="gtr"]'); await p.waitForTimeout(800); if (tr) { await p.selectOption('#mus-track', String(tr)); await p.waitForTimeout(1500); }
     if (await p.$eval('#mus-stave', (s, m) => !s.querySelector(`[value="${m}"]`).disabled, md)) { await p.selectOption('#mus-stave', md); await p.waitForTimeout(1500); }
     out.push(`faixa ${tr}/${md}: ` + await info());
   }
