@@ -747,12 +747,14 @@ function viewSettings() {
 }
 
 // ---------- Roteamento ----------
+// Entrada sempre à vista no canto superior direito, com o estado (ligada/desligada)
+function inPill() { const el = $('#inpill'); if (!el) return; const on = typeof IN !== 'undefined' && IN.on; el.classList.toggle('on', on); el.classList.toggle('cur', location.hash === '#entrada'); el.innerHTML = `<span class="d"></span>🎸 Entrada<span class="t"> · ${on ? 'ligada' : 'desligada'}</span>`; }
 function route() {
   const hsh = location.hash.slice(1) || 'hoje';
   const main = $('#main'); syncAfin();
   document.querySelectorAll('nav a').forEach(a => a.classList.toggle('on', a.getAttribute('href') === '#' + hsh || (hsh.startsWith('tec-') && a.getAttribute('href') === '#tecnicas') || (hsh.startsWith('s') && /^s\d+d\d$/.test(hsh) && a.getAttribute('href') === '#hoje')));
   const wasSes = SES.on; if (wasSes) { sesSave(); SES.on = false; stopTimer(); renderSesBar(); }
-  stopAll(); musClose(); cloud.dirty = false;
+  stopAll(); musClose(); cloud.dirty = false; inPill();
   // Minhas músicas tem metrônomo e contagem próprios: a barra do metrônomo geral some lá
   const nomet = hsh === 'musicas' || hsh.startsWith('musica-'); document.body.classList.toggle('nomet', nomet); document.documentElement.style.setProperty('--mbh', nomet ? '0px' : (($('#metbar') || {}).offsetHeight || 0) + 'px');
   for (const k of Object.keys(PL)) delete PL[k];

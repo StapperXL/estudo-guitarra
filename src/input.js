@@ -59,7 +59,8 @@ function inAnalyze(frame, t, pk) {
   IN.subs.forEach(fn => { try { fn(ev); } catch (e) { } });
 }
 
-async function inStart(devId) {
+async function inStart(devId) { const ok = await inStart0(devId); if (typeof inPill === 'function') inPill(); return ok; }
+async function inStart0(devId) {
   IN.err = '';
   if (!MIC_OK) { IN.err = 'sem-permissao'; return false; }
   ac(); inStop();
@@ -100,6 +101,7 @@ function inStop() {
   [IN.src, IN.gainN, IN.monG, IN.node, IN.an].forEach(n => { if (n) try { n.disconnect(); } catch (e) { } });
   clearTimeout(IN.pollT);
   Object.assign(IN, { on: false, stream: null, src: null, node: null, an: null, gainN: null, monG: null, pitch: null, rms: -120, peak: -120 });
+  if (typeof inPill === 'function') inPill();
 }
 async function inListDevices() {
   try { const l = await navigator.mediaDevices.enumerateDevices(); IN.devices = l.filter(d => d.kind === 'audioinput' && d.deviceId !== 'communications'); } catch (e) { IN.devices = []; }
