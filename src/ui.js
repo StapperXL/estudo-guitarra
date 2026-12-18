@@ -231,7 +231,7 @@ function fretboard(notes, opts) {
   const hi = voicing ? Math.max(maxF, start + 4) : Math.min(24, Math.max(12, maxF, opts.hi || 0));
   const FW = 58, SH = 30, X0 = start === 0 || voicing ? 58 : 40, Y0 = 26, n = hi - start, W = X0 + n * FW + 16, H = Y0 + SH * 5 + 44;
   const lx = (k) => X0 + (k - start) * FW, sy = (s) => Y0 + (5 - s) * SH;
-  let g = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Diagrama do braço" class="fb" style="max-width:${Math.round(W * 1.15)}px">`;
+  let g = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Diagrama do braço" class="fb" style="max-width:${Math.round(W * 1.8)}px">`;
   g += `<rect x="${X0}" y="${Y0 - 12}" width="${n * FW}" height="${SH * 5 + 24}" rx="3" class="wood"/>`;
   for (let k = start + 1; k <= hi; k++) {
     const cx = (lx(k - 1) + lx(k)) / 2, my = Y0 + SH * 2.5;

@@ -111,7 +111,7 @@ function animBoard(tl, tuning, ctx, hand) {
   const hf = []; (hand || []).forEach(h => { if (h.notes.some(n => n.f > 0) || (h.sup && h.sup.length)) { hf.push(h.p, Math.min(22, h.p + 3)); } });
   const P = [...pos.values()], g = geom(P.map(p => p.f).concat(hf)), tm = TUNINGS[tuning].midi;
   const u = g.uid = Math.random().toString(36).slice(2, 7);
-  let h = `<svg viewBox="0 -50 ${g.W} ${g.H + 50}" class="fb anim" style="max-width:${Math.round(g.W * 1.45)}px" role="img" aria-label="Braço animado">`;
+  let h = `<svg viewBox="0 -14 ${g.W} ${g.H + 14}" class="fb anim" style="max-width:${Math.round(g.W * 1.8)}px" role="img" aria-label="Braço animado">`;
   h += `<rect x="${g.X0}" y="${g.Y0 - 12}" width="${g.lx(g.hi) - g.X0}" height="${g.SH * 5 + 24}" rx="3" class="wood"/>`;
   for (let k = g.start + 1; k <= g.hi; k++) {
     const cx = (g.lx(k - 1) + g.lx(k)) / 2, my = g.Y0 + g.SH * 2.5;
