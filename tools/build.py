@@ -3,7 +3,7 @@ import hashlib, json, os, re, sys
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 SRC = os.path.join(ROOT, 'src') + '/'
 WEB_URL = os.environ.get('WEB_URL', 'https://stapperxl.github.io/estudo-guitarra/')
-COMMON = ['core.js', 'content.js', 'resumos.js', 'aplic.js', 'plan.js', 'logic.js', 'transp.js', 'afin.js', 'anim.js', 'input.js', 'musicas.js', 'impro.js']
+COMMON = ['core.js', 'sfxdata.js', 'content.js', 'resumos.js', 'aplic.js', 'plan.js', 'logic.js', 'transp.js', 'afin.js', 'anim.js', 'input.js', 'musicas.js', 'impro.js']
 EXTRA = [f for f in ['score.js', 'rec.js', 'extras.js'] if os.path.exists(SRC + f)]
 rd = lambda f: open(SRC + f, encoding='utf-8').read()
 shell = rd('shell.html')
@@ -15,11 +15,11 @@ def build(files, head=''):
 
 # 1) app do Claude
 os.makedirs(os.path.join(ROOT, 'build'), exist_ok=True)
-code = build(COMMON + EXTRA + ['ui.js'], f"const NO_MIC = true; const WEB_APP_URL = {json.dumps(WEB_URL)};\n")
+code = build(COMMON + EXTRA + ['prat.js', 'ui.js'], f"const NO_MIC = true; const WEB_APP_URL = {json.dumps(WEB_URL)};\n")
 open(os.path.join(ROOT, 'build', 'claude-app.html'), 'w', encoding='utf-8').write(shell.replace('/*__CODE__*/', code))
 
 # 2) site
-code = build(COMMON + EXTRA + ['cloudweb.js', 'ui.js'], f"const WEB_BUILD = true; const WEB_APP_URL = {json.dumps(WEB_URL)};\n")
+code = build(COMMON + EXTRA + ['cloudweb.js', 'prat.js', 'ui.js'], f"const WEB_BUILD = true; const WEB_APP_URL = {json.dumps(WEB_URL)};\n")
 fonts = ''.join(f"@font-face{{font-family:'{fam}';font-style:normal;font-weight:{w};font-display:swap;src:url(fonts/{fn}-latin-{w}-normal.woff2) format('woff2')}}"
                 for fam, fn, ws in [('Inter', 'inter', [400, 500, 600, 700]), ('JetBrains Mono', 'jetbrains-mono', [400, 500, 600])] for w in ws)
 web = shell

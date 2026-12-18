@@ -352,6 +352,7 @@ function plRoot(id) { return document.querySelector(`[data-pl="${id}"]`); }
 function plBind(P) { P.root = plRoot(P.id); if (!P.root) return false; const hc = P.root.querySelector('[data-phand]'); P.showHand = !hc || hc.checked; P.h3dEl = P.root.querySelector('.h3d'); h3dPreload(P); P.fxl = P.root.querySelector('.fxl'); P.strs = [...P.root.querySelectorAll('[data-str]')].sort((a, b) => a.dataset.str - b.dataset.str); return true; }
 function plStop(P, keep) {
   if (!P) return; if (P.sc && typeof SC !== 'undefined' && SC.P === P) scEnd(P, true); P.playing = false; cancelAnimationFrame(P.raf);
+  if (typeof pratFlush === 'function') pratFlush(); // o que foi tocado até a pausa já fica salvo
   if (A.out && P.bus) { try { P.bus.gain.setTargetAtTime(0, A.ctx.currentTime, 0.02); } catch (e) { } }
   if (P.root) { const b = P.root.querySelector('[data-pplay]'); if (b) b.textContent = 'Play'; }
   if (!keep && P.root && P.fxl) { P.idx = -1; P.lastIdx = null; drawFrame(P, -1, 0, 0); setInfo(P, -1); }
@@ -384,7 +385,7 @@ function ladPass(P, sum) {
   else { L.fim = true; ladShow(P); }
 }
 function plPlay(P, again, tNext) {
-  ac(); if (PL_CUR && PL_CUR !== P) plStop(PL_CUR); if (!again) stopAll('pl'); else if (MET.on) schedStop(); if (!plBind(P)) return;
+  ac(); sfxLoad(); if (PL_CUR && PL_CUR !== P) plStop(PL_CUR); if (!again) stopAll('pl'); else if (MET.on) schedStop(); if (!plBind(P)) return;
   const bpm = +P.root.querySelector('[data-pbpm]').value, slot = 60 / bpm / SUBN(P.sub);
   // again 'up': a escada subiu o BPM, então a volta nova ganha 1 compasso de contagem no andamento novo
   const cnt = again === 'up' || (!again && P.root.querySelector('[data-pcnt]').checked), clk = P.root.querySelector('[data-pclk]').checked;
@@ -420,6 +421,7 @@ function plPlay(P, again, tNext) {
         P.ended = true; P.lastCnt = 0;
         const sum = P.sc && SC.P === P ? scEnd(P, true) : null;
         ladPass(P, sum);
+        if (typeof pratLap === 'function') pratLap(P, sum ? (sum.full && sum.acc !== null && sum.acc >= LAD_OK) : true);
         const gr = sfxGrade(sum); if (gr) sfx(gr);
         // troca de BPM: a subida termina no tempo 1 da contagem no andamento novo
         if (P.lad && P.lad.up && rep()) sfx('bpm', P.next - 0.2);
@@ -459,7 +461,18 @@ function sfxGrade(sum) {
 function sfx(kind, at, force) {
   if (window.__sfxLog) window.__sfxLog.push({ k: kind, at: at || null, now: A.ctx ? A.ctx.currentTime : 0 });
   const vol = sfxVol() || (force ? SFX_DEF : 0); if (!vol) return; ac();
-  sfxSynth(kind, A.ctx, A.out, Math.max(at || 0, A.ctx.currentTime + 0.02), vol);
+  const t = Math.max(at || 0, A.ctx.currentTime + 0.02);
+  // sons escolhidos pelo usuário: galinha (falha), "airport open" (subiu o BPM), victory (sucesso, 100% ou passou)
+  const smp = kind === 'pass' ? 'win' : kind, buf = SFXB.buf[smp];
+  if (buf) { const src = A.ctx.createBufferSource(), g = A.ctx.createGain(); src.buffer = buf; g.gain.value = vol * (SFX_GAIN[smp] || 1); src.connect(g); g.connect(A.out); src.start(kind === 'bpm' ? A.ctx.currentTime + 0.02 : t); return; }
+  sfxLoad(); sfxSynth(kind, A.ctx, A.out, t, vol);
+}
+const SFXB = { buf: {}, p: null }, SFX_GAIN = { fail: 1, bpm: 0.5, win: 0.8 }; window.__SFXB = SFXB;
+// decodifica os mp3 embutidos uma vez (na primeira vez que o som é preciso, ou quando o player começa)
+function sfxLoad() {
+  if (SFXB.p || typeof SFX_MP3 === 'undefined' || !A.ctx) return SFXB.p;
+  SFXB.p = Promise.all(Object.entries(SFX_MP3).map(async ([k, u]) => { try { const ab = await (await fetch(u)).arrayBuffer(); SFXB.buf[k] = await A.ctx.decodeAudioData(ab); } catch (e) { } }));
+  return SFXB.p;
 }
 function sfxSynth(kind, c, dest, t, vol) {
   const out = c.createGain(); out.gain.value = vol; out.connect(dest);
