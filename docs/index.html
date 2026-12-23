@@ -5286,13 +5286,14 @@ function focTarget() {
   for (const b of document.querySelectorAll('[data-bt]')) if (b.textContent !== 'Tocar acompanhamento' && seen(b)) { const k = b.closest('.body'); return k && k.querySelector('.imap'); }
   const m = document.getElementById('mus-play'); return m && m.textContent === 'Pausar' && seen(m) ? document.getElementById('mus-view') : null;
 }
+const focY = (x) => { let y = 0; for (; x; x = x.offsetParent) y += x.offsetTop; return y; }; // posição sem o efeito da animação
 function focPlace(el) {
   const top = document.querySelector('header.top'), chips = document.querySelector('.bchips'), met = document.getElementById('metbar'), ses = document.getElementById('sesbar');
   const hid = FOC.style === '2', t = hid ? 0 : Math.max(top ? top.getBoundingClientRect().bottom : 0, 0), h = (x) => x ? x.getBoundingClientRect().height : 0;
-  const free = innerHeight - t - (hid ? 0 : h(met)) - h(ses), w = el.offsetWidth, kp = FOC.keep ? el.getBoundingClientRect().top - FOC.keep.getBoundingClientRect().top : 0, H = el.offsetHeight + kp, s = Math.max(1, Math.min(1.05, (document.documentElement.clientWidth - 20) / w));
+  const free = innerHeight - t - (hid ? 0 : h(met)) - h(ses), w = el.offsetWidth, kp = FOC.keep ? focY(el) - focY(FOC.keep) : 0, H = el.offsetHeight + kp, s = Math.max(1, Math.min(1.05, (document.documentElement.clientWidth - 20) / w));
   el.style.setProperty('--fs', s.toFixed(3));
   if (el.id === 'mus-view') return; // Minhas músicas já rola sozinha até a tab
-  let y = 0; for (let x = el; x; x = x.offsetParent) y += x.offsetTop; y -= kp; // posição sem o efeito da animação
+  const y = focY(el) - kp;
   const over = H * s - free, m = over > 0 ? H * (s - 1) / 2 + 10 : -over / 2 + H * (s - 1) / 2;
   scrollTo({ top: Math.max(0, y - t - (over > 0 ? m : m - H * (s - 1) / 2)), behavior: 'smooth' });
 }
