@@ -99,7 +99,7 @@ function geom(fr) {
   const start = 0, hi = Math.min(24, Math.max(12, maxF)); void minF; // braço inteiro da casa 0 até pelo menos a 12
   const FW = 62, SH = 30, X0 = start === 0 ? 58 : 40, Y0 = 34, n = hi - start;
   const g = { start, hi, FW, SH, X0, Y0, W: X0 + n * FW + 30, H: Y0 + SH * 5 + 46 };
-  g.lx = (k) => X0 + (k - start) * FW; g.sy = (s) => Y0 + (5 - s) * SH;
+  g.lx = (k) => X0 + fretX(k, hi, n * FW); g.sy = (s) => Y0 + (5 - s) * SH;
   g.fx = (f) => f === 0 ? X0 - 18 : (g.lx(f - 1) + g.lx(f)) / 2;
   g.xL = start === 0 ? X0 - 30 : X0; g.xR = g.lx(hi);
   return g;
@@ -111,7 +111,7 @@ function animBoard(tl, tuning, ctx, hand) {
   const hf = []; (hand || []).forEach(h => { if (h.notes.some(n => n.f > 0) || (h.sup && h.sup.length)) { hf.push(h.p, Math.min(22, h.p + 3)); } });
   const P = [...pos.values()], g = geom(P.map(p => p.f).concat(hf)), tm = TUNINGS[tuning].midi;
   const u = g.uid = Math.random().toString(36).slice(2, 7);
-  let h = `<svg viewBox="0 -14 ${g.W} ${g.H + 14}" class="fb anim" style="max-width:${Math.round(g.W * 1.8)}px" role="img" aria-label="Braço animado">`;
+  let h = `<svg viewBox="0 -14 ${g.W} ${g.H + 14}" class="fb anim" data-tn="${tuning}" style="max-width:${Math.round(g.W * 1.8)}px" role="img" aria-label="Braço animado">`;
   h += `<rect x="${g.X0}" y="${g.Y0 - 12}" width="${g.lx(g.hi) - g.X0}" height="${g.SH * 5 + 24}" rx="3" class="wood"/>`;
   for (let k = g.start + 1; k <= g.hi; k++) {
     const cx = (g.lx(k - 1) + g.lx(k)) / 2, my = g.Y0 + g.SH * 2.5;
@@ -215,7 +215,8 @@ function dotSvg(P, x, y, s, f, cls, scale) {
   const tm = TUNINGS[P.tuning].midi, pc = (tm[s] + f) % 12, root = P.ctx && P.ctx.root && notePc(P.ctx.root) === pc;
   return `<g class="adot ${cls}${root ? ' root' : ''}" transform="translate(${x.toFixed(1)} ${y.toFixed(1)}) scale(${(scale || 1).toFixed(3)})"><circle r="13"/><text y="4.5">${esc(cls.includes('tapd') ? 'T' : noteLabel(P, s, f))}</text></g>`;
 }
-function drawFrame(P, idx, prog, el) {
+function drawFrame(P, idx, prog, el) { drawFrameSvg(P, idx, prog, el); orbStep(P, idx, el); }
+function drawFrameSvg(P, idx, prog, el) {
   const g = P.g, st = P.tl.steps[idx], fx = P.fxl, strs = P.strs;
   strs.forEach((p, s) => p.setAttribute('d', `M${g.xL} ${g.sy(s)} L${g.xR + 24} ${g.sy(s)}`));
   if (!st) { const r = readyHand(P); h3dDraw(P, 0, new Map(), P.tl.steps[0] && P.tl.steps[0].kind); fx.innerHTML = r.front; return; }

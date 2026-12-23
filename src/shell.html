@@ -333,6 +333,8 @@ pre.tab{background:rgba(3,8,16,.92);border-color:rgba(0,229,255,.16);color:#dff6
 .orbstage{position:relative;overflow:hidden!important;height:clamp(300px,42vw,max(300px,min(500px,45vh)));border-radius:12px;touch-action:none;cursor:grab;user-select:none;-webkit-user-select:none;background:radial-gradient(800px 300px at 50% 60%,rgba(0,229,255,.07),transparent 70%)}
 .orbstage svg[data-orb]{position:absolute!important;left:0!important;top:0!important;margin:0!important;padding:0!important;min-width:0!important;max-width:none!important;overflow:visible;transform-origin:0 0!important}
 .orbstage svg[data-orb] circle,.orbstage svg[data-orb] text{transform-box:fill-box;transform-origin:50% 50%;transform:var(--nb)}
+.orb3c{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}.orbstage>.n3hint{z-index:1}.n3hint.nt{color:#fff;font-weight:700}
+.orb3 svg[data-orb] :is(.wood,.iwood,.fret,.ifr,.nut,.inut,.str,.istr,.inlay,.iinl){opacity:0}
 body.orbing .orbstage,body.orbing svg{cursor:grabbing!important;user-select:none;-webkit-user-select:none}
 /* NOTAS (escolha do usuário, 2026-12-23: estilo B): disco branco translúcido com a cor da função esfumaçada no miolo; número escuro e grande */
 .fb .dot circle{fill:url(#nbw);stroke:#fff;stroke-opacity:.9;stroke-width:1.4;filter:none}.fb .dot text{fill:#06121c;stroke:none;font-weight:900}
@@ -348,6 +350,7 @@ body.orbing .orbstage,body.orbing svg{cursor:grabbing!important;user-select:none
 .in .idt{stroke:#fff!important;stroke-width:1.4!important}.in text,.in.raiz text,.in.gr text,.in.g5 text,.in.g7 text{fill:#06121c}
 .in.raiz .idt,.in.gr .idt{fill:url(#nbT)}.in.g3 .idt{fill:url(#nb3)}.in.g5 .idt{fill:url(#nb5)}.in.g7 .idt{fill:url(#nb7)}.in.alvo .idt{fill:url(#nba)}
 .in.pass .idt,.in.tens .idt{fill:url(#nbw)}.in.tens .idt{stroke:#ff5a4e!important;stroke-width:5!important}.in.fora .idt{fill:url(#nbw);stroke:#c9a0ff!important;stroke-dasharray:3 2}.in.fora text{fill:#06121c}
+body.n3t .muspaper{height:min(28vh,340px);min-height:190px}.musboard.orbstage{height:clamp(260px,40vh,460px)}
 /* destaque da seção que está tocando (focus.js) */
 #focbg{position:fixed;inset:0;z-index:45;pointer-events:none;opacity:0;transition:opacity .4s ease}body.focon #focbg{opacity:1}
 .focpath{overflow:visible!important}.fockeep{position:relative;z-index:50}

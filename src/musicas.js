@@ -163,7 +163,8 @@ function musBeat(beat) {
   beat.notes.forEach(n => add(n, true));
   // mesmo compasso: só acende/apaga as bolinhas (redesenhar o braço a cada nota pesava e podia engasgar o som)
   if (MUS.bar === bar && board.firstElementChild) board.querySelectorAll('g.dot').forEach(g => { const o = seen.get(g.dataset.k); g.classList.toggle('dim', !(o && o.cur)); });
-  else { MUS.bar = bar; board.innerHTML = fretboard(notes.length ? notes : [], { tuning: tk.k, map, rootName: 'C', noRoot: true, dim: (o) => !o.cur, hi: tk.hi }); }
+  else { MUS.bar = bar; board.innerHTML = fretboard(notes.length ? notes : [], { tuning: tk.k, map, rootName: 'C', noRoot: true, dim: (o) => !o.cur, hi: tk.hi, capo: tk.capo }); }
+  beat.notes.forEach(n => { if (!n.isDead && !n.isTieDestination) orbPluck(board, n.string - 1); });
   const tx = beat.notes.map(n => {
     if (n.isDead) return `${7 - n.string}ª corda abafada (x)`;
     const tc = [];

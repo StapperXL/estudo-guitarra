@@ -11,7 +11,7 @@ Object.assign(SRC, {
   gwChrom: ['Guitar World: chromatic approaches in blues soloing', 'https://www.guitarworld.com/lessons/chromatic-blues-solo-approaches']
 });
 const IMP_FR = 17, IMP_W = 50, IMP_X0 = 40, IMP_Y0 = 22, IMP_SG = 22;
-const impX = (f) => f === 0 ? IMP_X0 - 17 : IMP_X0 + (f - 0.5) * IMP_W;
+const impL = (f) => IMP_X0 + fretX(f, IMP_FR, IMP_FR * IMP_W), impX = (f) => f === 0 ? IMP_X0 - 17 : (impL(f - 1) + impL(f)) / 2;
 const impY = (s) => IMP_Y0 + (5 - s) * IMP_SG;
 const IMP = {};
 const IMP_GRAU = { '1': 'R', '9': '9', '11': '11', '13': '13' };
@@ -49,7 +49,7 @@ function improMapHtml(ti) {
   let s = `<defs><marker id="iah" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#39e0c0"/></marker><marker id="iahw" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#fff"/></marker></defs><rect x="${IMP_X0}" y="${top}" width="${IMP_FR * IMP_W}" height="${hb}" rx="3" class="iwood"/>`;
   for (const f of [3, 5, 7, 9, 15, 17]) s += `<circle cx="${impX(f)}" cy="${IMP_Y0 + 2.5 * IMP_SG}" r="5" class="iinl"/>`;
   s += `<circle cx="${impX(12)}" cy="${IMP_Y0 + 1.5 * IMP_SG}" r="5" class="iinl"/><circle cx="${impX(12)}" cy="${IMP_Y0 + 3.5 * IMP_SG}" r="5" class="iinl"/>`;
-  for (let f = 0; f <= IMP_FR; f++) s += `<line x1="${IMP_X0 + f * IMP_W}" x2="${IMP_X0 + f * IMP_W}" y1="${top}" y2="${top + hb}" class="${f ? 'ifr' : 'inut'}"/>`;
+  for (let f = 0; f <= IMP_FR; f++) s += `<line x1="${impL(f)}" x2="${impL(f)}" y1="${top}" y2="${top + hb}" class="${f ? 'ifr' : 'inut'}"/>`;
   for (let k = 0; k < 6; k++) s += `<line x1="${IMP_X0 - 30}" x2="${IMP_X0 + IMP_FR * IMP_W}" y1="${impY(k)}" y2="${impY(k)}" class="istr" stroke-width="${(2.2 - k * 0.3).toFixed(1)}"/><text x="6" y="${impY(k) + 4}" class="isl">${esc(nm[k])}</text>`;
   for (let f = 1; f <= IMP_FR; f++) s += `<text x="${impX(f)}" y="${H - 6}" class="ifn">${f}</text>`;
   s += '<g class="iarr"></g>';
@@ -151,7 +151,7 @@ function improNote(P, i) {
     if (el.dataset.prog !== key) return; const g = el.querySelector('.ilive'); if (!g) return;
     if (i < 0) { g.innerHTML = ''; el.classList.remove('exlive'); return; }
     if (!el.classList.contains('exlive')) { el.classList.add('exlive'); impArrows(el); }
-    const cur = st[i]; if (!cur || cur.s == null) return;
+    const cur = st[i]; if (!cur || cur.s == null) return; if (el._o3 !== i) { el._o3 = i; orbPluck(el.querySelector('.iboard'), cur.s); }
     let h = '';
     const tr = []; for (let j = Math.max(0, i - 7); j <= i; j++) if (st[j] && st[j].s != null) tr.push(st[j]);
     for (let j = 1; j < tr.length; j++) { const [x1, y1] = impXY(tr[j - 1].s, tr[j - 1].f), [x2, y2] = impXY(tr[j].s, tr[j].f); h += `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" class="itrl" style="opacity:${(0.15 + 0.75 * j / tr.length).toFixed(2)}"/>`; }
@@ -352,7 +352,7 @@ function impPos(el, midi) {
 }
 function impPlayDraw(el) {
   const g = el.querySelector('.iplay'); if (!g) return; let h = '';
-  const tr = ILIS.trail, n = tr.length;
+  const tr = ILIS.trail, n = tr.length; if (n) orbPluck(el.querySelector('.iboard'), tr[n - 1].k);
   for (let j = 1; j < n; j++) { const [x1, y1] = impXY(tr[j - 1].k, tr[j - 1].f), [x2, y2] = impXY(tr[j].k, tr[j].f); h += `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" class="iptl ${tr[j].c}" style="opacity:${(0.15 + 0.7 * j / n).toFixed(2)}"/>`; }
   tr.forEach((t, j) => { const [x, y] = impXY(t.k, t.f), last = j === n - 1; h += `<circle cx="${x}" cy="${y}" r="${last ? 17 : 7}" class="ipn ${t.c}${last ? ' cur' : ''}" style="opacity:${last ? 1 : (0.25 + 0.6 * j / n).toFixed(2)}"/>`; });
   g.innerHTML = h;
@@ -405,7 +405,7 @@ function impTap(el, n) {
   ac(); pluck(A.ctx.currentTime + 0.01, m, 0.9);
   const t = C.tones.find(x => x.pc === pc), papel = t ? `${impGx(t.deg)} de ${C.name}` : D.scale.has(pc) ? 'passagem (escala)' : 'fora da escala';
   const tip = el.querySelector('.itip'); if (tip) { tip.innerHTML = `<b>${esc(impNome(D, pc, C))}</b> · ${esc(papel)} · casa ${f}, ${esc(cordaLabels(D.U)[k])}`; tip.className = 'itip small ' + (t ? impG(t.deg) : D.scale.has(pc) ? 'gp' : 'gx'); }
-  n.classList.remove('tap'); void n.getBoundingClientRect(); n.classList.add('tap');
+  n.classList.remove('tap'); void n.getBoundingClientRect(); n.classList.add('tap'); orbPluck(el.querySelector('.iboard'), k);
 }
 // no 3D, arrastar gira o braço (como em Acordes) e clicar toca a nota; no 2D, arrastar toca a sequência
 document.addEventListener('click', (e) => { const n = n3Want() && e.target.closest && e.target.closest('.imap .in'); if (n) impTap(n.closest('.imap'), n); });

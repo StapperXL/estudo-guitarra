@@ -30,6 +30,38 @@ function n3Label(T, txt, col, on) {
   x.fillStyle = '#06121c'; x.font = `900 ${on ? (txt.length > 1 ? 96 : 124) : (txt.length > 1 ? 70 : 86)}px Inter,Arial,sans-serif`; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText(txt, R, R + 6);
   const t = new T.CanvasTexture(c); t.colorSpace = T.SRGBColorSpace; t.anisotropy = 4; return t;
 }
+// Peças do braço, iguais em Acordes e nos braços do curso. g: tampo x0..x1 / y0..y1, nut, frets[x], inl[[x,y]], str[{y,x0,x1}] (grave primeiro), q = escala da espessura
+function n3Light(T, sc) { sc.add(new T.HemisphereLight(0xbfe9ff, 0x0a0618, 1.1)); const dl = new T.DirectionalLight(0xffffff, 1.6); dl.position.set(-2, -3, 5); sc.add(dl); }
+function n3Stars(T, sc, HW) { const N = 500, a = new Float32Array(N * 3); for (let i = 0; i < N; i++) { a[i * 3] = -9 + Math.random() * 18; a[i * 3 + 1] = HW + .6 + Math.random() * 7; a[i * 3 + 2] = -3 + Math.random() * 2.5; } const g = new T.BufferGeometry(); g.setAttribute('position', new T.BufferAttribute(a, 3)); sc.add(new T.Points(g, new T.PointsMaterial({ color: 0xffffff, size: .018, transparent: true, opacity: .75 }))); }
+function n3Neck(T, G, g) {
+  const W = g.y1 - g.y0, cy = (g.y0 + g.y1) / 2, q = g.q, add = (geo, mat, x, y, z) => { const m = new T.Mesh(geo, mat); m.position.set(x, y, z); G.add(m); return m; };
+  // tampo holográfico: vidro escuro com contorno ciano
+  const board = add(new T.BoxGeometry(g.x1 - g.x0, W, .12), new T.MeshStandardMaterial({ color: 0x05101c, emissive: 0x003a48, emissiveIntensity: .35, transparent: true, opacity: .78, roughness: .35 }), (g.x0 + g.x1) / 2, cy, -.06);
+  const edge = new T.LineSegments(new T.EdgesGeometry(board.geometry), new T.LineBasicMaterial({ color: 0x00e5ff, transparent: true, opacity: .55 })); edge.position.copy(board.position); G.add(edge);
+  const fm = new T.MeshStandardMaterial({ color: 0x2fd8e8, emissive: 0x2fd8e8, emissiveIntensity: .7, metalness: .3, roughness: .3 }), fg = new T.CylinderGeometry(.014 * q, .014 * q, W, 8); g.frets.forEach(x => add(fg, fm, x, cy, .01));
+  if (g.nut !== null) add(new T.BoxGeometry(.06 * q, W, .08), new T.MeshStandardMaterial({ color: 0xdffbff, emissive: 0x6fdff0, emissiveIntensity: .4 }), g.nut, cy, .03);
+  const im = new T.MeshBasicMaterial({ color: 0x22d3ee, transparent: true, opacity: .28 }), ig = new T.CircleGeometry(.05 * q, 24); g.inl.forEach(([x, y]) => add(ig, im, x, y, .005));
+  // cordas: tubos que vibram quando a nota toca ou a casa é clicada; shape(s, fn) entorta a corda (bend)
+  const SEG = 72, n = g.str.length, strings = g.str.map((o, s) => {
+    const rad = (.005 + (n - 1 - s) * .0028) * q, pts = [...Array(SEG + 1)].map((_, i) => new T.Vector3(o.x0 + (o.x1 - o.x0) * i / SEG, o.y, .05));
+    const mat = new T.MeshStandardMaterial({ color: s < n / 2 ? 0xd8c7a0 : 0xe6f6ff, metalness: .9, roughness: .3, emissive: 0x00e5ff, emissiveIntensity: 0 });
+    return { m: add(new T.TubeGeometry(new T.CatmullRomCurve3(pts), SEG, rad, 6), mat, 0, 0, 0), pts, rad, mat, amp: 0, t0: 0, y: o.y, dirty: false };
+  });
+  return {
+    board, strings, pluck(s, amp = .03) { const st = strings[s]; if (st) { st.amp = amp; st.t0 = performance.now(); } },
+    shape(s, fn) { const st = strings[s]; if (!st) return; st.pts.forEach(p => { p.y = fn ? fn(p.x) : st.y; }); st.dirty = true; },
+    step(now) {
+      let busy = false;
+      for (const st of strings) {
+        if (st.amp <= 0 && !st.dirty) continue; const dt = Math.max(0, now - st.t0) / 1000, a = st.amp * Math.exp(-dt * 2.4); if (a < .0006) st.amp = 0; st.dirty = false;
+        st.pts.forEach((p, i) => { const u = i / SEG; p.z = .05 + (st.amp ? a : 0) * Math.sin(Math.PI * u) * Math.sin(dt * 60 + u * 3); });
+        st.m.geometry.dispose(); st.m.geometry = new T.TubeGeometry(new T.CatmullRomCurve3(st.pts), SEG, st.rad, 6); st.mat.emissiveIntensity = st.amp ? a * 30 : 0; busy = busy || !!st.amp;
+      }
+      return busy;
+    }
+  };
+}
+function n3Dispose(sc) { sc.traverse(o => { if (o.geometry) o.geometry.dispose(); if (o.material) { if (o.material.map) o.material.map.dispose(); o.material.dispose(); } }); }
 // d = { tune:[midi], hi, cells:[{s,f,cls,txt,on}], onPick(s,f,rect) }
 async function n3Mount(el, d) {
   n3Unmount();
@@ -42,27 +74,12 @@ async function n3Mount(el, d) {
   const n = d.tune.length, F = d.hi, L = 7.2 * Math.min(1.25, Math.max(.8, F / 15)), SP = .3, HW = SP * (n - 1) / 2 + .2;
   const fx = (f) => -L / 2 + L * (1 - 2 ** (-f / 17.817)) / (1 - 2 ** (-F / 17.817)), mid = (f) => f === 0 ? -L / 2 - .16 : (fx(f - 1) + fx(f)) / 2, sy = (s) => -SP * (n - 1) / 2 + s * SP;
   const sc = new T.Scene(), cam = new T.PerspectiveCamera(32, 2, .1, 100), G = new T.Group(); sc.add(G);
-  sc.add(new T.HemisphereLight(0xbfe9ff, 0x0a0618, 1.1)); const dl = new T.DirectionalLight(0xffffff, 1.6); dl.position.set(-2, -3, 5); sc.add(dl);
-  // tampo holográfico: vidro escuro com contorno ciano
-  const board = new T.Mesh(new T.BoxGeometry(L + .3, HW * 2, .12), new T.MeshStandardMaterial({ color: 0x05101c, emissive: 0x003a48, emissiveIntensity: .35, transparent: true, opacity: .78, roughness: .35 }));
-  board.position.set(.05, 0, -.06); G.add(board);
-  const edge = new T.LineSegments(new T.EdgesGeometry(board.geometry), new T.LineBasicMaterial({ color: 0x00e5ff, transparent: true, opacity: .55 })); edge.position.copy(board.position); G.add(edge);
-  const fm = new T.MeshStandardMaterial({ color: 0x2fd8e8, emissive: 0x2fd8e8, emissiveIntensity: .7, metalness: .3, roughness: .3 });
-  for (let f = 1; f <= F; f++) { const m = new T.Mesh(new T.CylinderGeometry(.014, .014, HW * 2, 8), fm); m.position.set(fx(f), 0, .01); G.add(m); }
-  const nut = new T.Mesh(new T.BoxGeometry(.06, HW * 2, .08), new T.MeshStandardMaterial({ color: 0xdffbff, emissive: 0x6fdff0, emissiveIntensity: .4 })); nut.position.set(-L / 2, 0, .03); G.add(nut);
-  const im = new T.MeshBasicMaterial({ color: 0x22d3ee, transparent: true, opacity: .28 });
-  const inl = (px, py) => { const m = new T.Mesh(new T.CircleGeometry(.05, 24), im); m.position.set(px, py, .005); G.add(m); };
-  for (let f = 1; f <= F; f++) { if ([3, 5, 7, 9, 15, 17, 19, 21].includes(f)) inl(mid(f), 0); if (f === 12 || f === 24) { inl(mid(f), -SP); inl(mid(f), SP); } }
+  n3Light(T, sc);
+  const inl = []; for (let f = 1; f <= F; f++) { if ([3, 5, 7, 9, 15, 17, 19, 21].includes(f)) inl.push([mid(f), 0]); if (f === 12 || f === 24) inl.push([mid(f), -SP], [mid(f), SP]); }
+  const neck = n3Neck(T, G, { x0: -L / 2 - .1, x1: L / 2 + .2, y0: -HW, y1: HW, nut: -L / 2, frets: [...Array(F)].map((_, i) => fx(i + 1)), inl, q: 1, str: [...Array(n)].map((_, s) => ({ y: sy(s), x0: -L / 2 - .3, x1: L / 2 + .2 })) });
   // números das casas
   const numTex = (k) => { const c = document.createElement('canvas'); c.width = 128; c.height = 64; const x = c.getContext('2d'); x.fillStyle = '#7fa6b8'; x.font = '700 40px Inter,Arial'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText(k, 64, 34); const t = new T.CanvasTexture(c); t.colorSpace = T.SRGBColorSpace; return t; };
   for (let f = 1; f <= F; f++) if ([1, 3, 5, 7, 9, 12, 15, 17, 19, 21, 24].includes(f)) { const sp = new T.Sprite(new T.SpriteMaterial({ map: numTex(String(f)), transparent: true, depthTest: false })); sp.scale.set(.24, .12, 1); sp.position.set(mid(f), -HW - .14, 0); G.add(sp); }
-  // cordas (tubos que vibram quando a casa é clicada)
-  const SEG = 72, strings = [];
-  for (let s = 0; s < n; s++) {
-    const rad = .005 + (n - 1 - s) * .0028, pts = [...Array(SEG + 1)].map((_, i) => new T.Vector3(-L / 2 - .3 + (L + .5) * i / SEG, sy(s), .05));
-    const mat = new T.MeshStandardMaterial({ color: s < n / 2 ? 0xd8c7a0 : 0xe6f6ff, metalness: .9, roughness: .3, emissive: 0x00e5ff, emissiveIntensity: 0 });
-    const m = new T.Mesh(new T.TubeGeometry(new T.CatmullRomCurve3(pts), SEG, rad, 6), mat); G.add(m); strings.push({ m, pts, rad, mat, amp: 0, t0: 0 });
-  }
   // notas
   const sprites = [], selPts = [];
   for (const c of d.cells) {
@@ -72,15 +89,13 @@ async function n3Mount(el, d) {
   }
   // constelação: linha dourada fina ligando as notas do voicing (da grave para a aguda)
   if (selPts.length > 1) { const pts = selPts.sort((a, b) => a[0] - b[0]).map(p => new T.Vector3(p[1].x, p[1].y, .16)); const ln = new T.Line(new T.BufferGeometry().setFromPoints(pts), new T.LineDashedMaterial({ color: 0xffe08a, dashSize: .05, gapSize: .035, transparent: true, opacity: .85, depthTest: false })); ln.computeLineDistances(); ln.renderOrder = 1; G.add(ln); }
-  // estrelas ao fundo
-  { const N = 500, a = new Float32Array(N * 3); for (let i = 0; i < N; i++) { a[i * 3] = -9 + Math.random() * 18; a[i * 3 + 1] = HW + .6 + Math.random() * 7; a[i * 3 + 2] = -3 + Math.random() * 2.5; } const g = new T.BufferGeometry(); g.setAttribute('position', new T.BufferAttribute(a, 3)); sc.add(new T.Points(g, new T.PointsMaterial({ color: 0xffffff, size: .018, transparent: true, opacity: .75 }))); }
+  n3Stars(T, sc, HW);
   // câmera: olhando o braço inclinado; arrastar gira, roda aproxima
   const V = {}; N3CAM.reset(V); let d0 = L * .78; const place = () => { cam.position.set(...N3CAM.pos(V, d0 * V.zoom)); cam.up.set(0, 0, 1); cam.lookAt(0, 0, 0); };
   const size = () => { const w = cv.clientWidth, h = cv.clientHeight; if (!w || !h) return; r.setSize(w, h, false); cam.aspect = w / h; cam.fov = N3CAM.fov(w); d0 = N3CAM.dist(L, w, h); cam.updateProjectionMatrix(); };
   let raf = 0, live = false; const kick = () => { if (!raf) raf = requestAnimationFrame(frame); };
   function frame(now) {
-    raf = 0; let busy = false;
-    for (const st of strings) { if (st.amp <= 0) continue; const dt = (now - st.t0) / 1000, a = st.amp * Math.exp(-dt * 2.4); if (a < .0006) { st.amp = 0; } st.pts.forEach((p, i) => { const u = i / SEG; p.z = .05 + (st.amp ? a : 0) * Math.sin(Math.PI * u) * Math.sin(dt * 60 + u * 3); }); st.m.geometry.dispose(); st.m.geometry = new T.TubeGeometry(new T.CatmullRomCurve3(st.pts), SEG, st.rad, 6); st.mat.emissiveIntensity = st.amp ? a * 30 : 0; busy = busy || !!st.amp; }
+    raf = 0; let busy = neck.step(now);
     for (const sp of sprites) { const u = sp.userData; if (u.pulse > 0) { u.pulse = Math.max(0, u.pulse - .03); const k = u.z * (1 + u.pulse * .6); sp.scale.set(k, k, 1); busy = true; } }
     place(); r.render(sc, cam); if (busy || live) kick();
   }
@@ -90,22 +105,22 @@ async function n3Mount(el, d) {
   cv.addEventListener('pointerdown', (e) => { down = { x: e.clientX, y: e.clientY, yaw: V.yaw, pitch: V.pitch }; drag = false; cv.setPointerCapture(e.pointerId); });
   cv.addEventListener('pointermove', (e) => {
     if (down) { const dx = e.clientX - down.x, dy = e.clientY - down.y; if (Math.hypot(dx, dy) > 5) drag = true; if (drag) { N3CAM.drag(V, down, dx, dy); live = true; kick(); } return; }
-    toNdc(e); ray.setFromCamera(mp, cam); cv.style.cursor = ray.intersectObject(board).length ? 'pointer' : 'grab';
+    toNdc(e); ray.setFromCamera(mp, cam); cv.style.cursor = ray.intersectObject(neck.board).length ? 'pointer' : 'grab';
   });
   cv.addEventListener('pointerup', (e) => {
     const was = down; down = null; live = false; if (!was || drag) return;
     const b = toNdc(e); ray.setFromCamera(mp, cam);
     const hs = ray.intersectObjects(sprites)[0]; let s, f;
     if (hs) { s = hs.object.userData.s; f = hs.object.userData.f; }
-    else { const hb = ray.intersectObject(board)[0]; if (!hb) return; const p = G.worldToLocal(hb.point.clone()); s = Math.max(0, Math.min(n - 1, Math.round((p.y + SP * (n - 1) / 2) / SP))); f = 0; if (p.x > -L / 2) { f = F; for (let k = 1; k <= F; k++) if (p.x < fx(k)) { f = k; break; } } }
-    const st = strings[s]; st.amp = .03; st.t0 = performance.now(); const sp = sprites.find(x => x.userData.s === s && x.userData.f === f); if (sp) sp.userData.pulse = 1; kick();
+    else { const hb = ray.intersectObject(neck.board)[0]; if (!hb) return; const p = G.worldToLocal(hb.point.clone()); s = Math.max(0, Math.min(n - 1, Math.round((p.y + SP * (n - 1) / 2) / SP))); f = 0; if (p.x > -L / 2) { f = F; for (let k = 1; k <= F; k++) if (p.x < fx(k)) { f = k; break; } } }
+    neck.pluck(s); const sp = sprites.find(x => x.userData.s === s && x.userData.f === f); if (sp) sp.userData.pulse = 1; kick();
     const wp = new T.Vector3(mid(f), sy(s), .12).applyMatrix4(G.matrixWorld).project(cam), px = b.left + (wp.x + 1) / 2 * b.width, py = b.top + (1 - wp.y) / 2 * b.height;
     d.onPick(s, f, { left: px - 14, right: px + 14, top: py - 14, bottom: py + 14, width: 28, height: 28 });
   });
   cv.addEventListener('wheel', (e) => { e.preventDefault(); N3CAM.wheel(V, L, d0, e.deltaY); kick(); }, { passive: false });
   cv.addEventListener('dblclick', () => { N3CAM.reset(V); kick(); });
   const ro = new ResizeObserver(() => { size(); kick(); }); ro.observe(cv);
-  N3.view = { r, ro, sc, el, stop() { cancelAnimationFrame(raf); ro.disconnect(); sc.traverse(o => { if (o.geometry) o.geometry.dispose(); if (o.material) { if (o.material.map) o.material.map.dispose(); o.material.dispose(); } }); r.dispose(); }, V, cam };
+  N3.view = { r, ro, sc, el, stop() { cancelAnimationFrame(raf); ro.disconnect(); n3Dispose(sc); r.dispose(); }, V, cam, neck };
   size(); place(); r.render(sc, cam); window.__n3ok = true; return true;
 }
 function n3Unmount() { if (N3.view) { try { N3.view.stop(); } catch (e) { } N3.view = null; } }

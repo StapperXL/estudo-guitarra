@@ -231,3 +231,6 @@ function chordTab(frets) { // frets: [6ª..1ª] números ou 'x'
 const API = { LET, TUNINGS, SCALES, CHORDS, parseDeg, notePc, spell, degreeMap, midiName, scaleSteps,
   npsShape, cagedShape, mapShape, CAGED, fingering, ordered, seqExercise, tabPitches };
 const C = API;
+
+// posição do traste k num braço de 0 a hi casas com largura W: espaçamento real de guitarra (as casas estreitam), igual ao braço de Acordes
+const fretX = (k, hi, W) => W * (1 - 2 ** (-k / 17.817)) / (1 - 2 ** (-hi / 17.817));
