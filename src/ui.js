@@ -755,7 +755,7 @@ function route() {
   document.querySelectorAll('nav a').forEach(a => a.classList.toggle('on', a.getAttribute('href') === '#' + hsh || (hsh.startsWith('tec-') && a.getAttribute('href') === '#tecnicas') || (hsh.startsWith('s') && /^s\d+d\d$/.test(hsh) && a.getAttribute('href') === '#hoje')));
   const wasSes = SES.on; if (wasSes) { sesSave(true); SES.on = false; stopTimer(); renderSesBar(); }
   if (typeof pratFlush === 'function') pratFlush();
-  stopAll(); musClose(); cloud.dirty = false; inPill();
+  stopAll(); musClose(); cloud.dirty = false; if (typeof acdMenuClose === 'function') acdMenuClose(); inPill();
   // Minhas músicas tem metrônomo e contagem próprios: a barra do metrônomo geral some lá
   const nomet = hsh === 'musicas' || hsh.startsWith('musica-'); document.body.classList.toggle('nomet', nomet); document.documentElement.style.setProperty('--mbh', nomet ? '0px' : (($('#metbar') || {}).offsetHeight || 0) + 'px');
   for (const k of Object.keys(PL)) delete PL[k];

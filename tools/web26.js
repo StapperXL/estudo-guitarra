@@ -1,6 +1,6 @@
 // Teste: página Acordes (voicings no braço, dedos, funções, som, notas e intervalos) em E padrão e Eb. Prints /tmp/w26-*.png
 const { chromium } = require(process.env.PW || 'playwright');
-(async () => {
+if (process.argv[2] !== 'menu') (async () => {
   const b = await chromium.launch({ executablePath: process.env.CHROME, args: ['--no-sandbox', '--autoplay-policy=no-user-gesture-required'] });
   const ctx = await b.newContext({ viewport: { width: 1440, height: 900 } }); const p = await ctx.newPage(); const errs = [], out = [];
   p.on('pageerror', e => errs.push(e.message));
@@ -23,4 +23,17 @@ const { chromium } = require(process.env.PW || 'playwright');
   await p.screenshot({ path: '/tmp/w26-eb.png' });
   await p.setViewportSize({ width: 390, height: 844 }); await p.waitForTimeout(300); await p.screenshot({ path: '/tmp/w26-cel.png' }); out.push('celular rolagem lateral: ' + await p.evaluate(() => document.documentElement.scrollWidth > innerWidth + 1));
   out.push('erros: ' + (errs.join(' | ') || 'nenhum')); console.log(out.join('\n')); await b.close();
+})();
+// menu da nota (rodado à parte: node tools/web26.js menu)
+if (process.argv[2] === 'menu') (async () => {
+  const { chromium } = require(process.env.PW || 'playwright');
+  const b = await chromium.launch({ executablePath: process.env.CHROME, args: ['--no-sandbox'] }); const p = await b.newPage({ viewport: { width: 1440, height: 900 } }); const errs = []; p.on('pageerror', e => errs.push(e.message));
+  await p.goto('http://127.0.0.1:8765/#acordes-Em7'); await p.waitForTimeout(500);
+  await p.click('#ac-neck [data-acs="4"][data-acf="3"]'); await p.waitForTimeout(300);
+  console.log('menu: ' + await p.evaluate(() => [...document.querySelectorAll('#acpop .aph, #acpop .apt, #acpop button')].map(x => x.textContent.trim()).join(' | ')));
+  await p.screenshot({ path: '/tmp/w26-menu.png' });
+  await p.click('#acpop [data-apm="pin"]'); await p.waitForTimeout(400);
+  console.log('filtro: ' + await p.evaluate(() => [...document.querySelectorAll('main h2')].map(h => h.textContent).filter(t => /voicing/.test(t))[0] + ' | cards ' + document.querySelectorAll('.accard').length));
+  await p.click('#ac-neck [data-acs="0"][data-acf="5"]'); await p.click('#acpop [data-apm="root"]'); await p.waitForTimeout(400);
+  console.log('tônica: ' + await p.textContent('#ac-title') + ' | erros: ' + (errs.join(' | ') || 'nenhum')); await b.close();
 })();

@@ -1,8 +1,9 @@
 // ===== Acordes no braço: todos os voicings de um acorde, com dedo e função de cada nota, para ouvir junto ou arpejado =====
 // Código próprio. Ideia de recurso inspirada em apps de estudo (ex.: Everpoint, AGPL), sem copiar código.
 // Também: braço inteiro clicável para tocar notas e medir intervalos. Funciona em qualquer afinação do app.
-const ACD = { root: 'E', q: 'm', inv: false, max: 15, sel: 0, ivA: null, mode: 'nota', list: [] };
+const ACD = { root: 'E', q: 'm', inv: false, max: 15, sel: 0, ivA: null, mode: 'nota', list: [], pin: null };
 const ACD_FN = { '1': 'T', 'b2': 'b9', '2': '9', 'b3': 'b3', '3': '3', '4': '11', '#4': '#11', 'b5': 'b5', '5': '5', '#5': '#5', 'b6': 'b13', '6': '6', 'bb7': '°7', 'b7': 'b7', '7': '7', '9': '9', '11': '11', '13': '13' };
+const FN_TXT = { T: 'Tônica: a nota que dá nome ao acorde; é o "chão" dele.', b3: 'Terça menor: é ela que deixa o acorde menor (som mais escuro).', '3': 'Terça maior: é ela que deixa o acorde maior (som mais aberto).', '5': 'Quinta: dá corpo e estabilidade; é a nota que mais pode ser tirada sem mudar o tipo do acorde.', b5: 'Quinta diminuta: deixa o som tenso, típico do diminuto e do meio-diminuto.', '#5': 'Quinta aumentada: som suspenso, sem repouso.', b7: 'Sétima menor: cor de blues e rock; puxa para o próximo acorde.', '7': 'Sétima maior: som suave e sofisticado.', '°7': 'Sétima diminuta: simétrica, muito tensa.', '9': 'Nona (a 2ª uma oitava acima): dá brilho sem mudar a função.', '11': 'Décima primeira (a 4ª): suspende, tira a terça do foco.', '6': 'Sexta: cor doce, comum no pop e no blues.', b9: 'Nona menor: tensão forte.', '#11': 'Décima primeira aumentada: cor lídia.', b13: 'Décima terceira menor: tensão escura.' };
 const IV_NOME = ['uníssono', '2ª menor', '2ª maior', '3ª menor', '3ª maior', '4ª justa', 'trítono', '5ª justa', '6ª menor', '6ª maior', '7ª menor', '7ª maior', 'oitava'];
 const acdNames = (k) => afinOff(TUNINGS[k].midi) < 0 ? FLAT_NM : SHARP;
 // função de cada classe de nota no acorde (T, 3, 5, b7, 9...)
@@ -64,7 +65,7 @@ function acdVoicings(root, q, k, inv, maxF) {
 function acdChordName() { return ACD.root + ACD.q; }
 function viewAcordes() {
   const k = userAfin(), NM = acdNames(k), fn = acdFnMap(ACD.root, ACD.q);
-  ACD.list = acdVoicings(ACD.root, ACD.q, k, ACD.inv, ACD.max); if (ACD.sel >= ACD.list.length) ACD.sel = 0;
+  ACD.list = acdVoicings(ACD.root, ACD.q, k, ACD.inv, ACD.max); if (ACD.pin) ACD.list = ACD.list.filter(v => v.fr[ACD.pin.s] === ACD.pin.f); if (ACD.sel >= ACD.list.length) ACD.sel = 0;
   const legend = CHORDS[ACD.q].g.map(g => { const pc = mod12(notePc(ACD.root) + parseDeg(g).semi), f = ACD_FN[g] || g; return `<span class="acleg ${acdCls(f)}"><b>${esc(f)}</b> ${NM[pc]}</span>`; }).join('');
   return `<section class="band"><h1>Acordes no braço</h1><p class="sub">Escolha o acorde e veja todos os jeitos de montar (voicings) ao longo do braço, com o dedo e a função de cada nota. Clique para ouvir junto ou arpejado. No braço grande, clique em qualquer casa para ouvir a nota ou medir um intervalo.</p>
   <div class="row acctl">
@@ -76,7 +77,7 @@ function viewAcordes() {
   <div class="acleg-row">${legend}</div>
   <div class="viz acneck"><div class="vizh"><h2 id="ac-title"></h2><div class="segrow"><button class="primary" data-acplay="strum">▶ Junto</button><button class="ghost" data-acplay="arp">▶ Arpejado</button><button class="seg${ACD.mode === 'nota' ? ' on' : ''}" data-acmode="nota">Clique toca a nota</button><button class="seg${ACD.mode === 'iv' ? ' on' : ''}" data-acmode="iv">Medir intervalo</button></div></div>
    <div class="fbwrap" id="ac-neck"></div><p class="small" id="ac-info" role="status"></p></div>
-  <h2>${ACD.list.length} voicing${ACD.list.length === 1 ? '' : 's'} de ${esc(NM[notePc(ACD.root)] + ACD.q)}</h2>
+  <h2>${ACD.list.length} voicing${ACD.list.length === 1 ? '' : 's'} de ${esc(NM[notePc(ACD.root)] + ACD.q)}${ACD.pin ? ` com a ${TUNINGS[k].midi.length - ACD.pin.s}ª corda na casa ${ACD.pin.f} <button class="ghost small" data-acunpin>mostrar todos</button>` : ''}</h2>
   ${ACD.list.length ? `<div class="acgrid">${ACD.list.map((v, i) => acdCard(v, i, k, fn, NM)).join('')}</div>` : '<p class="muted">Nenhum voicing com até 4 dedos nesta afinação e região. Tente "Até a casa" maior ou ligue as inversões.</p>'}
   <p class="src">Funções: T = tônica, 3 = terça, 5 = quinta, 7 = sétima, 9/11/13 = extensões. Dedos: 1 indicador, 2 médio, 3 anelar, 4 mínimo; 0 = corda solta.</p></section>`;
 }
@@ -139,15 +140,40 @@ function acdRender() { const y = scrollY; $('#main').innerHTML = viewAcordes(); 
 document.addEventListener('change', (e) => {
   const t = e.target; if (!t.id || !t.id.startsWith('ac-')) return;
   if (t.id === 'ac-root') ACD.root = t.value; else if (t.id === 'ac-q') ACD.q = t.value; else if (t.id === 'ac-max') ACD.max = +t.value; else if (t.id === 'ac-inv') ACD.inv = t.checked; else return;
-  ACD.sel = 0; ACD.ivA = null; history.replaceState(null, '', '#acordes-' + encodeURIComponent(ACD.root + ACD.q)); acdRender();
+  ACD.sel = 0; ACD.ivA = null; ACD.pin = null; history.replaceState(null, '', '#acordes-' + encodeURIComponent(ACD.root + ACD.q)); acdRender();
 });
 document.addEventListener('click', (e) => {
   const c = e.target.closest && e.target.closest('[data-acsel],[data-acplay],[data-acmode],#ac-neck .acn'); if (!c) return;
   if (c.dataset.acsel) { ACD.sel = +c.dataset.acsel; document.querySelectorAll('.accard').forEach((x, i) => x.classList.toggle('on', i === ACD.sel)); acdNeck(); acdPlay('strum'); return; }
   if (c.dataset.acplay) { acdPlay(c.dataset.acplay); return; }
   if (c.dataset.acmode) { ACD.mode = c.dataset.acmode; ACD.ivA = null; document.querySelectorAll('[data-acmode]').forEach(x => x.classList.toggle('on', x === c)); acdMark(); const i = $('#ac-info'); if (i) i.textContent = ACD.mode === 'iv' ? 'Clique na primeira nota e depois na segunda.' : ''; return; }
-  if (c.dataset.acs !== undefined) acdNote(+c.dataset.acs, +c.dataset.acf);
+  if (c.dataset.acs !== undefined) { acdNote(+c.dataset.acs, +c.dataset.acf); if (ACD.mode === 'nota') acdMenu(c, +c.dataset.acs, +c.dataset.acf); }
 });
+// menu da nota clicada: ouvir, o que ela faz no acorde, usar como tônica, voicings que usam esta casa, medir intervalo daqui
+function acdMenu(el, s, f) {
+  acdMenuClose(); const k = userAfin(), t = TUNINGS[k].midi, NM = acdNames(k), m = t[s] + f, pc = mod12(m), fn = acdFnMap(ACD.root, ACD.q)[pc], r = el.getBoundingClientRect();
+  const nm = NM[pc] + (Math.floor(m / 12) - 1), cnt = acdVoicings(ACD.root, ACD.q, k, ACD.inv, ACD.max).filter(v => v.fr[s] === f).length;
+  document.body.insertAdjacentHTML('beforeend', `<div id="acpop" role="menu"><div class="aph"><b>${nm}</b> · ${t.length - s}ª corda, casa ${f}</div>
+   ${fn ? `<p class="apt"><span class="acleg ${acdCls(fn)}"><b>${esc(fn)}</b></span> ${esc(FN_TXT[fn] || '')}</p>` : `<p class="apt muted">Esta nota não está no ${esc(NM[notePc(ACD.root)] + ACD.q)}.</p>`}
+   <button data-apm="ouvir" data-s="${s}" data-f="${f}">▶ Ouvir de novo</button>
+   ${fn ? `<button data-apm="pin" data-s="${s}" data-f="${f}">Ver os ${cnt} voicing${cnt === 1 ? '' : 's'} que usam esta casa</button>` : ''}
+   <button data-apm="root" data-n="${NM[pc]}">Usar ${NM[pc]} como tônica (${esc(NM[pc] + ACD.q)})</button>
+   <button data-apm="iv" data-s="${s}" data-f="${f}">Medir intervalo a partir daqui</button></div>`);
+  const p = $('#acpop'), w = p.offsetWidth, h = p.offsetHeight;
+  p.style.left = Math.max(8, Math.min(innerWidth - w - 8, r.left + r.width / 2 - w / 2)) + 'px'; p.style.top = (r.bottom + h + 8 < innerHeight ? r.bottom + 6 : Math.max(8, r.top - h - 6)) + 'px';
+}
+function acdMenuClose() { const p = $('#acpop'); if (p) p.remove(); }
+document.addEventListener('click', (e) => {
+  const b = e.target.closest && e.target.closest('#acpop [data-apm],[data-acunpin]');
+  if (!b) { if (!(e.target.closest && e.target.closest('#acpop,#ac-neck .acn'))) acdMenuClose(); return; }
+  if (b.hasAttribute('data-acunpin')) { ACD.pin = null; ACD.sel = 0; acdRender(); return; }
+  const a = b.dataset.apm; acdMenuClose();
+  if (a === 'ouvir') { ac(); pluck(A.ctx.currentTime + 0.02, TUNINGS[userAfin()].midi[+b.dataset.s] + +b.dataset.f, 1.1); }
+  else if (a === 'pin') { ACD.pin = { s: +b.dataset.s, f: +b.dataset.f }; ACD.sel = 0; acdRender(); const g = document.querySelector('.acgrid'); if (g) g.scrollIntoView({ behavior: 'smooth', block: 'start' }); }
+  else if (a === 'root') { ACD.root = b.dataset.n; ACD.pin = null; ACD.sel = 0; history.replaceState(null, '', '#acordes-' + encodeURIComponent(ACD.root + ACD.q)); acdRender(); }
+  else if (a === 'iv') { ACD.mode = 'iv'; document.querySelectorAll('[data-acmode]').forEach(x => x.classList.toggle('on', x.dataset.acmode === 'iv')); const s = +b.dataset.s, f = +b.dataset.f, t = TUNINGS[userAfin()].midi, NM = acdNames(userAfin()), m = t[s] + f; ACD.ivA = { s, f, m, nm: NM[mod12(m)] + (Math.floor(m / 12) - 1) }; acdMark(); const i = $('#ac-info'); if (i) i.innerHTML = `Nota 1: <b>${ACD.ivA.nm}</b>. Agora clique na segunda nota.`; }
+});
+document.addEventListener('keydown', (e) => { if (e.key === 'Escape') acdMenuClose(); });
 // abre a página já num acorde: #acordes-Em7, #acordes-C#m ...
 function acdFromHash(h) {
   const m = /^acordes-(.+)$/.exec(h); if (!m) return;
