@@ -69,7 +69,7 @@ function improMapHtml(ti) {
   <div class="ibeats" aria-hidden="true"><i></i><i></i><i></i><i></i></div></div>
   <div class="iprog">${D.chords.map((c, i) => `<button class="ghost${i ? '' : ' on'}" data-ich="${i}" title="Ver os alvos de ${esc(c.name)}">${esc(c.name)}</button>`).join('<span class="isep">›</span>')}</div>
   <div class="iboard"><svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Braço com as notas da escala, as notas-alvo do acorde e as setas de troca">${s}</svg></div>
-  <div class="itip small muted">Clique em qualquer nota para ouvir e ver o papel dela no acorde; arraste para tocar uma sequência.</div>
+  <div class="itip small muted">Clique em qualquer nota para ouvir e ver o papel dela no acorde${n3Want() ? '' : '; arraste para tocar uma sequência'}.</div>
   <div class="ishapes"><span class="muted small">Região:</span><button class="ghost" data-ishape="-1">Braço todo</button>${D.shapes.map((x, i) => `<button class="ghost${i === shI ? ' on' : ''}" data-ishape="${i}">Forma ${i + 1} <small>casas ${x.lo}–${x.hi}</small></button>`).join('')}</div>
   ${MIC_OK ? `<div class="ilisten"><button class="ghost" data-ilisten>🎸 Tocar junto e ver no braço</button><span class="ilstat small muted">Liga a entrada (Spark 2 ou microfone): cada nota que você toca acende no mapa. Verde = nota do acorde que está soando, branca = passagem da escala, vermelha = fora da escala.</span></div>` : (typeof WEB_APP_URL !== 'undefined' ? `<p class="small muted">Para tocar junto e ver as suas notas acendendo no braço, abra no <a href="${WEB_APP_URL}" target="_blank" rel="noopener">site</a> (o microfone não funciona aqui).</p>` : '')}
   <div class="ileg small"><span><i class="lg gr"></i>tônica</span><span><i class="lg g3"></i>3ª</span><span><i class="lg g5"></i>5ª</span><span><i class="lg g7"></i>7ª e outras do acorde</span><span><i class="lg pass"></i>passagem</span><span><i class="lg tens"></i>tensão (meio tom acima de nota do acorde)</span><span><i class="lg prox"></i>alvos do próximo acorde + seta: para onde ir (2 tempos antes)</span><span><i class="lg fica"></i>nota comum: fica</span></div>
@@ -407,7 +407,9 @@ function impTap(el, n) {
   const tip = el.querySelector('.itip'); if (tip) { tip.innerHTML = `<b>${esc(impNome(D, pc, C))}</b> · ${esc(papel)} · casa ${f}, ${esc(cordaLabels(D.U)[k])}`; tip.className = 'itip small ' + (t ? impG(t.deg) : D.scale.has(pc) ? 'gp' : 'gx'); }
   n.classList.remove('tap'); void n.getBoundingClientRect(); n.classList.add('tap');
 }
+// no 3D, arrastar gira o braço (como em Acordes) e clicar toca a nota; no 2D, arrastar toca a sequência
+document.addEventListener('click', (e) => { const n = n3Want() && e.target.closest && e.target.closest('.imap .in'); if (n) impTap(n.closest('.imap'), n); });
 const IDRAG = { on: false, last: null };
-document.addEventListener('pointerdown', (e) => { const n = e.target.closest && e.target.closest('.imap .in'); if (!n) return; const el = n.closest('.imap'); IDRAG.on = true; IDRAG.last = n; impTap(el, n); e.preventDefault(); });
+document.addEventListener('pointerdown', (e) => { const n = !n3Want() && e.target.closest && e.target.closest('.imap .in'); if (!n) return; const el = n.closest('.imap'); IDRAG.on = true; IDRAG.last = n; impTap(el, n); e.preventDefault(); });
 document.addEventListener('pointermove', (e) => { if (!IDRAG.on) return; const t = document.elementFromPoint(e.clientX, e.clientY), n = t && t.closest && t.closest('.imap .in'); if (n && n !== IDRAG.last) { IDRAG.last = n; impTap(n.closest('.imap'), n); } });
 document.addEventListener('pointerup', () => { IDRAG.on = false; IDRAG.last = null; });

@@ -9,6 +9,17 @@ n3Body();
 document.addEventListener('change', (e) => { if (e.target && e.target.id === 'n3pref') { n3SetWant(e.target.value === '1'); if (e.target.value === '1') N3.failed = false; } });
 function n3Ok() { if (N3.failed) return false; try { const c = document.createElement('canvas'); return !!(c.getContext('webgl2') || c.getContext('webgl')); } catch (e) { return false; } }
 async function n3Load() { if (N3.T) return N3.T; N3.T = await import('./lib/three.module.min.js'); return N3.T; }
+// Câmera única de todos os braços 3D (Acordes aqui; curso, Técnicas, Improviso e Minhas músicas em orbit3d.js): mesmo giro, limites, zoom e vista inicial
+const N3CAM = {
+  L: 7.2, yaw: 0, pitch: 1.05, hint: 'Arraste para girar · role para aproximar · dois cliques voltam à vista inicial',
+  fov: (w) => w < 600 ? 44 : 32,
+  // distância inicial: a de sempre, ou a que faz o braço caber inteiro quando a área é estreita
+  dist: (L, w, h) => Math.max(L * .78, L * 1.12 / (2 * Math.tan(N3CAM.fov(w) * Math.PI / 360) * w / h)),
+  pos: (V, d) => [Math.sin(V.yaw) * d * .5, -Math.cos(V.pitch) * d, Math.sin(V.pitch) * d],
+  drag(V, down, dx, dy) { V.yaw = Math.max(-1.2, Math.min(1.2, down.yaw + dx * .005)); V.pitch = Math.max(.25, Math.min(1.45, down.pitch + dy * .005)); },
+  wheel(V, L, d0, dy) { V.zoom = Math.max(L * .35 / d0, Math.min(Math.max(L * 1.4 / d0, 1.4), V.zoom * (dy > 0 ? 1.08 : .93))); },
+  reset(V) { V.yaw = N3CAM.yaw; V.pitch = N3CAM.pitch; V.zoom = 1; }
+};
 const N3_COL = { raiz: '#ff4f8b', g3: '#ffb23e', g5: '#22d3ee', g7: '#a78bfa', gx: '#7ee0a1' };
 function n3Label(T, txt, col, on) {
   const Z = 256, R = Z / 2, c = document.createElement('canvas'); c.width = c.height = Z; const x = c.getContext('2d');
@@ -24,7 +35,7 @@ async function n3Mount(el, d) {
   n3Unmount();
   let T; try { T = await n3Load(); } catch (e) { N3.failed = true; return false; }
   if (!el.isConnected) return false;
-  el.innerHTML = '<div class="n3wrap"><canvas class="n3c" aria-label="Braço da guitarra em 3D. Arraste para girar, role para aproximar, clique numa casa."></canvas><div class="n3hint small">Arraste para girar · role para aproximar · clique numa casa</div></div>';
+  el.innerHTML = '<div class="n3wrap"><canvas class="n3c" aria-label="Braço da guitarra em 3D. Arraste para girar, role para aproximar, clique numa casa."></canvas><div class="n3hint small">' + N3CAM.hint + '</div></div>';
   const cv = el.querySelector('canvas'); let r;
   try { r = new T.WebGLRenderer({ canvas: cv, antialias: true, alpha: true, preserveDrawingBuffer: true }); } catch (e) { N3.failed = true; el.innerHTML = ''; return false; }
   r.setPixelRatio(Math.min(devicePixelRatio || 1, 2)); r.toneMapping = T.ACESFilmicToneMapping;
@@ -64,8 +75,8 @@ async function n3Mount(el, d) {
   // estrelas ao fundo
   { const N = 500, a = new Float32Array(N * 3); for (let i = 0; i < N; i++) { a[i * 3] = -9 + Math.random() * 18; a[i * 3 + 1] = HW + .6 + Math.random() * 7; a[i * 3 + 2] = -3 + Math.random() * 2.5; } const g = new T.BufferGeometry(); g.setAttribute('position', new T.BufferAttribute(a, 3)); sc.add(new T.Points(g, new T.PointsMaterial({ color: 0xffffff, size: .018, transparent: true, opacity: .75 }))); }
   // câmera: olhando o braço inclinado; arrastar gira, roda aproxima
-  const V = { yaw: 0, pitch: 1.05, dist: L * .78, tx: 0 }, place = () => { const y = -Math.cos(V.pitch) * V.dist, z = Math.sin(V.pitch) * V.dist; cam.position.set(V.tx + Math.sin(V.yaw) * V.dist * .5, y, z); cam.up.set(0, 0, 1); cam.lookAt(V.tx, 0, 0); };
-  const size = () => { const w = cv.clientWidth, h = cv.clientHeight; if (!w || !h) return; r.setSize(w, h, false); cam.aspect = w / h; cam.fov = w < 600 ? 44 : 32; cam.updateProjectionMatrix(); };
+  const V = {}; N3CAM.reset(V); let d0 = L * .78; const place = () => { cam.position.set(...N3CAM.pos(V, d0 * V.zoom)); cam.up.set(0, 0, 1); cam.lookAt(0, 0, 0); };
+  const size = () => { const w = cv.clientWidth, h = cv.clientHeight; if (!w || !h) return; r.setSize(w, h, false); cam.aspect = w / h; cam.fov = N3CAM.fov(w); d0 = N3CAM.dist(L, w, h); cam.updateProjectionMatrix(); };
   let raf = 0, live = false; const kick = () => { if (!raf) raf = requestAnimationFrame(frame); };
   function frame(now) {
     raf = 0; let busy = false;
@@ -78,7 +89,7 @@ async function n3Mount(el, d) {
   const toNdc = (e) => { const b = cv.getBoundingClientRect(); mp.set((e.clientX - b.left) / b.width * 2 - 1, -(e.clientY - b.top) / b.height * 2 + 1); return b; };
   cv.addEventListener('pointerdown', (e) => { down = { x: e.clientX, y: e.clientY, yaw: V.yaw, pitch: V.pitch }; drag = false; cv.setPointerCapture(e.pointerId); });
   cv.addEventListener('pointermove', (e) => {
-    if (down) { const dx = e.clientX - down.x, dy = e.clientY - down.y; if (Math.hypot(dx, dy) > 5) drag = true; if (drag) { V.yaw = Math.max(-1.2, Math.min(1.2, down.yaw + dx * .005)); V.pitch = Math.max(.25, Math.min(1.45, down.pitch + dy * .005)); live = true; kick(); } return; }
+    if (down) { const dx = e.clientX - down.x, dy = e.clientY - down.y; if (Math.hypot(dx, dy) > 5) drag = true; if (drag) { N3CAM.drag(V, down, dx, dy); live = true; kick(); } return; }
     toNdc(e); ray.setFromCamera(mp, cam); cv.style.cursor = ray.intersectObject(board).length ? 'pointer' : 'grab';
   });
   cv.addEventListener('pointerup', (e) => {
@@ -91,10 +102,10 @@ async function n3Mount(el, d) {
     const wp = new T.Vector3(mid(f), sy(s), .12).applyMatrix4(G.matrixWorld).project(cam), px = b.left + (wp.x + 1) / 2 * b.width, py = b.top + (1 - wp.y) / 2 * b.height;
     d.onPick(s, f, { left: px - 14, right: px + 14, top: py - 14, bottom: py + 14, width: 28, height: 28 });
   });
-  cv.addEventListener('wheel', (e) => { e.preventDefault(); V.dist = Math.max(L * .35, Math.min(L * 1.4, V.dist * (e.deltaY > 0 ? 1.08 : .93))); kick(); }, { passive: false });
-  cv.addEventListener('dblclick', () => { V.yaw = 0; V.pitch = 1.05; V.dist = L * .78; kick(); });
+  cv.addEventListener('wheel', (e) => { e.preventDefault(); N3CAM.wheel(V, L, d0, e.deltaY); kick(); }, { passive: false });
+  cv.addEventListener('dblclick', () => { N3CAM.reset(V); kick(); });
   const ro = new ResizeObserver(() => { size(); kick(); }); ro.observe(cv);
-  N3.view = { r, ro, sc, el, stop() { cancelAnimationFrame(raf); ro.disconnect(); sc.traverse(o => { if (o.geometry) o.geometry.dispose(); if (o.material) { if (o.material.map) o.material.map.dispose(); o.material.dispose(); } }); r.dispose(); } };
+  N3.view = { r, ro, sc, el, stop() { cancelAnimationFrame(raf); ro.disconnect(); sc.traverse(o => { if (o.geometry) o.geometry.dispose(); if (o.material) { if (o.material.map) o.material.map.dispose(); o.material.dispose(); } }); r.dispose(); }, V, cam };
   size(); place(); r.render(sc, cam); window.__n3ok = true; return true;
 }
 function n3Unmount() { if (N3.view) { try { N3.view.stop(); } catch (e) { } N3.view = null; } }

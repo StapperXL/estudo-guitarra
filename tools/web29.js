@@ -1,26 +1,29 @@
-// Teste: girar os braços do curso em 3D (todos os dias, Técnicas, Improviso). "all" percorre as 170 sessões. Prints /tmp/w29-*.png
+// Teste: braços do curso com a mesma câmera de Acordes. Faz os MESMOS gestos nos dois e compara; percorre os dias ("all" = 170 sessões). Prints /tmp/w29-*.png
 const { chromium } = require(process.env.PW || 'playwright');
 (async () => {
-  const b = await chromium.launch({ args: ['--no-sandbox', '--autoplay-policy=no-user-gesture-required'] });
-  const p = await b.newPage({ viewport: { width: 1440, height: 900 } }); const errs = [], bad = []; let boards = 0, days = 0;
-  p.on('pageerror', e => errs.push(e.message)); const U = 'http://127.0.0.1:8765/';
-  const vis = () => p.evaluate(() => { __orb.all(); return [...document.querySelectorAll(__orb.BOX)].map(x => [x, __orb.svg(x)]).filter(([x, v]) => v && x.getBoundingClientRect().width > 0 && v.getBoundingClientRect().width > 0).map(([x, v]) => { const a = x.getBoundingClientRect(), r = v.getBoundingClientRect(); return { cls: x.className, orb: !!v.dataset.orb, fit: r.left >= a.left - 2 && r.right <= a.right + 2 && r.top >= a.top - 2 && r.bottom <= a.bottom + 2 }; }); });
-  // 1) arrastar de verdade com o mouse enquanto o exercício toca
-  await p.goto(U + '#s1d1'); await p.waitForTimeout(700);
-  for (const x of await p.$$('[data-pplay]')) if (await x.isVisible()) { await x.click(); break; }
-  await p.waitForTimeout(4500); const sv = await p.$('.pboard svg.fb'); await sv.scrollIntoViewIfNeeded(); let r = await sv.boundingBox();
-  await p.mouse.move(r.x + r.width / 2, r.y + r.height / 2); await p.mouse.down(); await p.mouse.move(r.x + r.width / 2 - 150, r.y + r.height / 2 - 60, { steps: 12 }); await p.mouse.up(); await p.waitForTimeout(300);
-  console.log('arrastar:', await p.evaluate(() => `yaw ${__orb.S.yaw.toFixed(0)} inclinação ${__orb.S.pitch.toFixed(0)} | tocando: ${document.querySelectorAll('.pboard .adot').length}`)); await p.screenshot({ path: '/tmp/w29-ex.png' });
-  // 2) o ângulo vale para todos os dias e nada sai do quadro
-  const ids = await p.evaluate(() => { const o = []; for (let s = 1; s <= 34; s++) for (let d = 1; d <= 5; d++) o.push(`s${s}d${d}`); return o; });
-  for (const id of process.argv[2] === 'all' ? ids : ['s1d1', 's9d3', 's20d2', 's34d4']) for (const [y, t] of [[-55, 60], [40, 10]]) {
-    await p.goto(U + '#' + id); await p.waitForTimeout(120); await p.evaluate(([y, t]) => { const a = document.querySelector('[data-dview="all"]'); if (a) a.click(); __orb.set(y, t); }, [y, t]); await p.waitForTimeout(60);
-    const v = await vis(); if (!v.length) bad.push(id + ' sem braço'); boards += v.length; days++; v.forEach(x => { if (!x.orb || !x.fit) bad.push(id + ' ' + JSON.stringify(x)); });
-  }
-  console.log('visitas', days, 'braços girados', boards, 'problemas', bad.length, bad.slice(0, 5));
-  const ib = await p.$('.iboard'); if (ib) { await ib.scrollIntoViewIfNeeded(); await p.screenshot({ path: '/tmp/w29-impro.png' }); }
-  await p.goto(U + '#tecnicas'); await p.waitForTimeout(500); await p.evaluate(() => document.querySelectorAll('details').forEach(d => d.open = true)); await p.waitForTimeout(300); const tv = await vis(); console.log('Técnicas', tv.length, 'fora:', tv.filter(x => !x.orb || !x.fit).length);
-  // 3) dois cliques voltam à vista normal
-  await p.goto(U + '#s1d1'); await p.waitForTimeout(500); const s2 = await p.$('.pboard svg.fb'); await s2.scrollIntoViewIfNeeded(); r = await s2.boundingBox(); await p.mouse.dblclick(r.x + r.width / 2, r.y + r.height / 2); await p.waitForTimeout(200);
-  console.log('volta ao normal:', await p.evaluate(() => !__orb.S.on && !document.querySelector('[data-orb]'))); console.log('erros:', errs.join(' | ') || 'nenhum'); await b.close();
+  const b = await chromium.launch({ args: ['--no-sandbox', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--autoplay-policy=no-user-gesture-required'] }), errs = [], U = 'http://127.0.0.1:8765/';
+  const mk = async (w = 1600, h = 950) => { const p = await b.newPage({ viewport: { width: w, height: h } }); p.on('pageerror', e => errs.push(e.message)); return p; };
+  const gest = async (hash, sel, state, shot) => {
+    const p = await mk(), out = []; await p.goto(U + hash); await p.waitForTimeout(1500);
+    let el; for (const x of await p.$$(sel)) if (await x.isVisible()) { el = x; break; } await el.evaluate(e => e.scrollIntoView({ block: 'center' })); await p.waitForTimeout(400);
+    const r = await el.boundingBox(), cx = r.x + r.width / 2, cy = r.y + r.height / 2, rd = async (n) => { await p.waitForTimeout(150); out.push(n + ' ' + await p.evaluate(state)); };
+    const drag = async (dx, dy) => { await p.mouse.move(cx, cy); await p.mouse.down(); await p.mouse.move(cx + dx, cy + dy, { steps: 8 }); await p.mouse.up(); };
+    await rd('início'); await drag(120, 0); await rd('direita'); await drag(0, 60); await rd('baixo'); if (shot) await p.screenshot({ path: shot }); await drag(-400, -500); await rd('limite'); await p.mouse.dblclick(cx, r.y + r.height - 12); await rd('2 cliques');
+    const y0 = await p.evaluate(() => scrollY); await p.mouse.move(cx, cy); for (let i = 0; i < 3; i++) await p.mouse.wheel(0, -100); await rd('aproximar'); for (let i = 0; i < 40; i++) await p.mouse.wheel(0, 100); await rd('afastar'); for (let i = 0; i < 60; i++) await p.mouse.wheel(0, -100); await rd('perto'); out.push('página rolou: ' + (await p.evaluate(() => scrollY) !== y0)); await p.close(); return out;
+  };
+  const fmt = 'V => [V.yaw, V.pitch, V.zoom].map(x => x.toFixed(3)).join("/")', acS = `(${fmt})(__orb.n3.view.V)`, orS = `(${fmt})(__orb.S.V)`;
+  const walk = async (ids) => { const p = await mk(), bad = []; let n = 0; for (const id of ids) { await p.goto(U + '#' + id); await p.waitForTimeout(150); const v = await p.evaluate(() => { const a = document.querySelector('[data-dview="all"]'); if (a) a.click(); __orb.set(0, 1.05, 1); return [...document.querySelectorAll(__orb.BOX)].filter(x => __orb.svg(x) && x.getBoundingClientRect().width > 0).map(x => { const a = x.getBoundingClientRect(), r = __orb.svg(x).getBoundingClientRect(); return { c: x.className, ok: x.classList.contains('orbstage') && /matrix3d/.test(__orb.svg(x).style.transform) && r.left >= a.left - 2 && r.right <= a.right + 2 && r.top >= a.top - 2 && r.bottom <= a.bottom + 2, r: [r.left - a.left, a.right - r.right, r.top - a.top, a.bottom - r.bottom].map(Math.round) }; }); }); n += v.length; if (!v.length) bad.push(id + ' sem braço'); v.filter(x => !x.ok).forEach(x => bad.push(id + ' ' + JSON.stringify(x))); } await p.close(); return [n, bad]; };
+  const all = []; for (let s = 1; s <= 34; s++) for (let d = 1; d <= 5; d++) all.push(`s${s}d${d}`); const ids = process.argv[2] === 'all' ? all : ['s1d1', 's9d3', 's20d2', 's34d4', 'tecnicas'];
+  const parts = [0, 1, 2].map(i => ids.filter((_, j) => j % 3 === i));
+  const [ac, ex, im, ...w] = await Promise.all([gest('#acordes', '.n3c', acS, '/tmp/w29-ac.png'), gest('#s1d1', '.pboard.orbstage', orS, '/tmp/w29-ex.png'), gest('#tecnicas', '.pboard.orbstage', orS), ...parts.map(walk)]);
+  ac.forEach((l, i) => console.log(l === ex[i] && l === im[i] ? 'igual   ' : 'DIFERE  ', l, l === ex[i] && l === im[i] ? '' : `| ex ${ex[i]} | tec ${im[i]}`));
+  // projeção: mesmo ponto do plano na câmera do three.js e na matriz do curso
+  const p = await mk(); await p.goto(U + '#acordes'); await p.waitForTimeout(1500);
+  console.log('maior diferença de projeção (px):', await p.evaluate(() => { const v = __orb.n3.view, c = document.querySelector('.n3c'), W = c.clientWidth, H = c.clientHeight, w = 1000, h = 200, k = 7.2 * 1.04 / w; let mx = 0; for (const q of [[0, 1.05, 1], [.9, .4, 1.3], [-1.2, 1.45, .6]]) { const V = { yaw: q[0], pitch: q[1], zoom: q[2] }, cam = v.cam; cam.position.set(...__orb.cam.pos(V, __orb.cam.dist(7.2, W, H) * V.zoom)); cam.up.set(0, 0, 1); cam.lookAt(0, 0, 0); cam.updateMatrixWorld(); const M = __orb.matrix(V, w, h, W, H); for (const [x, y] of [[0, 0], [1000, 200], [300, 150]]) { const a = M.at(x, y), b = cam.position.clone().set((x - w / 2) * k, -(y - h / 2) * k, 0).project(cam); mx = Math.max(mx, Math.hypot(a[0] - (b.x + 1) / 2 * W, a[1] - (1 - b.y) / 2 * H)); } } return mx.toFixed(4); }));
+  const bad = w.flatMap(x => x[1]); console.log('sessões', ids.length, 'braços', w.reduce((a, x) => a + x[0], 0), 'problemas', bad.length, bad.slice(0, 4));
+  // Improviso: clicar numa nota toca; arrastar em cima da nota gira e não toca
+  await p.goto(U + '#s1d1'); await p.waitForTimeout(500); await p.evaluate(() => document.querySelector('[data-dview="all"]').click()); await p.waitForTimeout(1200); const nt = await p.$('.imap .in.raiz'); await nt.evaluate(e => e.scrollIntoView({ block: 'center', behavior: 'instant' })); await p.waitForTimeout(500); const r = await nt.boundingBox(), x = r.x + r.width / 2, y = r.y + r.height / 2;
+  await p.mouse.move(x, y); await p.mouse.down(); await p.mouse.move(x + 60, y, { steps: 5 }); await p.mouse.up(); console.log('Improviso, arrastar na nota: tocou =', await p.evaluate(() => !!document.querySelector('.in.tap')), 'giro =', await p.evaluate(() => __orb.S.V.yaw.toFixed(2))); await p.waitForTimeout(100);
+  const r2 = await nt.boundingBox(); await p.mouse.click(r2.x + r2.width / 2, r2.y + r2.height / 2); console.log('clicar: tocou =', await p.evaluate(() => !!document.querySelector('.in.tap')), '|', await p.$eval('.imap .itip', e => e.textContent)); await p.screenshot({ path: '/tmp/w29-impro.png' });
+  console.log('erros:', errs.join(' | ') || 'nenhum'); await b.close();
 })();

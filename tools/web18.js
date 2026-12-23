@@ -1,4 +1,4 @@
-// Teste: braço clicável (clique e arrasto) e "Tocar junto" com entrada simulada (A3 C4 E4 F4 G#4 em loop).
+// Teste: braço clicável (clique toca, arrasto gira) e "Tocar junto" com entrada simulada (A3 C4 E4 F4 G#4 em loop).
 const { chromium } = require(process.env.PW || 'playwright');
 (async () => {
   const wav = process.argv[2] || '/tmp/wav/notes.wav', shot = process.argv[3];
@@ -12,7 +12,7 @@ const { chromium } = require(process.env.PW || 'playwright');
   await p.click(`${M} .in[data-k="3:5"]`); out.push('clique 3ª corda casa 5: ' + await p.$eval(`${M} .itip`, e => e.textContent));
   const a = await p.$(`${M} .in[data-k="0:5"]`), z = await p.$(`${M} .in[data-k="0:12"]`), ba = await a.boundingBox(), bz = await z.boundingBox();
   await p.mouse.move(ba.x + ba.width / 2, ba.y + ba.height / 2); await p.mouse.down(); await p.mouse.move(bz.x + bz.width / 2, bz.y + bz.height / 2, { steps: 20 }); await p.mouse.up();
-  out.push('arrasto até: ' + await p.$eval(`${M} .itip`, e => e.textContent));
+  out.push('arrastar gira o braço e não toca (a nota segue a última clicada): ' + await p.$eval(`${M} .itip`, e => e.textContent));
   await p.click(`${M} [data-ilisten]`); await p.waitForTimeout(500);
   await p.click('#b-impro [data-bt]');
   const seen = []; let last = '';
