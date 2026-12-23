@@ -347,6 +347,27 @@ body.orbing,body.orbing svg{cursor:grabbing!important;user-select:none;-webkit-u
 .in .idt{stroke:#fff!important;stroke-width:1.4!important}.in text,.in.raiz text,.in.gr text,.in.g5 text,.in.g7 text{fill:#06121c}
 .in.raiz .idt,.in.gr .idt{fill:url(#nbT)}.in.g3 .idt{fill:url(#nb3)}.in.g5 .idt{fill:url(#nb5)}.in.g7 .idt{fill:url(#nb7)}.in.alvo .idt{fill:url(#nba)}
 .in.pass .idt,.in.tens .idt{fill:url(#nbw)}.in.tens .idt{stroke:#ff5a4e!important;stroke-width:5!important}.in.fora .idt{fill:url(#nbw);stroke:#c9a0ff!important;stroke-dasharray:3 2}.in.fora text{fill:#06121c}
+/* destaque da seção que está tocando (focus.js) */
+#focbg{position:fixed;inset:0;z-index:45;pointer-events:none;opacity:0;transition:opacity .4s ease}body.focon #focbg{opacity:1}
+.focpath{overflow:visible!important}.fockeep{position:relative;z-index:50}
+.foc,.focout{position:relative;z-index:50;transform:scale(var(--fs,1));border-radius:16px}.focout{transform:none;transition:transform .36s ease,box-shadow .36s ease}
+.imap.foc,#mus-view.foc{background:#0a0f1c;padding:12px 14px}
+@keyframes foc1{from{transform:translateY(46px) scale(.96)}60%{transform:translateY(-6px) scale(calc(var(--fs)*1.012))}to{transform:scale(var(--fs))}}
+@keyframes foc2{from{transform:scale(.86);opacity:.2}to{transform:scale(var(--fs));opacity:1}}
+@keyframes foc3{from{transform:perspective(1400px) translateZ(-900px) rotateX(48deg);opacity:0}55%{opacity:1}75%{transform:perspective(1400px) translateZ(50px) rotateX(-5deg)}to{transform:perspective(1400px) scale(var(--fs))}}
+@keyframes foc4{from{transform:none;box-shadow:0 0 0 rgba(0,0,0,0)}to{transform:scale(var(--fs))}}
+@keyframes focspin{to{--fa:360deg}}@property --fa{syntax:'<angle>';inherits:false;initial-value:0deg}@keyframes focpulse{50%{box-shadow:0 0 70px rgba(255,79,139,.4),0 0 24px rgba(0,229,255,.5)}}
+[data-foc="1"] #focbg{background:radial-gradient(60% 90% at 50% 38%,rgba(255,214,140,.13),rgba(2,3,10,.88) 72%)}
+[data-foc="1"] .foc{animation:foc1 .6s cubic-bezier(.2,.8,.2,1);border-color:#ffb23e;box-shadow:0 0 0 1px #ffb23e,0 -30px 90px rgba(255,190,90,.28),0 40px 80px #000}
+[data-foc="2"] #focbg{background:#000}[data-foc="2"] header.top,[data-foc="2"] #metbar,[data-foc="2"] #inpill{transition:transform .5s ease,opacity .5s ease}
+[data-foc="2"].focon header.top,[data-foc="2"].focon #inpill{transform:translateY(-110%);opacity:0}[data-foc="2"].focon #metbar{transform:translateY(110%);opacity:0}
+[data-foc="2"] .foc{animation:foc2 .7s cubic-bezier(.2,.8,.2,1);border-color:transparent;background:#000;box-shadow:none}
+[data-foc="3"] #focbg{background:radial-gradient(70% 55% at 50% 100%,rgba(0,229,255,.24),transparent 70%),linear-gradient(rgba(2,4,12,.84),rgba(2,4,12,.84))}
+[data-foc="3"] .foc{animation:foc3 .75s cubic-bezier(.2,.75,.2,1);border-color:#00e5ff;background:rgba(6,16,30,.97);box-shadow:0 0 0 1px #00e5ff,0 0 46px rgba(0,229,255,.38),0 60px 90px rgba(0,229,255,.16),inset 0 0 40px rgba(0,229,255,.07)}
+[data-foc="4"] #focbg{background:rgba(3,5,12,.5);backdrop-filter:blur(9px);-webkit-backdrop-filter:blur(9px)}
+[data-foc="4"] .foc{animation:foc4 .45s ease-out;border-color:rgba(255,255,255,.22);box-shadow:0 50px 110px #000,0 12px 30px rgba(0,0,0,.8)}
+[data-foc="5"] #focbg{background:rgba(3,4,12,.68)}
+[data-foc="5"] .foc{border:3px solid transparent;background:linear-gradient(#0a0f1c,#0a0f1c) padding-box,conic-gradient(from var(--fa),#00e5ff,#a78bfa,#ff4f8b,#ffb23e,#00e5ff) border-box;box-shadow:0 0 34px rgba(0,229,255,.35);animation:foc1 .55s ease-out,focspin 4s linear infinite,focpulse 1.6s ease-in-out infinite}
 @keyframes popin{from{opacity:0;transform:translateY(-6px) scale(.98)}to{opacity:1;transform:none}}
 .block .body,.viz{animation:fadein .25s ease-out}@keyframes fadein{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:none}}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
@@ -5254,6 +5275,39 @@ $('#metbar').innerHTML = `<div class="mrow">
 <fieldset><legend>Som</legend><label class="ck"><input type="checkbox" id="m_cnt"> Contagem de 1 compasso ao iniciar</label><label class="ck"><input type="checkbox" id="m_acc"> Acento no tempo 1</label><label>Volume <input id="m_vol" type="range" min="0" max="100"></label></fieldset>
 </div>`;
 renderMet(); route(); initCloud();
+
+// Destaque ao apertar Play: a seção que está tocando vem para a frente e o resto da página recua. Ao pausar, volta ao lugar.
+// Vale para todo player (exercícios, Técnicas, revisão, exemplos), para o acompanhamento do Improviso e para Minhas músicas.
+const FOC = { el: null, raf: 0, bg: null, keep: null, style: '3' };
+// quem está tocando agora (o próprio botão diz: "Pausar" nos players; texto diferente do inicial no acompanhamento)
+function focTarget() {
+  const seen = (x) => x && x.getBoundingClientRect().width > 0;
+  for (const b of document.querySelectorAll('[data-pplay]')) if (b.textContent.startsWith('Paus') && seen(b)) return b.closest('.player');
+  for (const b of document.querySelectorAll('[data-bt]')) if (b.textContent !== 'Tocar acompanhamento' && seen(b)) { const k = b.closest('.body'); return k && k.querySelector('.imap'); }
+  const m = document.getElementById('mus-play'); return m && m.textContent === 'Pausar' && seen(m) ? document.getElementById('mus-view') : null;
+}
+function focPlace(el) {
+  const top = document.querySelector('header.top'), chips = document.querySelector('.bchips'), met = document.getElementById('metbar'), ses = document.getElementById('sesbar');
+  const hid = FOC.style === '2', t = hid ? 0 : Math.max(top ? top.getBoundingClientRect().bottom : 0, 0), h = (x) => x ? x.getBoundingClientRect().height : 0;
+  const free = innerHeight - t - (hid ? 0 : h(met)) - h(ses), w = el.offsetWidth, kp = FOC.keep ? el.getBoundingClientRect().top - FOC.keep.getBoundingClientRect().top : 0, H = el.offsetHeight + kp, s = Math.max(1, Math.min(1.05, (document.documentElement.clientWidth - 20) / w));
+  el.style.setProperty('--fs', s.toFixed(3));
+  if (el.id === 'mus-view') return; // Minhas músicas já rola sozinha até a tab
+  let y = 0; for (let x = el; x; x = x.offsetParent) y += x.offsetTop; y -= kp; // posição sem o efeito da animação
+  const over = H * s - free, m = over > 0 ? H * (s - 1) / 2 + 10 : -over / 2 + H * (s - 1) / 2;
+  scrollTo({ top: Math.max(0, y - t - (over > 0 ? m : m - H * (s - 1) / 2)), behavior: 'smooth' });
+}
+function focOff(el) { if (!el) return; el.classList.remove('foc'); el.classList.add('focout'); setTimeout(() => { el.classList.remove('focout'); if (FOC.el !== el) { el.style.removeProperty('--fs'); const b = el.closest('.block'); if (b && !(FOC.el && b.contains(FOC.el))) b.classList.remove('focpath'); } }, 380); }
+function focSync() {
+  FOC.raf = 0; const t = store.settings.foco === false ? null : focTarget(); if (t === FOC.el) return;
+  const old = FOC.el; FOC.el = t; focOff(old); if (FOC.keep) { FOC.keep.classList.remove('fockeep'); FOC.keep = null; }
+  if (!FOC.bg) { FOC.bg = document.createElement('div'); FOC.bg.id = 'focbg'; FOC.bg.setAttribute('aria-hidden', 'true'); document.body.appendChild(FOC.bg); }
+  document.body.dataset.foc = FOC.style; document.body.classList.toggle('focon', !!t); if (!t) return;
+  const b = t.closest('.block'); if (b) b.classList.add('focpath');
+  if (t.classList.contains('imap')) { FOC.keep = t.closest('.body').querySelector('.irow'); if (FOC.keep) FOC.keep.classList.add('fockeep'); }
+  t.classList.remove('focout'); t.classList.add('foc'); focPlace(t);
+}
+new MutationObserver(() => { if (!FOC.raf) FOC.raf = requestAnimationFrame(focSync); }).observe(document.getElementById('main'), { childList: true, subtree: true, characterData: true, attributes: true, attributeFilter: ['hidden', 'open'] });
+window.__foc = FOC;
 
 }
 </script>

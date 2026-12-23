@@ -21,11 +21,11 @@ for d in ('build', 'docs'):
 
 # 1) app do Claude
 os.makedirs(os.path.join(ROOT, 'build'), exist_ok=True)
-code = build(COMMON + EXTRA + ['prat.js', 'ui.js'], f"const NO_MIC = true; const WEB_APP_URL = {json.dumps(WEB_URL)};\n")
+code = build(COMMON + EXTRA + ['prat.js', 'ui.js', 'focus.js'], f"const NO_MIC = true; const WEB_APP_URL = {json.dumps(WEB_URL)};\n")
 open(os.path.join(ROOT, 'build', 'claude-app.html'), 'w', encoding='utf-8').write(shell.replace('/*__CODE__*/', code))
 
 # 2) site
-code = build(COMMON + EXTRA + ['cloudweb.js', 'prat.js', 'ui.js'], f"const WEB_BUILD = true; const WEB_APP_URL = {json.dumps(WEB_URL)};\n")
+code = build(COMMON + EXTRA + ['cloudweb.js', 'prat.js', 'ui.js', 'focus.js'], f"const WEB_BUILD = true; const WEB_APP_URL = {json.dumps(WEB_URL)};\n")
 fonts = ''.join(f"@font-face{{font-family:'{fam}';font-style:normal;font-weight:{w};font-display:swap;src:url(fonts/{fn}-latin-{w}-normal.woff2) format('woff2')}}"
                 for fam, fn, ws in [('Inter', 'inter', [400, 500, 600, 700]), ('JetBrains Mono', 'jetbrains-mono', [400, 500, 600])] for w in ws)
 web = shell
