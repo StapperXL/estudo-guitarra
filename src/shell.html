@@ -303,15 +303,15 @@ pre.tab{background:rgba(3,8,16,.92);border-color:rgba(0,229,255,.16);color:#dff6
 .fb .fnum,.fb .sname{fill:#7fa6b8}
 .iwood{fill:#06101c}.iinl{fill:#0f3442}.ifr{stroke:#2fd8e8;stroke-opacity:.5}.inut{stroke:#dffbff}.istr{stroke:#a9d8e6}
 /* notas: disco escuro com anel na cor e rótulo claro; a nota em destaque é chapada na cor com número escuro e grande */
-.fb .dot circle{fill:#0a1220;stroke:#bfefff;stroke-width:1.6}.fb .dot text{fill:#e9fbff;font-weight:800;font-size:12.5px}
+.fb .dot circle{fill:rgba(225,242,255,.22);stroke:rgba(225,245,255,.85);stroke-width:1.6;filter:drop-shadow(0 0 5px rgba(210,240,255,.45))}.fb .dot text{fill:#fff;font-weight:800;font-size:12.5px;paint-order:stroke;stroke:rgba(4,10,20,.55);stroke-width:2.5px}
 .fb .dot.root circle{fill:var(--gT);stroke:#fff;stroke-width:2}.fb .dot.root text{fill:#16020a}
-.fb .adot circle{fill:var(--cy);stroke:#fff;stroke-width:2.2;filter:drop-shadow(0 0 5px rgba(0,229,255,.7))}.fb .adot text{fill:#031014;font-weight:900;font-size:13.5px}
+.fb .adot circle{fill:var(--cy);stroke:#fff;stroke-width:2.6;filter:drop-shadow(0 0 7px rgba(0,229,255,.95)) drop-shadow(0 0 16px rgba(0,229,255,.55))}.fb .adot text{fill:#031014;font-weight:900;font-size:13.5px}
 .fb .adot.root circle{fill:var(--gT);filter:drop-shadow(0 0 5px rgba(255,79,139,.7))}.fb .adot.root text{fill:#16020a}
-.fb .adot.tapd circle{fill:#0a1220;stroke:var(--am)}.fb .adot.tapd text{fill:var(--am)}
-.fb.anim .gdot{fill:rgba(10,18,32,.8);stroke:rgba(191,239,255,.45)}.fb.anim .gdot.groot{fill:rgba(255,79,139,.18);stroke:rgba(255,79,139,.75)}
-.acn circle,.acd circle{stroke-width:2}.acn.in circle{opacity:1;fill:#0a1220}.acn text,.acd text{font-weight:800}
-.acn.raiz circle,.acd.raiz circle{stroke:var(--gT)}.acn.raiz text{fill:var(--gT)}.acn.g3 circle,.acd.g3 circle{stroke:var(--g3)}.acn.g3 text{fill:var(--g3)}.acn.g5 circle,.acd.g5 circle{stroke:var(--g5)}.acn.g5 text{fill:var(--g5)}.acn.g7 circle,.acd.g7 circle{stroke:var(--g7)}.acn.g7 text{fill:var(--g7)}.acn.gx circle,.acd.gx circle{stroke:var(--gx)}.acn.gx text{fill:var(--gx)}
-.acn.on circle,.acd circle{stroke:#fff;stroke-width:2.5}.acn.on text,.acd text{fill:#041014!important;font-size:14px;font-weight:900}
+.fb .adot.tapd circle{fill:rgba(255,178,62,.22);stroke:var(--am)}.fb .adot.tapd text{fill:var(--am)}
+.fb.anim .gdot{fill:rgba(225,242,255,.2);stroke:rgba(225,245,255,.75)}.fb.anim .gdot.groot{fill:rgba(255,79,139,.18);stroke:rgba(255,79,139,.75)}
+.acn circle,.acd circle{stroke-width:2.2}.acn.in circle{opacity:1;fill:rgba(225,242,255,.22);filter:drop-shadow(0 0 5px rgba(210,240,255,.35))}.acn text,.acd text{font-weight:800}
+.acn.raiz circle,.acd.raiz circle{stroke:var(--gT)}.acn.in text{fill:#fff;paint-order:stroke;stroke:rgba(4,10,20,.55);stroke-width:2.5px}.acn.g3 circle,.acd.g3 circle{stroke:var(--g3)}.acn.g5 circle,.acd.g5 circle{stroke:var(--g5)}.acn.g7 circle,.acd.g7 circle{stroke:var(--g7)}.acn.gx circle,.acd.gx circle{stroke:var(--gx)}
+.acn.on circle,.acd circle{stroke:#fff;stroke-width:2.5}.acn.on text,.acd text{fill:#041014!important;stroke:none!important;font-size:14px;font-weight:900}
 .acn.on.raiz circle,.acd.raiz circle{fill:var(--gT)}.acn.on.g3 circle,.acd.g3 circle{fill:var(--g3)}.acn.on.g5 circle,.acd.g5 circle{fill:var(--g5)}.acn.on.g7 circle,.acd.g7 circle{fill:var(--g7)}.acn.on.gx circle,.acd.gx circle{fill:var(--gx)}
 .acn.on circle{filter:drop-shadow(0 0 4px rgba(255,255,255,.35))}
 .acleg.raiz b{color:var(--gT)}.acleg.g3 b{color:var(--g3)}.acleg.g5 b{color:var(--g5)}.acleg.g7 b{color:var(--g7)}.acleg.gx b{color:var(--gx)}
@@ -325,12 +325,32 @@ pre.tab{background:rgba(3,8,16,.92);border-color:rgba(0,229,255,.16);color:#dff6
 .acstar .cs.raiz circle{fill:var(--gT)}.acstar .cs.g3 circle{fill:var(--g3)}.acstar .cs.g7 circle{fill:var(--g7)}.acstar .cs.gx circle{fill:var(--gx)}
 .acreg{display:flex;flex-wrap:wrap;gap:8px;margin:6px 0}.acreg span{border:1px solid var(--line);border-radius:999px;padding:4px 12px;font-size:14px;color:var(--mut)}.acreg span.on{color:#ffe08a;border-color:rgba(255,224,138,.55);background:rgba(255,224,138,.07)}
 .acmap{color:#ffe08a;font-size:14px;margin:4px 0 0}
+/* próxima nota e trilhas em evidência; braço 3D (perspectiva) nos exercícios e no Improviso */
+.fb .nextring{stroke:var(--am);stroke-width:3;stroke-dasharray:5 4;filter:drop-shadow(0 0 6px rgba(255,178,62,.8));animation:nxt 1s ease-in-out infinite}@keyframes nxt{50%{stroke-opacity:.45}}
+.fb .ripple{stroke:var(--cy)}.fb .trail{stroke:var(--cy);opacity:.5}
+.in.fora .idt{fill:rgba(225,242,255,.18)}.in.pass .idt,.in.tens .idt{fill:rgba(225,242,255,.6)}
+body.n3t .fbwrap>svg.fb:not(.acbig),body.n3t .pboard>svg.fb,body.n3t .iboard svg,body.n3t .musboard svg{transform:perspective(1500px) rotateX(24deg);transform-origin:50% 75%;margin:-6px 0 -2px}
+body.n3t .chord .fbwrap>svg.fb{transform:none;filter:none;margin:0}
+/* NOTAS (escolha do usuário, 2026-12-23: estilo B): disco branco translúcido com a cor da função esfumaçada no miolo; número escuro e grande */
+.fb .dot circle{fill:url(#nbw);stroke:#fff;stroke-opacity:.9;stroke-width:1.4;filter:none}.fb .dot text{fill:#06121c;stroke:none;font-weight:900}
+.fb .dot.root circle{fill:url(#nbT);stroke:#fff;stroke-width:1.8}.fb .dot.root text{fill:#06121c}
+.fb .adot circle{fill:url(#nbp);stroke:#00e5ff;stroke-width:3.2;filter:drop-shadow(0 0 7px rgba(0,229,255,.95)) drop-shadow(0 0 16px rgba(0,229,255,.55))}.fb .adot text{fill:#06121c;font-weight:900;font-size:14px}
+.fb .adot.root circle{fill:url(#nbT);stroke:#00e5ff}.fb .adot.root text{fill:#06121c}
+.fb .adot.tapd circle{fill:url(#nba);stroke:var(--am)}.fb .adot.tapd text{fill:#06121c}
+.fb.anim .gdot{fill:url(#nbw);stroke:#fff;stroke-opacity:.75;opacity:.8}.fb.anim .gdot.groot{fill:url(#nbT);stroke:#fff}
+.fb .dot.dg3 circle,.fb.anim .gdot.dg3{fill:url(#nb3)}.fb .dot.dg5 circle,.fb.anim .gdot.dg5{fill:url(#nb5)}.fb .dot.dg7 circle,.fb.anim .gdot.dg7{fill:url(#nb7)}
+.acn.in circle{fill:url(#nbw);stroke:#fff;stroke-opacity:.9;stroke-width:1.4;filter:none}.acn.in text,.acn.on text,.acd text{fill:#06121c!important;stroke:none!important;font-weight:900}
+.acn.raiz circle,.acd.raiz circle{fill:url(#nbT)}.acn.g3 circle,.acd.g3 circle{fill:url(#nb3)}.acn.g5 circle,.acd.g5 circle{fill:url(#nb5)}.acn.g7 circle,.acd.g7 circle{fill:url(#nb7)}.acn.gx circle,.acd.gx circle{fill:url(#nbx)}
+.acn.in circle,.acd circle{stroke:#fff}.acn.on circle{stroke:#fff;stroke-width:3;filter:drop-shadow(0 0 6px rgba(255,255,255,.55))}
+.in .idt{stroke:#fff!important;stroke-width:1.4!important}.in text,.in.raiz text,.in.gr text,.in.g5 text,.in.g7 text{fill:#06121c}
+.in.raiz .idt,.in.gr .idt{fill:url(#nbT)}.in.g3 .idt{fill:url(#nb3)}.in.g5 .idt{fill:url(#nb5)}.in.g7 .idt{fill:url(#nb7)}.in.alvo .idt{fill:url(#nba)}
+.in.pass .idt,.in.tens .idt{fill:url(#nbw)}.in.tens .idt{stroke:#ff5a4e!important;stroke-width:5!important}.in.fora .idt{fill:url(#nbw);stroke:#c9a0ff!important;stroke-dasharray:3 2}.in.fora text{fill:#06121c}
 @keyframes popin{from{opacity:0;transform:translateY(-6px) scale(.98)}to{opacity:1;transform:none}}
 .block .body,.viz{animation:fadein .25s ease-out}@keyframes fadein{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:none}}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style>
 </head>
-<body>
+<body><svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false"><defs><radialGradient id="nbT"><stop offset="0" stop-color="#fd6ea0" stop-opacity=".95"/><stop offset=".55" stop-color="#f9abca" stop-opacity=".88"/><stop offset="1" stop-color="#f4faff" stop-opacity=".82"/></radialGradient><radialGradient id="nb3"><stop offset="0" stop-color="#fdbf61" stop-opacity=".95"/><stop offset=".55" stop-color="#f9d9a6" stop-opacity=".88"/><stop offset="1" stop-color="#f4faff" stop-opacity=".82"/></radialGradient><radialGradient id="nb5"><stop offset="0" stop-color="#48daf1" stop-opacity=".95"/><stop offset=".55" stop-color="#93e8f7" stop-opacity=".88"/><stop offset="1" stop-color="#f4faff" stop-opacity=".82"/></radialGradient><radialGradient id="nb7"><stop offset="0" stop-color="#b59ffb" stop-opacity=".95"/><stop offset=".55" stop-color="#d1c7fd" stop-opacity=".88"/><stop offset="1" stop-color="#f4faff" stop-opacity=".82"/></radialGradient><radialGradient id="nbx"><stop offset="0" stop-color="#93e5b2" stop-opacity=".95"/><stop offset=".55" stop-color="#beeed4" stop-opacity=".88"/><stop offset="1" stop-color="#f4faff" stop-opacity=".82"/></radialGradient><radialGradient id="nba"><stop offset="0" stop-color="#fdab61" stop-opacity=".95"/><stop offset=".55" stop-color="#f9cea6" stop-opacity=".88"/><stop offset="1" stop-color="#f4faff" stop-opacity=".82"/></radialGradient><radialGradient id="nbp"><stop offset="0" stop-color="#2ce9ff" stop-opacity=".95"/><stop offset=".55" stop-color="#84f0ff" stop-opacity=".88"/><stop offset="1" stop-color="#f4faff" stop-opacity=".82"/></radialGradient><radialGradient id="nbw"><stop offset="0" stop-color="#eaf6ff" stop-opacity=".95"/><stop offset=".55" stop-color="#f0f8ff" stop-opacity=".88"/><stop offset="1" stop-color="#f4faff" stop-opacity=".82"/></radialGradient></defs></svg>
 <header class="top"><div class="in"><div class="brand"><svg viewBox="0 0 22 22" aria-hidden="true"><rect x="1" y="3" width="20" height="16" rx="3" fill="#3a2219"/><g stroke="#d6d2c8" stroke-width="1"><line x1="1" y1="7" x2="21" y2="7"/><line x1="1" y1="11" x2="21" y2="11"/><line x1="1" y1="15" x2="21" y2="15"/></g><g stroke="#b9bec6" stroke-width="1.4"><line x1="8" y1="3" x2="8" y2="19"/><line x1="15" y1="3" x2="15" y2="19"/></g><circle cx="11.5" cy="11" r="2.8" fill="#e5484d"/></svg>Estudo de guitarra</div>
 <nav><a href="#hoje">Hoje</a><a href="#plano">Plano</a><a href="#revisao">Revisão</a><a href="#progresso">Progresso</a><a href="#tecnicas">Técnicas</a><a href="#acordes">Acordes</a><a href="#musicas">Minhas músicas</a><a href="#afinador">Afinador</a><a href="#fontes">Fontes</a><a href="#ajustes">Ajustes</a></nav><div id="authbox"></div></div></header>
 <main id="main"><section class="band"><h1>Carregando…</h1></section></main>

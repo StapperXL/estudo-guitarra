@@ -2,15 +2,21 @@
 // Notas: disco chapado sempre virado para a câmera (legível em qualquer ângulo); a nota do voicing mostra o número do dedo, grande.
 const N3 = { T: null, failed: false, view: null };
 function n3Want() { try { return localStorage.getItem('gstudo.n3') !== '0'; } catch (e) { return true; } }
-function n3SetWant(on) { try { localStorage.setItem('gstudo.n3', on ? '1' : '0'); } catch (e) { } }
+function n3SetWant(on) { try { localStorage.setItem('gstudo.n3', on ? '1' : '0'); } catch (e) { } n3Body(); }
+// nos braços do curso e do Improviso o 3D é o próprio braço animado inclinado em perspectiva (tudo continua sincronizado e clicável)
+function n3Body() { if (document.body) document.body.classList.toggle('n3t', n3Want()); }
+n3Body();
+document.addEventListener('change', (e) => { if (e.target && e.target.id === 'n3pref') { n3SetWant(e.target.value === '1'); if (e.target.value === '1') N3.failed = false; } });
 function n3Ok() { if (N3.failed) return false; try { const c = document.createElement('canvas'); return !!(c.getContext('webgl2') || c.getContext('webgl')); } catch (e) { return false; } }
 async function n3Load() { if (N3.T) return N3.T; N3.T = await import('./lib/three.module.min.js'); return N3.T; }
 const N3_COL = { raiz: '#ff4f8b', g3: '#ffb23e', g5: '#22d3ee', g7: '#a78bfa', gx: '#7ee0a1' };
 function n3Label(T, txt, col, on) {
   const Z = 256, R = Z / 2, c = document.createElement('canvas'); c.width = c.height = Z; const x = c.getContext('2d');
-  if (on) { const g = x.createRadialGradient(R, R, R * .56, R, R, R); g.addColorStop(0, col + '88'); g.addColorStop(1, col + '00'); x.fillStyle = g; x.fillRect(0, 0, Z, Z); }
-  x.beginPath(); x.arc(R, R, on ? R * .62 : R * .5, 0, 7); x.fillStyle = on ? col : '#0a1220'; x.fill(); x.lineWidth = on ? 14 : 12; x.strokeStyle = on ? '#ffffff' : col; x.stroke();
-  x.fillStyle = on ? '#041014' : col; x.font = `900 ${on ? (txt.length > 1 ? 96 : 124) : (txt.length > 1 ? 62 : 76)}px Inter,Arial,sans-serif`; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText(txt, R, R + 6);
+  if (on) { const g = x.createRadialGradient(R, R, R * .56, R, R, R); g.addColorStop(0, col + 'aa'); g.addColorStop(1, col + '00'); x.fillStyle = g; x.fillRect(0, 0, Z, Z); }
+  const rr = on ? R * .62 : R * .52; x.beginPath(); x.arc(R, R, rr, 0, 7); x.fillStyle = 'rgba(244,250,255,.82)'; x.fill();
+  const g2 = x.createRadialGradient(R, R, 0, R, R, rr); g2.addColorStop(0, col + 'd8'); g2.addColorStop(.55, col + '78'); g2.addColorStop(1, col + '00'); x.fillStyle = g2; x.fill();
+  x.lineWidth = on ? 16 : 7; x.strokeStyle = '#ffffff'; x.stroke();
+  x.fillStyle = '#06121c'; x.font = `900 ${on ? (txt.length > 1 ? 96 : 124) : (txt.length > 1 ? 70 : 86)}px Inter,Arial,sans-serif`; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText(txt, R, R + 6);
   const t = new T.CanvasTexture(c); t.colorSpace = T.SRGBColorSpace; t.anisotropy = 4; return t;
 }
 // d = { tune:[midi], hi, cells:[{s,f,cls,txt,on}], onPick(s,f,rect) }

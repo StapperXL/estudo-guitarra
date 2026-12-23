@@ -12,6 +12,9 @@ let store = { settings: { min: 40, afin: 'std', rot: 'nota', v: 0 }, days: {} };
 try { const s = JSON.parse(localStorage.getItem(LS) || 'null'); if (s && s.days) store = { settings: Object.assign(store.settings, s.settings), days: s.days }; } catch (e) { }
 const cloud = { col: null, queue: {}, busy: {}, status: 'local' };
 function saveLocal() { try { localStorage.setItem(LS, JSON.stringify(store)); } catch (e) { } }
+// cor da função de cada nota (terça, quinta, sétima); as outras ficam brancas
+function degCls(gr) { gr = String(gr || ''); return /^[b#]?3$/.test(gr) ? 'dg3' : /^[b#]?5$/.test(gr) ? 'dg5' : /^[b#]?7$/.test(gr) ? 'dg7' : ''; }
+function degClsSemi(d) { return d === 3 || d === 4 ? 'dg3' : d >= 6 && d <= 8 ? 'dg5' : d === 10 || d === 11 ? 'dg7' : ''; }
 function persist(key) {
   saveLocal();
   if (!cloud.col) return;
@@ -250,7 +253,7 @@ function fretboard(notes, opts) {
     const pc = nt.midi % 12, info = map[pc] || { nome: SHARP[pc], grau: '?' };
     const isRoot = !opts.noRoot && pc === rp;
     const txt = label === 'grau' ? info.grau : label === 'dedo' ? (fingers && fingers.get(nt) !== undefined ? (fingers.get(nt) === 0 ? 'o' : fingers.get(nt)) : '') : info.nome;
-    g += `<g data-k="${nt.s}:${nt.f}" class="dot${isRoot ? ' root' : ''}${opts.dim && opts.dim(nt) ? ' dim' : ''}"><circle cx="${cx}" cy="${cy}" r="12.5"/><text x="${cx}" y="${cy + 4.5}">${esc(txt)}</text></g>`;
+    g += `<g data-k="${nt.s}:${nt.f}" class="dot${isRoot ? ' root' : ' ' + degCls(info.grau)}${opts.dim && opts.dim(nt) ? ' dim' : ''}"><circle cx="${cx}" cy="${cy}" r="12.5"/><text x="${cx}" y="${cy + 4.5}">${esc(txt)}</text></g>`;
   }
   return g + '</svg>';
 }
@@ -733,6 +736,7 @@ function viewSettings() {
    <label>Afinação da sua guitarra <select name="afin">${afinOpts(U, '')}</select></label>
    <label>Exercícios de Drop e Open <select name="afmodo"><option value="fixa"${afinFixa() ? ' selected' : ''}>Tocar tudo na afinação da guitarra</option><option value="auto"${afinFixa() ? '' : ' selected'}>Seguir a afinação de cada exercício</option></select></label>
    <label>Sons de resultado e troca de BPM <select name="sfx">${[['0', 'Desligados'], ['0.4', 'Baixo'], ['0.7', 'Médio'], ['1', 'Alto']].map(([v, n]) => `<option value="${v}"${+v === sfxVol() ? ' selected' : ''}>${n}</option>`).join('')}</select></label>
+   <label>Braço da guitarra <select id="n3pref"><option value="1"${n3Want() ? ' selected' : ''}>3D (com profundidade)</option><option value="0"${n3Want() ? '' : ' selected'}>2D (plano)</option></select></label>
    <label>Rótulo das notas <select name="rot">${[['nota', 'Nome da nota'], ['grau', 'Grau'], ['dedo', 'Dedo sugerido']].map(([k, n]) => `<option value="${k}" ${k === s.rot ? 'selected' : ''}>${n}</option>`).join('')}</select></label>
   </form>
   <div class="row sfxrow"><span class="muted">Ouvir:</span><button type="button" class="ghost" data-sfxt="win">100% (vitória)</button><button type="button" class="ghost" data-sfxt="pass">Passou</button><button type="button" class="ghost" data-sfxt="fail">Reprovou</button><button type="button" class="ghost" data-sfxt="bpm">Troca de BPM</button></div>

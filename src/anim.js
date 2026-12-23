@@ -126,7 +126,7 @@ function animBoard(tl, tuning, ctx, hand) {
   }
   const rp = ctx && ctx.root ? notePc(ctx.root) : null;
   h += `<g class="h3d"></g>`;
-  P.forEach(p => { const pc = (tm[p.s] + p.f) % 12; h += `<circle cx="${g.fx(p.f)}" cy="${g.sy(p.s)}" r="11" class="gdot${pc === rp ? ' groot' : ''}"/>`; });
+  P.forEach(p => { const pc = (tm[p.s] + p.f) % 12; h += `<circle cx="${g.fx(p.f)}" cy="${g.sy(p.s)}" r="11" class="gdot${pc === rp ? ' groot' : rp !== null ? ' ' + degClsSemi((pc - rp + 12) % 12) : ''}"/>`; });
   h += `<g class="fxl"></g></svg>`;
   return { svg: h, g };
 }
