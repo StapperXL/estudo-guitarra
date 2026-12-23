@@ -394,7 +394,7 @@ body.n3t .muspaper{height:min(28vh,340px);min-height:190px}.musboard.orbstage{he
 .hub{position:relative;container-type:inline-size;width:min(94vw,calc(100vh - 140px),1000px);aspect-ratio:1;min-width:320px}
 .hubring,.hublines{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
 .hublines line{stroke-width:.25;stroke-opacity:.18;stroke-dasharray:.8 .8;vector-effect:non-scaling-stroke;transition:stroke-opacity .2s}.hublines line.on{stroke-opacity:.9;stroke-width:2;stroke-dasharray:none}
-.hubcore{position:absolute;left:50%;top:50%;width:38%;height:38%;overflow:visible;transform:translate(-50%,-50%);border-radius:50%;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;text-decoration:none;color:var(--ink);background:radial-gradient(circle at 50% 35%,#14203d,#070b18 70%);box-shadow:0 0 0 2px #ffb23e66,0 0 50px #ffb23e22,inset 0 0 40px #000;transition:transform .2s,box-shadow .2s;padding:9%}
+.hubcore{position:absolute;left:50%;top:50%;width:36%;height:36%;z-index:3;overflow:visible;transform:translate(-50%,-50%);border-radius:50%;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;text-decoration:none;color:var(--ink);background:radial-gradient(circle at 50% 35%,#14203d,#070b18 70%);box-shadow:0 0 0 2px #ffb23e66,0 0 50px #ffb23e22,inset 0 0 40px #000;transition:transform .2s,box-shadow .2s;padding:9%}
 .hubcore:hover,.hubcore:focus-visible{transform:translate(-50%,-50%) scale(1.04);box-shadow:0 0 0 3px #ffb23e,0 0 70px #ffb23e44,inset 0 0 40px #000;outline:none}
 .hubprog{position:absolute;inset:-3%;width:106%;height:106%;transform:rotate(-90deg)}.hubprog circle{fill:none;stroke-width:1.6}.hubprog .trk{stroke:#ffffff14}.hubprog .val{stroke:#ffb23e;stroke-linecap:round}
 .hc1{font-size:clamp(10px,1.7cqw,15px);color:#9fb6c8}.hc2{font-size:clamp(24px,6.2cqw,56px);font-weight:900;line-height:1.05;letter-spacing:.5px}.hc3{font-size:clamp(10px,1.7cqw,15px);color:#ffb23e;font-weight:700;margin-top:4px}
@@ -405,7 +405,13 @@ body.n3t .muspaper{height:min(28vh,340px);min-height:190px}.musboard.orbstage{he
 .hubnode b{font-size:clamp(11px,1.8cqw,16px)}.hubnode small{font-size:clamp(9px,1.3cqw,12px);color:#8fa5b8;line-height:1.25}
 .hubnode:hover,.hubnode:focus-visible{transform:translate(-50%,-50%) scale(1.12);outline:none;z-index:2}.hubnode:hover .hubic,.hubnode:focus-visible .hubic{background:radial-gradient(circle at 50% 35%,color-mix(in srgb,var(--c) 45%,transparent),#0b1224 75%);box-shadow:0 0 34px var(--c)}
 .hubtip{text-align:center;max-width:640px;margin:4px 12px 0}
-@media(max-width:620px){.hub{width:96vw}.hubcore{width:46%;height:46%;padding:6%}.hc4,.hc5{display:none}.hc2{font-size:30px}.hubnode small{display:none}.hubnode{width:23%}}
+@media(max-width:620px){.hub{width:96vw}.hubcore{width:42%;height:42%;padding:6%}.hubbezel{width:57%;height:57%}.hc4,.hc5{display:none}.hc2{font-size:30px}.hubnode small{display:none}.hubnode{width:23%}}
+.hubbezel{position:absolute;left:50%;top:50%;width:48%;height:48%;transform:translate(-50%,-50%);border-radius:50%;z-index:2;cursor:grab;touch-action:none;filter:drop-shadow(0 6px 18px #000a)}
+.hubbezel.drag{cursor:grabbing}.hubbezel svg circle{stroke:none!important;filter:none!important}.hubbezel svg{width:100%;height:100%;display:block}.hubbezel .bzrot{transform-origin:50px 50px;transform-box:view-box}.hubbezel .bzk line{stroke:#9fb3d6;stroke-opacity:.55;stroke-width:.6}
+.hubbezel:focus-visible{outline:none;box-shadow:0 0 0 3px #00e5ff}
+.hubptr{position:absolute;left:50%;top:calc(26% - 1.6%);width:0;height:0;transform:translateX(-50%);border-left:9px solid transparent;border-right:9px solid transparent;border-top:14px solid #ffb23e;filter:drop-shadow(0 0 6px #ffb23e);z-index:4;pointer-events:none}
+.hubnode.sel .hubic{background:radial-gradient(circle at 50% 35%,color-mix(in srgb,var(--c) 45%,transparent),#0b1224 75%);box-shadow:0 0 30px var(--c)}.hubnode.sel b{color:#fff;text-shadow:0 0 10px var(--c)}
+@media(max-width:620px){.hubptr{top:calc(21.5% - 2%)}}
 @keyframes popin{from{opacity:0;transform:translateY(-6px) scale(.98)}to{opacity:1;transform:none}}
 .block .body,.viz{animation:fadein .25s ease-out}@keyframes fadein{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:none}}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}

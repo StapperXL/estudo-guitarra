@@ -9,6 +9,17 @@ const { chromium } = require(process.env.PW || 'playwright');
   const a1 = await px(); await p.waitForTimeout(400); const a2 = await px(); console.log('anel desenhado:', a1 > 1000, '| anima:', a1 !== a2);
   await p.hover('.hubnode[data-hub="acordes"]'); await p.waitForTimeout(500); await p.screenshot({ path: '/tmp/w34-hub.png' });
   console.log('linha acesa no hover:', await p.evaluate(() => document.querySelectorAll('.hublines line.on').length));
+  // aro giratório: arrastar em círculo (2 casas no sentido horário), roda do mouse, setas e Enter
+  const sel = () => p.evaluate(() => [__hub.sel, document.querySelector('.hubnode.sel b').textContent, document.querySelector('.hubnode.sel').style.top]);
+  const bz = await (await p.$('.hubbezel')).boundingBox(), cx = bz.x + bz.width / 2, cy = bz.y + bz.height / 2, r = bz.width * .44;
+  await p.mouse.move(cx, cy - r); await p.mouse.down(); for (let k = 1; k <= 16; k++) { const a = -Math.PI / 2 + k / 16 * (2 * Math.PI / 10 * 2); await p.mouse.move(cx + Math.cos(a) * r, cy + Math.sin(a) * r); await p.waitForTimeout(16); }
+  await p.waitForTimeout(150); await p.screenshot({ path: '/tmp/w34-girando.png' }); await p.mouse.up(); await p.waitForTimeout(400);
+  console.log('arrastou 2 casas:', JSON.stringify(await sel()));
+  await p.mouse.move(cx, cy); await p.mouse.wheel(0, 120); await p.waitForTimeout(400); console.log('roda do mouse +1:', JSON.stringify(await sel()));
+  await p.focus('.hubbezel'); await p.keyboard.press('ArrowLeft'); await p.waitForTimeout(300); await p.keyboard.press('ArrowLeft'); await p.waitForTimeout(400); console.log('setas -2:', JSON.stringify(await sel()));
+  await p.screenshot({ path: '/tmp/w34-aro.png' });
+  await p.keyboard.press('Enter'); await p.waitForTimeout(600); console.log('Enter abre:', await p.evaluate(() => location.hash)); await p.goto(U + '#inicio'); await p.waitForTimeout(800);
+  console.log('volta com a posição:', JSON.stringify(await sel()), '| clique no centro ainda abre o dia:', await (async () => { await p.click('.hubcore'); await p.waitForTimeout(600); const h = await p.evaluate(() => location.hash); await p.goto(U + '#inicio'); await p.waitForTimeout(600); return h; })());
   // metrônomo: o anel pulsa
   await p.click('#metplay').catch(() => {}); await p.waitForTimeout(800);
   console.log('metrônomo ligado:', await p.evaluate(() => document.querySelector('#hubtip').textContent));
