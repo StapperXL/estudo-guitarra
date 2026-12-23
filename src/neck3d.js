@@ -20,6 +20,25 @@ const N3CAM = {
   wheel(V, L, d0, dy) { V.zoom = Math.max(L * .35 / d0, Math.min(Math.max(L * 1.4 / d0, 1.4), V.zoom * (dy > 0 ? 1.08 : .93))); },
   reset(V) { V.yaw = N3CAM.yaw; V.pitch = N3CAM.pitch; V.zoom = 1; }
 };
+// Tema do braço: 'holo' (holograma, padrão) ou 'madeira' (imita uma guitarra de verdade: escala de jacarandá, trastes de níquel, marcações de madrepérola)
+function n3Tema() { try { return store.settings.tema === 'madeira' ? 'madeira' : 'holo'; } catch (e) { return 'holo'; } }
+function n3TemaBody() { if (document.body) document.body.classList.toggle('tema-madeira', n3Tema() === 'madeira'); }
+n3TemaBody();
+document.addEventListener('change', (e) => { if (e.target && e.target.id === 'temapref') { store.settings.tema = e.target.value; store.settings.v = Date.now(); saveLocal(); persist('settings'); n3TemaBody(); } });
+// veio da madeira desenhado uma vez (canvas), usado como textura da escala
+let N3_WOOD = null;
+function n3WoodCanvas() {
+  if (N3_WOOD) return N3_WOOD; const W = 2048, H = 256, c = document.createElement('canvas'); c.width = W; c.height = H; const x = c.getContext('2d');
+  const g = x.createLinearGradient(0, 0, 0, H); g.addColorStop(0, '#2a1710'); g.addColorStop(.5, '#3a2116'); g.addColorStop(1, '#24130c'); x.fillStyle = g; x.fillRect(0, 0, W, H);
+  let sd = 7; const rnd = () => (sd = (sd * 16807) % 2147483647) / 2147483647;
+  for (let i = 0; i < 260; i++) { // veios longos, levemente ondulados
+    const y0 = rnd() * H, a = .5 + rnd() * 3, ph = rnd() * 6, fr = .002 + rnd() * .004, dark = rnd() < .65;
+    x.strokeStyle = dark ? `rgba(12,5,2,${.12 + rnd() * .25})` : `rgba(120,70,40,${.06 + rnd() * .12})`; x.lineWidth = .6 + rnd() * 1.8; x.beginPath();
+    for (let X = 0; X <= W; X += 16) { const Y = y0 + Math.sin(X * fr + ph) * a + Math.sin(X * fr * 3.1 + ph) * a * .3; X ? x.lineTo(X, Y) : x.moveTo(X, Y); } x.stroke();
+  }
+  for (let i = 0; i < 1400; i++) { x.fillStyle = `rgba(8,3,1,${.15 + rnd() * .3})`; x.fillRect(rnd() * W, rnd() * H, 1 + rnd() * 5, .8); } // poros
+  return (N3_WOOD = c);
+}
 const N3_COL = { raiz: '#ff4f8b', g3: '#ffb23e', g5: '#22d3ee', g7: '#a78bfa', gx: '#7ee0a1' };
 function n3Label(T, txt, col, on) {
   const Z = 256, R = Z / 2, c = document.createElement('canvas'); c.width = c.height = Z; const x = c.getContext('2d');
@@ -31,10 +50,11 @@ function n3Label(T, txt, col, on) {
   const t = new T.CanvasTexture(c); t.colorSpace = T.SRGBColorSpace; t.anisotropy = 4; return t;
 }
 // Peças do braço, iguais em Acordes e nos braços do curso. g: tampo x0..x1 / y0..y1, nut, frets[x], inl[[x,y]], str[{y,x0,x1}] (grave primeiro), q = escala da espessura
-function n3Light(T, sc) { sc.add(new T.HemisphereLight(0xbfe9ff, 0x0a0618, 1.1)); const dl = new T.DirectionalLight(0xffffff, 1.6); dl.position.set(-2, -3, 5); sc.add(dl); }
+function n3Light(T, sc) { if (n3Tema() === 'madeira') { sc.add(new T.HemisphereLight(0xfff1dc, 0x1a1020, 1.25)); const k = new T.DirectionalLight(0xfff4e6, 2.2); k.position.set(-3, -4, 6); sc.add(k); const r = new T.DirectionalLight(0x9fc8ff, .8); r.position.set(4, 3, 3); sc.add(r); return; } sc.add(new T.HemisphereLight(0xbfe9ff, 0x0a0618, 1.1)); const dl = new T.DirectionalLight(0xffffff, 1.6); dl.position.set(-2, -3, 5); sc.add(dl); }
 function n3Stars(T, sc, HW) { const N = 500, a = new Float32Array(N * 3); for (let i = 0; i < N; i++) { a[i * 3] = -9 + Math.random() * 18; a[i * 3 + 1] = HW + .6 + Math.random() * 7; a[i * 3 + 2] = -3 + Math.random() * 2.5; } const g = new T.BufferGeometry(); g.setAttribute('position', new T.BufferAttribute(a, 3)); sc.add(new T.Points(g, new T.PointsMaterial({ color: 0xffffff, size: .018, transparent: true, opacity: .75 }))); }
 function n3Neck(T, G, g) {
   const W = g.y1 - g.y0, cy = (g.y0 + g.y1) / 2, q = g.q, add = (geo, mat, x, y, z) => { const m = new T.Mesh(geo, mat); m.position.set(x, y, z); G.add(m); return m; };
+  if (n3Tema() === 'madeira') return n3NeckWood(T, G, g, add, W, cy, q);
   // tampo holográfico: vidro escuro com contorno ciano
   const board = add(new T.BoxGeometry(g.x1 - g.x0, W, .12), new T.MeshStandardMaterial({ color: 0x05101c, emissive: 0x003a48, emissiveIntensity: .35, transparent: true, opacity: .78, roughness: .35 }), (g.x0 + g.x1) / 2, cy, -.06);
   const edge = new T.LineSegments(new T.EdgesGeometry(board.geometry), new T.LineBasicMaterial({ color: 0x00e5ff, transparent: true, opacity: .55 })); edge.position.copy(board.position); G.add(edge);
@@ -61,7 +81,35 @@ function n3Neck(T, G, g) {
     }
   };
 }
-function n3Dispose(sc) { sc.traverse(o => { if (o.geometry) o.geometry.dispose(); if (o.material) { if (o.material.map) o.material.map.dispose(); o.material.dispose(); } }); }
+// mesmo braço, com materiais de guitarra de verdade
+function n3NeckWood(T, G, g, add, W, cy, q) {
+  const tex = new T.CanvasTexture(n3WoodCanvas()); tex.colorSpace = T.SRGBColorSpace; tex.anisotropy = 8;
+  const board = add(new T.BoxGeometry(g.x1 - g.x0, W, .12), [0, 1, 2, 3].map(() => new T.MeshStandardMaterial({ color: 0x2a1710, roughness: .8 })).concat([new T.MeshStandardMaterial({ map: tex, roughness: .72, metalness: 0 }), new T.MeshStandardMaterial({ color: 0x1a0d07 })]), (g.x0 + g.x1) / 2, cy, -.06);
+  // filete de acabamento (binding) creme nas duas bordas
+  const bm = new T.MeshStandardMaterial({ color: 0xe8dcc0, roughness: .5 }); [g.y0, g.y1].forEach(y => add(new T.BoxGeometry(g.x1 - g.x0, .018 * q, .125), bm, (g.x0 + g.x1) / 2, y, -.055));
+  const fm = new T.MeshStandardMaterial({ color: 0xdfe3e8, metalness: 1, roughness: .22 }), fg = new T.CylinderGeometry(.017 * q, .017 * q, W, 12); g.frets.forEach(x => add(fg, fm, x, cy, .012));
+  if (g.nut !== null) add(new T.BoxGeometry(.07 * q, W, .1), new T.MeshStandardMaterial({ color: 0xf2ead6, roughness: .4 }), g.nut, cy, .035);
+  const im = new T.MeshStandardMaterial({ color: 0xf4efe4, roughness: .25, metalness: .1, emissive: 0x2a2620, emissiveIntensity: .25 }), ig = new T.CircleGeometry(.055 * q, 32); g.inl.forEach(([x, y]) => add(ig, im, x, y, .002));
+  const SEG = 72, n = g.str.length, strings = g.str.map((o, s) => {
+    const wound = s < 3, rad = (.0055 + (n - 1 - s) * .003) * q, pts = [...Array(SEG + 1)].map((_, i) => new T.Vector3(o.x0 + (o.x1 - o.x0) * i / SEG, o.y, .055));
+    const mat = new T.MeshStandardMaterial({ color: wound ? 0xc9b98f : 0xeef1f4, metalness: 1, roughness: wound ? .42 : .18, emissive: 0xffd28a, emissiveIntensity: 0 });
+    return { m: add(new T.TubeGeometry(new T.CatmullRomCurve3(pts), SEG, rad, 8), mat, 0, 0, 0), pts, rad, mat, amp: 0, t0: 0, y: o.y, dirty: false };
+  });
+  return {
+    board, strings, pluck(s, amp = .03) { const st = strings[s]; if (st) { st.amp = amp; st.t0 = performance.now(); } },
+    shape(s, fn) { const st = strings[s]; if (!st) return; st.pts.forEach(p => { p.y = fn ? fn(p.x) : st.y; }); st.dirty = true; },
+    step(now) {
+      let busy = false;
+      for (const st of strings) {
+        if (st.amp <= 0 && !st.dirty) continue; const dt = Math.max(0, now - st.t0) / 1000, a = st.amp * Math.exp(-dt * 2.4); if (a < .0006) st.amp = 0; st.dirty = false;
+        st.pts.forEach((p, i) => { const u = i / SEG; p.z = .055 + (st.amp ? a : 0) * Math.sin(Math.PI * u) * Math.sin(dt * 60 + u * 3); });
+        st.m.geometry.dispose(); st.m.geometry = new T.TubeGeometry(new T.CatmullRomCurve3(st.pts), SEG, st.rad, 8); st.mat.emissiveIntensity = st.amp ? a * 12 : 0; busy = busy || !!st.amp;
+      }
+      return busy;
+    }
+  };
+}
+function n3Dispose(sc) { sc.traverse(o => { if (o.geometry) o.geometry.dispose(); if (o.material) [].concat(o.material).forEach(m => { if (m.map) m.map.dispose(); m.dispose(); }); }); }
 // d = { tune:[midi], hi, cells:[{s,f,cls,txt,on}], onPick(s,f,rect) }
 async function n3Mount(el, d) {
   n3Unmount();

@@ -736,6 +736,7 @@ function viewSettings() {
    <label>Afinação da sua guitarra <select name="afin">${afinOpts(U, '')}</select></label>
    <label>Exercícios de Drop e Open <select name="afmodo"><option value="fixa"${afinFixa() ? ' selected' : ''}>Tocar tudo na afinação da guitarra</option><option value="auto"${afinFixa() ? '' : ' selected'}>Seguir a afinação de cada exercício</option></select></label>
    <label>Sons de resultado e troca de BPM <select name="sfx">${[['0', 'Desligados'], ['0.4', 'Baixo'], ['0.7', 'Médio'], ['1', 'Alto']].map(([v, n]) => `<option value="${v}"${+v === sfxVol() ? ' selected' : ''}>${n}</option>`).join('')}</select></label>
+   <label>Tema do braço <select id="temapref"><option value="holo"${n3Tema() === 'holo' ? ' selected' : ''}>Holograma</option><option value="madeira"${n3Tema() === 'madeira' ? ' selected' : ''}>Guitarra de verdade (madeira)</option></select></label>
    <label>Braço da guitarra <select id="n3pref"><option value="1"${n3Want() ? ' selected' : ''}>3D (com profundidade)</option><option value="0"${n3Want() ? '' : ' selected'}>2D (plano)</option></select></label>
    <label>Rótulo das notas <select name="rot">${[['nota', 'Nome da nota'], ['grau', 'Grau'], ['dedo', 'Dedo sugerido']].map(([k, n]) => `<option value="${k}" ${k === s.rot ? 'selected' : ''}>${n}</option>`).join('')}</select></label>
   </form>
@@ -755,7 +756,7 @@ function viewSettings() {
 function inPill() { const el = $('#inpill'); if (!el) return; const on = typeof IN !== 'undefined' && IN.on; el.classList.toggle('on', on); el.classList.toggle('cur', location.hash === '#entrada'); el.innerHTML = `<span class="d"></span>🎸 Entrada<span class="t"> · ${on ? 'ligada' : 'desligada'}</span>`; }
 function route() {
   const hsh = location.hash.slice(1) || 'hoje';
-  const main = $('#main'); syncAfin();
+  const main = $('#main'); syncAfin(); if (typeof n3TemaBody === 'function') n3TemaBody();
   document.querySelectorAll('nav a').forEach(a => a.classList.toggle('on', a.getAttribute('href') === '#' + hsh || (hsh.startsWith('tec-') && a.getAttribute('href') === '#tecnicas') || (hsh.startsWith('s') && /^s\d+d\d$/.test(hsh) && a.getAttribute('href') === '#hoje')));
   const wasSes = SES.on; if (wasSes) { sesSave(true); SES.on = false; stopTimer(); renderSesBar(); }
   if (typeof pratFlush === 'function') pratFlush();
@@ -769,6 +770,7 @@ function route() {
   else if (hsh === 'tecnicas' || hsh.startsWith('tec-')) { main.innerHTML = viewTecnicas(); if (hsh.startsWith('tec-')) { const el = document.getElementById(hsh); if (el) setTimeout(() => el.scrollIntoView({ block: 'start' }), 30); } }
   else if (hsh === 'musicas' || hsh.startsWith('musica-')) { main.innerHTML = viewMusicas(); musInit(); }
   else if (hsh === 'acordes' || hsh.startsWith('acordes-')) { acdFromHash(hsh); main.innerHTML = viewAcordes(); acdInit(); }
+  else if (hsh === 'editor') { main.innerHTML = viewEditor(); edInit(); }
   else if (hsh === 'ajustes') { main.innerHTML = viewSettings(); setCloud(cloud.status); }
   else if (hsh === 'entrada') { main.innerHTML = viewEntrada(); inUiLoop(); }
   else if (hsh === 'progresso') { main.innerHTML = viewProgresso(); renderRecList(); }

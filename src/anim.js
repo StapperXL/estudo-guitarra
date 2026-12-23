@@ -13,6 +13,7 @@ function buildTimeline(evs, pickMode) {
   };
   evs.forEach((e, c) => {
     if (e.bar) return;
+    if (e.ed) { at = edSteps(e, c, at, steps, pickDir, () => { lastS = null; }); return; }
     if (e.chord.length > 1) {
       steps.push({ kind: 'chord', notes: e.chord.map(n => ({ s: n.s, f: parseInt(n.f, 10) })), slots: 1, col: c, pick: 'down', pm: e.chord.some(n => /m/.test(n.f)), at });
       at += 1; dir = 'up'; lastS = null; return;
@@ -46,18 +47,54 @@ function buildTimeline(evs, pickMode) {
   return { steps, total: at };
 }
 
+// Passo do editor de frases: duração própria (e.d, em semicolcheias) e técnicas por nota (n.x)
+function edSteps(e, c, at, steps, pickDir, reset) {
+  const d = e.d || 1;
+  if (e.rest || !e.chord.length) { reset(); return at + d; } // pausa: só o tempo passa
+  const tags = (x) => ({ ed: true, ghost: !!x.ghost, acc: !!x.acc, stac: !!x.stac, ring: !!x.ring, dead: !!x.dead, harm: x.harm || null, hx: x.hx || 0, pm: !!x.pm, vib: !!x.vib });
+  if (e.chord.length > 1) {
+    const x = e.chord.reduce((o, n) => Object.assign(o, n.x || {}), {});
+    steps.push(Object.assign({ kind: 'chord', notes: e.chord.map(n => ({ s: n.s, f: +n.f })), slots: d, col: c, pick: 'down', at }, tags(x), { vib: false, harm: null })); reset(); return at + d;
+  }
+  const n = e.chord[0], x = n.x || {}, f = +n.f, base = Object.assign({ s: n.s, f, col: c, at }, tags(x));
+  let st;
+  if ((x.leg === 'h' || x.leg === 'p') && x.from !== undefined) st = Object.assign(base, { kind: x.leg, from: x.from });
+  else if (x.leg === 'sl' && x.from !== undefined) st = Object.assign(base, { kind: 'slide', from: x.from });
+  else if (x.tap || x.harm === 'tap') st = Object.assign(base, { kind: 'tap' });
+  else st = Object.assign(base, { kind: 'pick', pick: pickDir(n.s) });
+  if (!x.bend) { st.slots = d; steps.push(st); return at + d; }
+  // bend: ataca, sobe até o alvo e (se pedido) solta de volta, tudo dentro da duração do passo
+  const parts = x.rel ? 3 : 2, q = d / parts, tg = f + x.bend;
+  st.slots = q; st.vib = false; steps.push(st);
+  steps.push(Object.assign({}, base, { kind: 'b', f, amt: x.bend, target: tg, slots: q, at: at + q, vib: !x.rel && !!x.vib }));
+  if (x.rel) steps.push(Object.assign({}, base, { kind: 'r', f, amt: x.bend, from: tg, slots: q, at: at + 2 * q, vib: false }));
+  return at + d;
+}
+// casa do harmônico natural -> semitons acima da corda solta
+const HARM_NAT = { 12: 12, 7: 19, 19: 19, 5: 24, 24: 24, 4: 28, 9: 28, 16: 28, 3: 31, 15: 31 };
+function harmMidi(open, x) { return x.harm === 'nat' ? (HARM_NAT[x.f] === undefined ? null : open + HARM_NAT[x.f]) : open + x.f + (x.hx || 12); }
+// timbre de harmônico: quase puro, ataque de sino e cauda longa
+function harmVoice(t, midi, endT, out, vol, semi, base) {
+  const c = A.ctx, e = c.createGain(), g0 = 0.2 * (vol || 1), end = Math.max(endT, t + 0.9);
+  const mk = (type, m, g) => { const o = c.createOscillator(), k = c.createGain(); o.type = type; o.frequency.setValueAtTime(hz(m), t); k.gain.value = g; o.connect(k).connect(e); o.start(t); o.stop(end + 0.1); return o; };
+  const os = [mk('sine', midi, 1), mk('triangle', midi, 0.35)]; if (semi) os.push(mk('sawtooth', base, 0.18));
+  e.gain.setValueAtTime(0.0001, t); e.gain.linearRampToValueAtTime(g0, t + 0.003); e.gain.exponentialRampToValueAtTime(g0 * 0.25, t + 0.6); e.gain.exponentialRampToValueAtTime(0.0001, end + 0.08);
+  e.connect(out); return { o: os, e };
+}
+function deadNote(t, out, vol) { noise(t, 0.05, 0.5 * (vol || 1), 900, out); const c = A.ctx, o = c.createOscillator(), e = c.createGain(); o.type = 'triangle'; o.frequency.value = 110; e.gain.setValueAtTime(0.12 * (vol || 1), t); e.gain.exponentialRampToValueAtTime(0.0001, t + 0.05); o.connect(e).connect(out); o.start(t); o.stop(t + 0.06); }
+
 // Som a partir da linha do tempo (mesmos tempos da animação)
 function makeDrive(dest) {
   const c = A.ctx, ws = c.createWaveShaper(), k = 2.2, n = 1024, cv = new Float32Array(n);
   for (let i = 0; i < n; i++) { const x = i / (n - 1) * 2 - 1; cv[i] = Math.tanh(k * x) / Math.tanh(k); }
   ws.curve = cv; const g = c.createGain(); g.gain.value = 0.55; ws.connect(g).connect(dest); return ws;
 }
-function voice(t, midi, endT, soft, out) {
+function voice(t, midi, endT, soft, out, vol) {
   const c = A.ctx, o1 = c.createOscillator(), o2 = c.createOscillator(), f = c.createBiquadFilter(), e = c.createGain();
   o1.type = 'sawtooth'; o2.type = 'square'; o2.detune.value = 7;
   [o1, o2].forEach(o => o.frequency.setValueAtTime(hz(midi), t));
   f.type = 'lowpass'; f.Q.value = 1.2; f.frequency.setValueAtTime(soft ? 2200 : 3600, t); f.frequency.exponentialRampToValueAtTime(900, t + 0.5);
-  const g0 = soft ? 0.16 : 0.24;
+  const g0 = (soft ? 0.16 : 0.24) * (vol || 1);
   e.gain.setValueAtTime(0.0001, t); e.gain.linearRampToValueAtTime(g0, t + 0.004); e.gain.exponentialRampToValueAtTime(g0 * 0.45, t + 0.35);
   e.gain.setValueAtTime(g0 * 0.45, Math.max(t + 0.36, endT - 0.03)); e.gain.linearRampToValueAtTime(0.0001, endT + 0.06);
   const mix = c.createGain(); mix.gain.value = 0.5;
@@ -69,8 +106,23 @@ function scheduleSteps(tl, tuning, t0, slot, out) {
   ac(); const tm = TUNINGS[tuning].midi, st = tl.steps;
   const endOf = (i) => { for (let j = i + 1; j < st.length; j++) if (['pick', 'tap', 'h', 'p', 'chord'].includes(st[j].kind)) return t0 + st[j].at * slot; return t0 + tl.total * slot + slot; };
   let cur = null;
+  // passos do editor têm duração exata: a nota soa até o fim do passo (e dos bends/slides ligados a ela); let ring deixa soar
+  const endEd = (i) => { let j = i; while (st[j + 1] && ['slide', 'b', 'r'].includes(st[j + 1].kind) && st[j + 1].ed) j++; const x = st[i], e = t0 + (st[j].at + st[j].slots) * slot; return x.ring ? Math.max(e, t0 + x.at * slot + 2.5) : x.stac ? t0 + (x.at + x.slots * 0.45) * slot : e; };
+  const vol = (x) => x.ghost ? 0.4 : x.acc ? 1.7 : 1;
   st.forEach((x, i) => {
     const t = t0 + x.at * slot;
+    if (x.ed && x.dead) { deadNote(t, out, vol(x)); cur = null; return; }
+    if (x.ed && x.harm && ['pick', 'tap', 'h', 'p'].includes(x.kind)) {
+      const m = harmMidi(tm[x.s], x); if (m === null) return;
+      cur = harmVoice(t, m, endEd(i), out, vol(x), x.harm === 'semi', tm[x.s] + x.f); cur.m = m; return;
+    }
+    if (x.ed && x.kind === 'chord') { const end = x.pm ? t + slot * 0.6 : endEd(i); x.notes.forEach((n, k) => voice(t + k * 0.014, tm[n.s] + n.f, end, x.ghost, out, vol(x))); cur = null; return; }
+    if (x.ed && ['pick', 'tap', 'h', 'p'].includes(x.kind)) {
+      const end = x.pm ? t + Math.min(slot * 0.7, 0.16) : endEd(i);
+      cur = voice(t, tm[x.s] + x.f, end, x.kind === 'h' || x.kind === 'p' || x.ghost, out, vol(x)); cur.m = tm[x.s] + x.f;
+      if (x.vib) { const l = A.ctx.createOscillator(), lg = A.ctx.createGain(); l.frequency.value = 5.5; lg.gain.value = hz(cur.m) * 0.012; l.connect(lg); cur.o.forEach(o => lg.connect(o.frequency)); l.start(t + slot * 0.8); l.stop(end + 0.05); }
+      return;
+    }
     if (x.kind === 'chord') { const end = endOf(i) + slot * 0.6; x.notes.forEach((n, k) => voice(t + k * 0.014, tm[n.s] + n.f, x.pm ? t + slot * 0.6 : end, false, out)); cur = null; return; }
     if (['pick', 'tap', 'h', 'p'].includes(x.kind)) {
       const end = x.pm ? t + Math.min(slot * 0.7, 0.16) : endOf(i);
@@ -213,11 +265,29 @@ function noteLabel(P, s, f) {
 }
 function dotSvg(P, x, y, s, f, cls, scale) {
   const tm = TUNINGS[P.tuning].midi, pc = (tm[s] + f) % 12, root = P.ctx && P.ctx.root && notePc(P.ctx.root) === pc;
-  return `<g class="adot ${cls}${root ? ' root' : ''}" transform="translate(${x.toFixed(1)} ${y.toFixed(1)}) scale(${(scale || 1).toFixed(3)})"><circle r="13"/><text y="4.5">${esc(cls.includes('tapd') ? 'T' : noteLabel(P, s, f))}</text></g>`;
+  const xc = /\bon\b/.test(cls) && P._xc ? P._xc : '';
+  return `<g class="adot ${cls}${root ? ' root' : ''}${xc}" transform="translate(${x.toFixed(1)} ${y.toFixed(1)}) scale(${(scale || 1).toFixed(3)})"><circle r="13"/><text y="4.5">${esc(xc.includes('xdead') ? 'x' : cls.includes('tapd') && !xc.includes('xharm') ? 'T' : noteLabel(P, s, f))}</text></g>`;
 }
 function drawFrame(P, idx, prog, el) { drawFrameSvg(P, idx, prog, el); orbStep(P, idx, el); }
+// técnicas extras dos passos do editor (harmônico, ghost, acento, staccato, let ring, dead note)
+function edTags(st) {
+  if (!st || !st.ed) return [];
+  const t = [];
+  if (st.harm) t.push({ nat: 'harmônico natural', tap: 'harmônico tocado (tapped)', art: 'harmônico artificial', pinch: 'pinch harmonic', semi: 'semi-harmônico' }[st.harm]);
+  if (st.dead) t.push('dead note'); if (st.ghost) t.push('ghost note'); if (st.acc) t.push('acento'); if (st.stac) t.push('staccato'); if (st.ring) t.push('let ring');
+  return t;
+}
+const ED_HOW = {
+  'harmônico natural': 'encoste o dedo de leve exatamente em cima do traste, sem apertar, palhete e tire o dedo.',
+  'harmônico tocado (tapped)': 'aperte a nota com a mão esquerda e bata de leve com a direita em cima do traste 12 casas acima.',
+  'harmônico artificial': 'aperte a nota; encoste o indicador direito de leve 12 casas acima e palhete com o polegar ou outro dedo.',
+  'pinch harmonic': 'palhete com a lateral do polegar raspando a corda logo depois da palheta; mude o ponto perto dos captadores até o agudo aparecer.',
+  'semi-harmônico': 'mesmo gesto do pinch, mais leve: soam a nota e o harmônico juntos.',
+  'dead note': 'encoste os dedos da mão esquerda na corda sem apertar e palhete: sai só o estalo.',
+  'ghost note': 'toque bem fraco, quase escondido.', acento: 'toque mais forte que as outras notas.', staccato: 'toque curto: solte a pressão logo depois de palhetar.', 'let ring': 'deixe soar, sem abafar, enquanto as próximas notas tocam.' };
 function drawFrameSvg(P, idx, prog, el) {
   const g = P.g, st = P.tl.steps[idx], fx = P.fxl, strs = P.strs;
+  const tg = edTags(st); P._xc = st && st.ed ? (st.harm ? ' xharm' : '') + (st.dead ? ' xdead' : '') + (st.ghost ? ' xghost' : '') + (st.acc ? ' xacc' : '') : '';
   strs.forEach((p, s) => p.setAttribute('d', `M${g.xL} ${g.sy(s)} L${g.xR + 24} ${g.sy(s)}`));
   if (!st) { const r = readyHand(P); h3dDraw(P, 0, new Map(), P.tl.steps[0] && P.tl.steps[0].kind); fx.innerHTML = r.front; return; }
   let h = ''; const tips = new Map(), H = () => h3dDraw(P, idx, tips, st.kind);
@@ -264,12 +334,17 @@ function drawFrameSvg(P, idx, prog, el) {
     vibrate(st.s, xx + 30, 1.2 * Math.sin(el * 90) * Math.exp(-el * 4) + vy);
     h += dotSvg(P, xx, y + vy, st.s, st.f, 'on', 1);
   }
+  if (tg.length && st.kind !== 'chord') h += `<text x="${x}" y="${y - 24}" class="tlab xtag">${esc(tg.join(' · '))}</text>`;
   fx.innerHTML = h + H() + pmMark;
 }
 function stepInfo(P, st) {
   if (!st) return { t: 'Pronto', s: 'Aperte Play ou use os botões de passo.' , pick: null };
   const tm = TUNINGS[P.tuning].midi;
   const nome = (s, f) => (P.ctx && P.ctx.map && P.ctx.map[(tm[s] + f) % 12] ? P.ctx.map[(tm[s] + f) % 12].nome : SHARP[(tm[s] + f) % 12]);
+  const tg = edTags(st), xt = tg.length ? ' · ' + tg.map(t => `${t}: ${ED_HOW[t]}`).join(' · ') : '';
+  const r0 = stepInfo0(P, st, nome); if (xt) { r0.t += ' · ' + tg.join(', '); r0.s += xt; } return r0;
+}
+function stepInfo0(P, st, nome) {
   const pm = st.pm ? ' · palm mute' : '', vib = st.vib ? ' · segure com vibrato' : '';
   switch (st.kind) {
     case 'pick': return { t: `Palhetada para ${st.pick === 'down' ? 'baixo' : 'cima'}${pm}`, s: `${CORDA(st.s)}, casa ${st.f} (${nome(st.s, st.f)})${vib}`, pick: st.pick };
@@ -442,7 +517,12 @@ function plPlay(P, again, tNext) {
       P.raf = requestAnimationFrame(loop); return;
     }
     P.lastCnt = 0; live(Math.floor(tt / bar), Math.min(3, Math.floor((tt % bar) / beat)));
-    const u = tt / slot; let i = P.tl.steps.findIndex(x => u >= x.at && u < x.at + x.slots); if (i < 0) i = P.tl.steps.length - 1;
+    const u = tt / slot; let i = P.tl.steps.findIndex(x => u >= x.at && u < x.at + x.slots);
+    if (i < 0 && P.tl.steps.some(x => x.at > u)) { // pausa entre notas
+      if (P.idx !== -2) { P.idx = -2; P.lastIdx = -2; P.fxl.innerHTML = ''; P.root.querySelector('.ptech').textContent = 'Pausa'; P.root.querySelector('.psub').textContent = 'Silêncio: abafe as cordas e conte o tempo.'; P.root.querySelectorAll('.tabhl .on').forEach(x => x.classList.remove('on')); }
+      P.raf = requestAnimationFrame(loop); return;
+    }
+    if (i < 0) i = P.tl.steps.length - 1;
     const st = P.tl.steps[i], prog = (u - st.at) / st.slots, el = tt - st.at * slot;
     if (P.prog && P.idx !== i && typeof improNote === 'function') improNote(P, i);
     setInfo(P, i); drawFrame(P, i, prog, el); P.idx = i; if (P.sc && SC.P === P) scTick(P);

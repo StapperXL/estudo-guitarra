@@ -90,8 +90,8 @@ function tabBlocks(ev, tuning, width = 64) {
   open();
   ev.forEach((e, c) => {
     if (e.bar) { cur.rows.forEach(r => r.push({ t: '|', c })); cur.pm.push({ t: ' ', c }); len++; return; }
-    const cells = e.chord.map(n => ({ s: n.s, f: String(n.f).replace('m', ''), pm: /m/.test(n.f) }));
-    const w = Math.max(...cells.map(n => n.f.length)) + 1;
+    const cells = e.rest ? [] : e.chord.map(n => ({ s: n.s, f: n.t !== undefined ? String(n.t) : String(n.f).replace('m', ''), pm: /m/.test(n.f) || !!(n.x && n.x.pm) }));
+    const w = Math.max(1, ...cells.map(n => n.f.length)) + 1 + (e.ed ? Math.min(6, Math.round((e.d || 1) / 2)) : 0);
     if (len + w > width) flush();
     for (let s = 0; s < 6; s++) { const n = cells.find(x => x.s === s); cur.rows[s].push({ t: ('-' + (n ? n.f : '')).padEnd(w, '-'), c }); }
     cur.pm.push({ t: (cells.some(x => x.pm) ? 'PM' : '').padEnd(w, ' ').slice(0, w), c });

@@ -358,14 +358,45 @@ body.n3t .muspaper{height:min(28vh,340px);min-height:190px}.musboard.orbstage{he
 @keyframes foc3{from{transform:perspective(1400px) translateZ(-900px) rotateX(48deg);opacity:0}55%{opacity:1}75%{transform:perspective(1400px) translateZ(50px) rotateX(-5deg)}to{transform:perspective(1400px) scale(var(--fs))}}
 #focbg{background:radial-gradient(70% 55% at 50% 100%,rgba(0,229,255,.24),transparent 70%),linear-gradient(rgba(2,4,12,.84),rgba(2,4,12,.84))}
 .foc{animation:foc3 .75s cubic-bezier(.2,.75,.2,1);border-color:#00e5ff;background:rgba(6,16,30,.97);box-shadow:0 0 0 1px #00e5ff,0 0 46px rgba(0,229,255,.38),0 60px 90px rgba(0,229,255,.16),inset 0 0 40px rgba(0,229,255,.07)}
+.edpal,.edinfo,.edbar,.edtl{padding:14px 18px!important;border-radius:14px;margin-bottom:12px}.edbar [data-ed=undo],.edbar [data-ed=redo]{font-size:20px;line-height:1;min-width:42px}
+.edgrid{display:grid;grid-template-columns:minmax(0,2.2fr) minmax(260px,1fr);gap:14px;align-items:start}
+@media(max-width:900px){.edgrid{grid-template-columns:1fr}}
+.edrow{display:flex;gap:10px;align-items:flex-start;margin:4px 0 10px}.edrow>.small{min-width:74px;padding-top:8px}
+.edpal .segrow{flex-wrap:wrap;gap:6px}.edpal .seg[disabled]{opacity:.4;cursor:not-allowed}
+.edsel{display:inline-flex;gap:6px}.edsel select{max-width:220px}
+.edinfo input#ed-nome{width:100%;margin:2px 0 8px}.edinfo .num{width:72px}.edlist{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px;align-items:center}
+.edchip{display:inline-flex}.edchip .sq{padding:4px 8px}
+.edbar{display:flex;flex-wrap:wrap;gap:10px 18px;align-items:center;justify-content:space-between}
+.edmsg{min-height:1.4em;color:var(--am);margin:4px 2px}
+.edboard svg .edhit{fill:transparent;cursor:pointer}.edboard svg .edhit:hover{fill:rgba(0,229,255,.12)}
+.edboard .dot.edprev circle{fill:rgba(244,250,255,.16);stroke:rgba(244,250,255,.5);stroke-dasharray:3 3}.edboard .dot.edprev text{fill:#cfe8ff;font-size:11px}
+.edboard .dot.edon circle{fill:url(#nbp);stroke:#00e5ff;stroke-width:3;filter:drop-shadow(0 0 6px rgba(0,229,255,.7))}.edboard .dot text{pointer-events:none}.edboard .dot{pointer-events:none}
+.dot.xharm circle,.adot.xharm circle{stroke:#fff;stroke-dasharray:4 2.5}.dot.xghost circle,.adot.xghost circle{opacity:.55}.adot.xacc circle{stroke-width:4.5}
+.edtl{padding:10px 12px}.edsteps{display:flex;gap:3px;overflow-x:auto;padding-bottom:6px;align-items:stretch;scroll-behavior:smooth}
+.edrowlab{display:flex;flex-direction:column;justify-content:flex-end;padding:0 6px 4px 0;font:600 12px var(--mono,monospace);color:var(--mut,#8aa)}.edrowlab span{height:22px;line-height:22px}
+.edcol{flex:none;display:flex;flex-direction:column;align-items:stretch;padding:2px 2px 4px;border-radius:8px;background:rgba(255,255,255,.03);border:1px solid rgba(0,229,255,.12);cursor:pointer;color:var(--ink)}
+.edcol:hover{border-color:rgba(0,229,255,.45)}.edcol.on{background:rgba(0,229,255,.12);border-color:#00e5ff;box-shadow:0 0 0 1px #00e5ff inset,0 0 14px rgba(0,229,255,.25)}
+.edcol.rest{background:rgba(255,178,62,.05)}.edcol.tie .edcell{color:#ffb23e}
+.eddur{font-size:13px;height:18px;line-height:18px;text-align:center;color:#ffb23e;white-space:nowrap}.edpm{font:700 10px var(--mono,monospace);height:13px;text-align:center;color:#a78bfa}
+.edcell{height:22px;line-height:22px;text-align:center;font:600 13px var(--mono,monospace);white-space:nowrap;background:linear-gradient(transparent 10.5px,rgba(0,229,255,.28) 10.5px,rgba(0,229,255,.28) 11.5px,transparent 11.5px)}
+.edcell:not(:empty){background:none;color:#fff}
+.edcol.edlab{background:none;border:0;cursor:default;width:22px}.edcol.edlab .edcell{background:none;color:var(--mut,#8aa)}
+.edbarline{flex:none;width:2px;background:rgba(0,229,255,.55);margin:22px 2px 4px;border-radius:1px}
+.fb .xtag{fill:#ffb23e;font-size:11px}
+.tema-madeira :is(.fb,.acmini) .wood,.tema-madeira .iwood{fill:url(#woodpat)}
+.tema-madeira :is(.fb,.acmini) .fret,.tema-madeira .ifr{stroke:#d3d8de;stroke-opacity:1;stroke-width:3}
+.tema-madeira :is(.fb,.acmini) .nut,.tema-madeira .inut{stroke:#efe6cf;stroke-width:7}
+.tema-madeira :is(.fb,.acmini) .str,.tema-madeira .istr{stroke:#e9edf1}
+.tema-madeira .fb .inlay,.tema-madeira .fb.anim .inlay,.tema-madeira .iinl{fill:#f3eee2;opacity:.9}
+.tema-madeira .edboard svg .edhit:hover{fill:rgba(255,220,160,.14)}
 @keyframes popin{from{opacity:0;transform:translateY(-6px) scale(.98)}to{opacity:1;transform:none}}
 .block .body,.viz{animation:fadein .25s ease-out}@keyframes fadein{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:none}}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style>
 <link rel="manifest" href="manifest.webmanifest"><meta name="theme-color" content="#02030a"><link rel="icon" href="icons/icon-192.png"><link rel="apple-touch-icon" href="icons/apple-180.png"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><script src="config.js"></script><script src="fb.js" defer onload="window.__fbl&&window.__fbl()"></script></head>
-<body><svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false"><defs><radialGradient id="nbT"><stop offset="0" stop-color="#fd6ea0" stop-opacity=".95"/><stop offset=".55" stop-color="#f9abca" stop-opacity=".88"/><stop offset="1" stop-color="#f4faff" stop-opacity=".82"/></radialGradient><radialGradient id="nb3"><stop offset="0" stop-color="#fdbf61" stop-opacity=".95"/><stop offset=".55" stop-color="#f9d9a6" stop-opacity=".88"/><stop offset="1" stop-color="#f4faff" stop-opacity=".82"/></radialGradient><radialGradient id="nb5"><stop offset="0" stop-color="#48daf1" stop-opacity=".95"/><stop offset=".55" stop-color="#93e8f7" stop-opacity=".88"/><stop offset="1" stop-color="#f4faff" stop-opacity=".82"/></radialGradient><radialGradient id="nb7"><stop offset="0" stop-color="#b59ffb" stop-opacity=".95"/><stop offset=".55" stop-color="#d1c7fd" stop-opacity=".88"/><stop offset="1" stop-color="#f4faff" stop-opacity=".82"/></radialGradient><radialGradient id="nbx"><stop offset="0" stop-color="#93e5b2" stop-opacity=".95"/><stop offset=".55" stop-color="#beeed4" stop-opacity=".88"/><stop offset="1" stop-color="#f4faff" stop-opacity=".82"/></radialGradient><radialGradient id="nba"><stop offset="0" stop-color="#fdab61" stop-opacity=".95"/><stop offset=".55" stop-color="#f9cea6" stop-opacity=".88"/><stop offset="1" stop-color="#f4faff" stop-opacity=".82"/></radialGradient><radialGradient id="nbp"><stop offset="0" stop-color="#2ce9ff" stop-opacity=".95"/><stop offset=".55" stop-color="#84f0ff" stop-opacity=".88"/><stop offset="1" stop-color="#f4faff" stop-opacity=".82"/></radialGradient><radialGradient id="nbw"><stop offset="0" stop-color="#eaf6ff" stop-opacity=".95"/><stop offset=".55" stop-color="#f0f8ff" stop-opacity=".88"/><stop offset="1" stop-color="#f4faff" stop-opacity=".82"/></radialGradient></defs></svg>
+<body><svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false"><defs><pattern id="woodpat" patternUnits="userSpaceOnUse" width="400" height="180"><rect width="400" height="180" fill="url(#woodgr)"/><path d="M0 111.0 L20 111.9 L40 112.8 L60 113.6 L80 114.0 L100 113.9 L120 113.4 L140 112.5 L160 111.5 L180 110.7 L200 110.3 L220 110.3 L240 110.8 L260 111.6 L280 112.5 L300 113.4 L320 113.9 L340 114.0 L360 113.6 L380 112.8 L400 111.9" stroke="#7a4628" stroke-opacity="0.17" stroke-width="0.5" fill="none"/><path d="M0 82.1 L20 82.9 L40 83.8 L60 84.8 L80 85.6 L100 86.0 L120 86.0 L140 85.6 L160 84.8 L180 83.8 L200 82.8 L220 82.0 L240 81.6 L260 81.6 L280 82.0 L300 82.8 L320 83.7 L340 84.7 L360 85.5 L380 86.0 L400 86.1" stroke="#0c0502" stroke-opacity="0.27" stroke-width="0.8" fill="none"/><path d="M0 99.4 L20 99.4 L40 99.4 L60 99.4 L80 99.3 L100 99.2 L120 99.0 L140 98.9 L160 98.6 L180 98.4 L200 98.2 L220 97.9 L240 97.6 L260 97.4 L280 97.2 L300 96.9 L320 96.8 L340 96.6 L360 96.5 L380 96.4 L400 96.3" stroke="#0c0502" stroke-opacity="0.38" stroke-width="1.5" fill="none"/><path d="M0 27.7 L20 27.3 L40 27.0 L60 26.9 L80 26.7 L100 26.7 L120 26.8 L140 27.0 L160 27.3 L180 27.6 L200 28.0 L220 28.4 L240 28.9 L260 29.3 L280 29.7 L300 30.1 L320 30.4 L340 30.6 L360 30.7 L380 30.7 L400 30.6" stroke="#0c0502" stroke-opacity="0.15" stroke-width="1.6" fill="none"/><path d="M0 37.0 L20 37.3 L40 37.8 L60 38.3 L80 38.5 L100 38.5 L120 38.2 L140 37.7 L160 37.3 L180 36.9 L200 36.9 L220 37.1 L240 37.5 L260 38.0 L280 38.4 L300 38.5 L320 38.4 L340 38.0 L360 37.5 L380 37.1 L400 36.9" stroke="#0c0502" stroke-opacity="0.39" stroke-width="1.2" fill="none"/><path d="M0 121.3 L20 121.2 L40 121.3 L60 121.7 L80 122.1 L100 122.5 L120 122.8 L140 122.8 L160 122.5 L180 122.1 L200 121.7 L220 121.3 L240 121.2 L260 121.3 L280 121.7 L300 122.2 L320 122.6 L340 122.8 L360 122.8 L380 122.5 L400 122.1" stroke="#7a4628" stroke-opacity="0.17" stroke-width="0.9" fill="none"/><path d="M0 65.3 L20 65.4 L40 65.6 L60 65.7 L80 65.7 L100 65.7 L120 65.7 L140 65.7 L160 65.6 L180 65.5 L200 65.4 L220 65.2 L240 65.1 L260 64.9 L280 64.7 L300 64.6 L320 64.5 L340 64.4 L360 64.3 L380 64.3 L400 64.3" stroke="#0c0502" stroke-opacity="0.30" stroke-width="0.5" fill="none"/><path d="M0 121.0 L20 121.1 L40 121.3 L60 121.5 L80 121.8 L100 122.1 L120 122.5 L140 122.7 L160 122.9 L180 123.1 L200 123.1 L220 123.1 L240 122.9 L260 122.7 L280 122.4 L300 122.1 L320 121.8 L340 121.5 L360 121.2 L380 121.1 L400 121.0" stroke="#0c0502" stroke-opacity="0.23" stroke-width="1.1" fill="none"/><path d="M0 126.9 L20 127.2 L40 127.3 L60 127.3 L80 127.2 L100 126.9 L120 126.6 L140 126.4 L160 126.3 L180 126.5 L200 126.7 L220 127.0 L240 127.3 L260 127.4 L280 127.3 L300 127.1 L320 126.8 L340 126.5 L360 126.3 L380 126.4 L400 126.5" stroke="#7a4628" stroke-opacity="0.16" stroke-width="0.5" fill="none"/><path d="M0 141.9 L20 142.3 L40 142.7 L60 142.9 L80 142.9 L100 142.8 L120 142.4 L140 142.0 L160 141.5 L180 141.1 L200 140.8 L220 140.7 L240 140.7 L260 140.9 L280 141.3 L300 141.8 L320 142.2 L340 142.6 L360 142.9 L380 142.9 L400 142.8" stroke="#0c0502" stroke-opacity="0.20" stroke-width="1.7" fill="none"/><path d="M0 34.2 L20 35.3 L40 36.3 L60 37.1 L80 37.3 L100 36.9 L120 36.0 L140 35.0 L160 34.0 L180 33.5 L200 33.6 L220 34.2 L240 35.2 L260 36.3 L280 37.0 L300 37.3 L320 36.9 L340 36.1 L360 35.0 L380 34.1 L400 33.5" stroke="#0c0502" stroke-opacity="0.24" stroke-width="1.2" fill="none"/><path d="M0 139.0 L20 139.1 L40 139.3 L60 139.6 L80 139.9 L100 140.1 L120 140.2 L140 140.2 L160 140.0 L180 139.8 L200 139.5 L220 139.2 L240 139.0 L260 139.0 L280 139.1 L300 139.3 L320 139.6 L340 139.9 L360 140.1 L380 140.2 L400 140.2" stroke="#7a4628" stroke-opacity="0.08" stroke-width="1.7" fill="none"/><path d="M0 15.7 L20 16.0 L40 16.5 L60 16.9 L80 17.3 L100 17.5 L120 17.5 L140 17.3 L160 16.9 L180 16.5 L200 16.0 L220 15.6 L240 15.4 L260 15.3 L280 15.5 L300 15.8 L320 16.2 L340 16.7 L360 17.1 L380 17.4 L400 17.5" stroke="#0c0502" stroke-opacity="0.38" stroke-width="1.2" fill="none"/><path d="M0 56.7 L20 56.9 L40 57.1 L60 57.2 L80 57.3 L100 57.3 L120 57.2 L140 57.1 L160 57.0 L180 56.8 L200 56.5 L220 56.3 L240 56.1 L260 55.8 L280 55.6 L300 55.4 L320 55.3 L340 55.2 L360 55.2 L380 55.2 L400 55.3" stroke="#0c0502" stroke-opacity="0.32" stroke-width="1.8" fill="none"/><path d="M0 29.0 L20 28.8 L40 28.6 L60 28.6 L80 28.8 L100 29.0 L120 29.3 L140 29.5 L160 29.6 L180 29.5 L200 29.2 L220 28.9 L240 28.7 L260 28.6 L280 28.6 L300 28.9 L320 29.1 L340 29.4 L360 29.6 L380 29.5 L400 29.4" stroke="#0c0502" stroke-opacity="0.21" stroke-width="1.3" fill="none"/><path d="M0 149.2 L20 149.6 L40 149.9 L60 150.0 L80 150.0 L100 149.9 L120 149.6 L140 149.2 L160 148.8 L180 148.3 L200 147.9 L220 147.6 L240 147.5 L260 147.4 L280 147.6 L300 147.8 L320 148.2 L340 148.6 L360 149.1 L380 149.5 L400 149.8" stroke="#7a4628" stroke-opacity="0.08" stroke-width="1.1" fill="none"/><path d="M0 150.6 L20 150.8 L40 151.2 L60 151.4 L80 151.6 L100 151.6 L120 151.4 L140 151.1 L160 150.8 L180 150.5 L200 150.3 L220 150.3 L240 150.3 L260 150.5 L280 150.8 L300 151.2 L320 151.4 L340 151.6 L360 151.6 L380 151.4 L400 151.2" stroke="#0c0502" stroke-opacity="0.35" stroke-width="0.6" fill="none"/><path d="M0 78.9 L20 78.7 L40 78.4 L60 78.1 L80 77.7 L100 77.5 L120 77.5 L140 77.7 L160 78.0 L180 78.4 L200 78.7 L220 78.9 L240 78.9 L260 78.7 L280 78.4 L300 78.0 L320 77.7 L340 77.5 L360 77.6 L380 77.8 L400 78.1" stroke="#0c0502" stroke-opacity="0.40" stroke-width="1.6" fill="none"/><path d="M0 174.4 L20 174.4 L40 174.5 L60 174.8 L80 175.2 L100 175.6 L120 176.1 L140 176.5 L160 176.8 L180 177.0 L200 176.9 L220 176.7 L240 176.4 L260 175.9 L280 175.4 L300 175.0 L320 174.6 L340 174.4 L360 174.4 L380 174.5 L400 174.8" stroke="#0c0502" stroke-opacity="0.22" stroke-width="1.0" fill="none"/><path d="M0 25.8 L20 26.5 L40 27.1 L60 27.5 L80 27.5 L100 27.1 L120 26.5 L140 25.8 L160 25.3 L180 25.2 L200 25.5 L220 26.1 L240 26.7 L260 27.3 L280 27.5 L300 27.4 L320 26.9 L340 26.2 L360 25.6 L380 25.2 L400 25.3" stroke="#0c0502" stroke-opacity="0.27" stroke-width="0.9" fill="none"/><path d="M0 15.2 L20 15.5 L40 16.0 L60 16.4 L80 16.8 L100 17.0 L120 16.9 L140 16.6 L160 16.2 L180 15.8 L200 15.4 L220 15.1 L240 15.1 L260 15.4 L280 15.8 L300 16.2 L320 16.7 L340 16.9 L360 17.0 L380 16.8 L400 16.4" stroke="#0c0502" stroke-opacity="0.35" stroke-width="1.5" fill="none"/><path d="M0 126.4 L20 125.8 L40 125.0 L60 124.2 L80 123.6 L100 123.3 L120 123.5 L140 124.0 L160 124.8 L180 125.6 L200 126.3 L220 126.7 L240 126.7 L260 126.3 L280 125.6 L300 124.7 L320 124.0 L340 123.4 L360 123.3 L380 123.6 L400 124.2" stroke="#7a4628" stroke-opacity="0.11" stroke-width="1.1" fill="none"/><path d="M0 137.5 L20 138.0 L40 138.5 L60 139.0 L80 139.5 L100 139.9 L120 140.2 L140 140.3 L160 140.3 L180 140.2 L200 139.9 L220 139.5 L240 139.0 L260 138.5 L280 138.0 L300 137.6 L320 137.2 L340 136.9 L360 136.8 L380 136.8 L400 137.0" stroke="#0c0502" stroke-opacity="0.30" stroke-width="0.5" fill="none"/><path d="M0 98.8 L20 98.4 L40 98.0 L60 97.7 L80 97.6 L100 97.6 L120 97.8 L140 98.2 L160 98.6 L180 99.0 L200 99.2 L220 99.4 L240 99.3 L260 99.1 L280 98.7 L300 98.3 L320 97.9 L340 97.7 L360 97.6 L380 97.6 L400 97.9" stroke="#7a4628" stroke-opacity="0.14" stroke-width="1.5" fill="none"/><path d="M0 61.0 L20 61.4 L40 62.0 L60 62.9 L80 63.6 L100 64.1 L120 64.3 L140 64.1 L160 63.5 L180 62.8 L200 62.0 L220 61.3 L240 61.0 L260 61.0 L280 61.4 L300 62.1 L320 62.9 L340 63.6 L360 64.1 L380 64.3 L400 64.1" stroke="#0c0502" stroke-opacity="0.36" stroke-width="1.6" fill="none"/><path d="M0 124.0 L20 122.7 L40 121.8 L60 121.6 L80 122.1 L100 123.3 L120 124.6 L140 125.7 L160 126.2 L180 126.0 L200 125.0 L220 123.7 L240 122.5 L260 121.7 L280 121.6 L300 122.3 L320 123.5 L340 124.9 L360 125.9 L380 126.3 L400 125.9" stroke="#0c0502" stroke-opacity="0.19" stroke-width="1.6" fill="none"/><path d="M0 167.5 L20 167.4 L40 167.6 L60 168.0 L80 168.6 L100 169.2 L120 169.7 L140 170.0 L160 170.1 L180 169.8 L200 169.3 L220 168.7 L240 168.1 L260 167.6 L280 167.4 L300 167.4 L320 167.7 L340 168.3 L360 168.9 L380 169.5 L400 169.9" stroke="#7a4628" stroke-opacity="0.10" stroke-width="1.5" fill="none"/><path d="M0 103.6 L20 103.1 L40 102.9 L60 102.8 L80 103.0 L100 103.3 L120 103.8 L140 104.3 L160 104.9 L180 105.5 L200 105.9 L220 106.2 L240 106.3 L260 106.2 L280 105.9 L300 105.4 L320 104.8 L340 104.2 L360 103.7 L380 103.2 L400 102.9" stroke="#7a4628" stroke-opacity="0.14" stroke-width="1.4" fill="none"/><path d="M0 4.5 L20 4.3 L40 4.3 L60 4.3 L80 4.4 L100 4.6 L120 4.8 L140 5.0 L160 5.3 L180 5.5 L200 5.6 L220 5.7 L240 5.7 L260 5.5 L280 5.4 L300 5.1 L320 4.9 L340 4.6 L360 4.4 L380 4.3 L400 4.3" stroke="#0c0502" stroke-opacity="0.32" stroke-width="1.3" fill="none"/><path d="M0 8.0 L20 8.3 L40 8.5 L60 8.7 L80 8.8 L100 8.9 L120 8.8 L140 8.7 L160 8.4 L180 8.2 L200 7.8 L220 7.5 L240 7.1 L260 6.8 L280 6.6 L300 6.4 L320 6.2 L340 6.2 L360 6.2 L380 6.4 L400 6.6" stroke="#0c0502" stroke-opacity="0.23" stroke-width="0.7" fill="none"/><path d="M0 35.2 L20 35.0 L40 34.9 L60 34.7 L80 34.5 L100 34.4 L120 34.3 L140 34.3 L160 34.4 L180 34.5 L200 34.6 L220 34.8 L240 35.0 L260 35.1 L280 35.2 L300 35.3 L320 35.3 L340 35.2 L360 35.1 L380 34.9 L400 34.7" stroke="#0c0502" stroke-opacity="0.30" stroke-width="0.8" fill="none"/><path d="M0 163.0 L20 162.9 L40 162.9 L60 162.7 L80 162.6 L100 162.5 L120 162.4 L140 162.3 L160 162.2 L180 162.2 L200 162.2 L220 162.3 L240 162.4 L260 162.5 L280 162.6 L300 162.8 L320 162.9 L340 162.9 L360 163.0 L380 163.0 L400 162.9" stroke="#0c0502" stroke-opacity="0.18" stroke-width="1.6" fill="none"/><path d="M0 67.6 L20 67.7 L40 67.8 L60 67.8 L80 67.7 L100 67.5 L120 67.3 L140 67.1 L160 66.9 L180 66.8 L200 66.8 L220 66.9 L240 67.0 L260 67.2 L280 67.4 L300 67.6 L320 67.7 L340 67.8 L360 67.7 L380 67.6 L400 67.4" stroke="#0c0502" stroke-opacity="0.23" stroke-width="1.3" fill="none"/><path d="M0 170.5 L20 170.7 L40 171.2 L60 171.8 L80 172.4 L100 173.1 L120 173.7 L140 174.2 L160 174.5 L180 174.5 L200 174.3 L220 173.9 L240 173.3 L260 172.6 L280 171.9 L300 171.3 L320 170.8 L340 170.5 L360 170.5 L380 170.6 L400 171.0" stroke="#0c0502" stroke-opacity="0.24" stroke-width="0.7" fill="none"/><path d="M0 106.6 L20 107.4 L40 108.2 L60 108.7 L80 108.7 L100 108.3 L120 107.5 L140 106.6 L160 106.0 L180 105.7 L200 106.0 L220 106.7 L240 107.6 L260 108.4 L280 108.8 L300 108.7 L320 108.1 L340 107.3 L360 106.5 L380 105.9 L400 105.8" stroke="#0c0502" stroke-opacity="0.24" stroke-width="1.7" fill="none"/><path d="M0 -0.2 L20 -0.3 L40 -0.4 L60 -0.4 L80 -0.3 L100 -0.1 L120 0.1 L140 0.3 L160 0.6 L180 0.7 L200 0.8 L220 0.8 L240 0.6 L260 0.4 L280 0.2 L300 -0.1 L320 -0.3 L340 -0.4 L360 -0.4 L380 -0.4 L400 -0.2" stroke="#0c0502" stroke-opacity="0.31" stroke-width="1.7" fill="none"/><path d="M0 68.9 L20 68.8 L40 68.6 L60 68.4 L80 68.1 L100 67.8 L120 67.4 L140 67.1 L160 66.9 L180 66.6 L200 66.5 L220 66.4 L240 66.4 L260 66.5 L280 66.7 L300 66.9 L320 67.2 L340 67.5 L360 67.8 L380 68.1 L400 68.4" stroke="#7a4628" stroke-opacity="0.12" stroke-width="1.7" fill="none"/><path d="M0 163.9 L20 164.3 L40 164.7 L60 165.1 L80 165.5 L100 165.8 L120 166.0 L140 166.1 L160 166.0 L180 165.9 L200 165.6 L220 165.3 L240 164.9 L260 164.4 L280 164.0 L300 163.6 L320 163.3 L340 163.0 L360 162.9 L380 162.9 L400 163.0" stroke="#0c0502" stroke-opacity="0.25" stroke-width="0.9" fill="none"/><path d="M0 177.6 L20 177.2 L40 176.8 L60 176.4 L80 176.1 L100 175.9 L120 175.8 L140 175.8 L160 175.9 L180 176.1 L200 176.4 L220 176.8 L240 177.2 L260 177.6 L280 177.9 L300 178.2 L320 178.4 L340 178.5 L360 178.5 L380 178.4 L400 178.2" stroke="#0c0502" stroke-opacity="0.31" stroke-width="1.1" fill="none"/><path d="M0 52.9 L20 53.9 L40 54.5 L60 54.7 L80 54.4 L100 53.6 L120 52.6 L140 51.6 L160 51.0 L180 50.8 L200 51.1 L220 51.9 L240 52.9 L260 53.9 L280 54.5 L300 54.7 L320 54.4 L340 53.6 L360 52.6 L380 51.6 L400 51.0" stroke="#0c0502" stroke-opacity="0.22" stroke-width="1.7" fill="none"/><path d="M0 141.5 L20 141.6 L40 141.6 L60 141.6 L80 141.5 L100 141.4 L120 141.2 L140 141.0 L160 140.7 L180 140.5 L200 140.3 L220 140.1 L240 139.9 L260 139.9 L280 139.9 L300 139.9 L320 140.0 L340 140.2 L360 140.4 L380 140.7 L400 140.9" stroke="#7a4628" stroke-opacity="0.11" stroke-width="1.3" fill="none"/><path d="M0 83.8 L20 83.8 L40 84.0 L60 84.6 L80 85.2 L100 85.9 L120 86.6 L140 87.0 L160 87.1 L180 87.0 L200 86.5 L220 85.9 L240 85.2 L260 84.5 L280 84.0 L300 83.8 L320 83.8 L340 84.1 L360 84.7 L380 85.4 L400 86.1" stroke="#0c0502" stroke-opacity="0.34" stroke-width="0.9" fill="none"/><path d="M0 96.0 L20 95.7 L40 95.4 L60 95.2 L80 95.0 L100 95.0 L120 95.0 L140 95.1 L160 95.3 L180 95.5 L200 95.8 L220 96.1 L240 96.4 L260 96.7 L280 96.9 L300 97.0 L320 97.1 L340 97.1 L360 96.9 L380 96.7 L400 96.5" stroke="#0c0502" stroke-opacity="0.24" stroke-width="1.5" fill="none"/><path d="M0 106.5 L20 106.4 L40 106.3 L60 106.2 L80 106.0 L100 106.0 L120 105.9 L140 105.9 L160 105.9 L180 105.9 L200 106.0 L220 106.1 L240 106.2 L260 106.3 L280 106.5 L300 106.6 L320 106.7 L340 106.8 L360 106.8 L380 106.8 L400 106.8" stroke="#7a4628" stroke-opacity="0.17" stroke-width="1.2" fill="none"/><path d="M0 2.0 L20 1.4 L40 1.0 L60 0.7 L80 0.7 L100 0.9 L120 1.3 L140 1.9 L160 2.5 L180 3.2 L200 3.8 L220 4.3 L240 4.5 L260 4.6 L280 4.4 L300 4.0 L320 3.4 L340 2.7 L360 2.0 L380 1.4 L400 1.0" stroke="#7a4628" stroke-opacity="0.14" stroke-width="1.1" fill="none"/><path d="M0 163.0 L20 163.2 L40 163.5 L60 163.9 L80 164.3 L100 164.7 L120 165.0 L140 165.2 L160 165.3 L180 165.2 L200 165.1 L220 164.8 L240 164.5 L260 164.1 L280 163.7 L300 163.4 L320 163.1 L340 163.0 L360 162.9 L380 163.0 L400 163.3" stroke="#0c0502" stroke-opacity="0.22" stroke-width="1.6" fill="none"/><path d="M0 13.0 L20 12.1 L40 11.1 L60 10.3 L80 9.9 L100 9.9 L120 10.3 L140 11.0 L160 12.0 L180 12.9 L200 13.6 L220 13.9 L240 13.9 L260 13.3 L280 12.5 L300 11.6 L320 10.7 L340 10.1 L360 9.8 L380 10.0 L400 10.6" stroke="#0c0502" stroke-opacity="0.35" stroke-width="1.7" fill="none"/><path d="M0 25.9 L20 25.4 L40 24.9 L60 24.5 L80 24.3 L100 24.4 L120 24.6 L140 25.0 L160 25.6 L180 26.1 L200 26.6 L220 26.9 L240 27.0 L260 27.0 L280 26.7 L300 26.2 L320 25.7 L340 25.2 L360 24.7 L380 24.4 L400 24.3" stroke="#0c0502" stroke-opacity="0.19" stroke-width="1.3" fill="none"/><path d="M0 145.6 L20 145.6 L40 145.7 L60 145.8 L80 146.0 L100 146.1 L120 146.2 L140 146.4 L160 146.5 L180 146.6 L200 146.6 L220 146.7 L240 146.7 L260 146.6 L280 146.5 L300 146.4 L320 146.3 L340 146.2 L360 146.0 L380 145.9 L400 145.8" stroke="#7a4628" stroke-opacity="0.15" stroke-width="0.5" fill="none"/><path d="M0 128.0 L20 127.7 L40 128.3 L60 129.4 L80 130.8 L100 131.9 L120 132.4 L140 132.1 L160 131.0 L180 129.7 L200 128.4 L220 127.8 L240 127.9 L260 128.8 L280 130.1 L300 131.5 L320 132.3 L340 132.3 L360 131.6 L380 130.3 L400 129.0" stroke="#0c0502" stroke-opacity="0.36" stroke-width="0.8" fill="none"/><path d="M0 117.9 L20 118.4 L40 118.5 L60 118.1 L80 117.2 L100 116.2 L120 115.1 L140 114.3 L160 113.9 L180 114.1 L200 114.7 L220 115.6 L240 116.7 L260 117.7 L280 118.3 L300 118.5 L320 118.2 L340 117.5 L360 116.5 L380 115.4 L400 114.5" stroke="#0c0502" stroke-opacity="0.38" stroke-width="0.7" fill="none"/><path d="M0 109.2 L20 109.0 L40 108.8 L60 108.7 L80 108.7 L100 108.7 L120 108.8 L140 108.9 L160 109.1 L180 109.4 L200 109.6 L220 109.9 L240 110.2 L260 110.4 L280 110.7 L300 110.9 L320 111.0 L340 111.1 L360 111.1 L380 111.1 L400 111.0" stroke="#0c0502" stroke-opacity="0.18" stroke-width="1.0" fill="none"/><path d="M0 12.5 L20 12.5 L40 12.5 L60 12.7 L80 12.9 L100 13.1 L120 13.3 L140 13.4 L160 13.5 L180 13.4 L200 13.3 L220 13.2 L240 13.0 L260 12.8 L280 12.6 L300 12.5 L320 12.4 L340 12.5 L360 12.6 L380 12.8 L400 13.0" stroke="#7a4628" stroke-opacity="0.09" stroke-width="1.1" fill="none"/><path d="M0 55.7 L20 56.2 L40 56.8 L60 57.4 L80 57.8 L100 58.1 L120 58.2 L140 58.1 L160 57.8 L180 57.3 L200 56.7 L220 56.1 L240 55.6 L260 55.2 L280 55.0 L300 55.1 L320 55.3 L340 55.8 L360 56.3 L380 56.9 L400 57.5" stroke="#0c0502" stroke-opacity="0.16" stroke-width="1.4" fill="none"/><path d="M0 26.0 L20 26.5 L40 27.1 L60 27.7 L80 28.3 L100 28.7 L120 28.9 L140 28.8 L160 28.5 L180 28.0 L200 27.4 L220 26.8 L240 26.2 L260 25.8 L280 25.6 L300 25.6 L320 25.8 L340 26.3 L360 26.8 L380 27.5 L400 28.1" stroke="#0c0502" stroke-opacity="0.31" stroke-width="0.8" fill="none"/><path d="M0 99.3 L20 98.9 L40 98.6 L60 98.4 L80 98.4 L100 98.7 L120 99.1 L140 99.5 L160 99.9 L180 100.2 L200 100.2 L220 100.0 L240 99.7 L260 99.3 L280 98.8 L300 98.5 L320 98.4 L340 98.5 L360 98.8 L380 99.2 L400 99.6" stroke="#0c0502" stroke-opacity="0.21" stroke-width="1.0" fill="none"/><path d="M0 132.1 L20 131.9 L40 131.9 L60 132.0 L80 132.3 L100 132.6 L120 133.0 L140 133.2 L160 133.4 L180 133.3 L200 133.1 L220 132.8 L240 132.5 L260 132.1 L280 131.9 L300 131.9 L320 132.0 L340 132.2 L360 132.5 L380 132.9 L400 133.2" stroke="#0c0502" stroke-opacity="0.32" stroke-width="0.6" fill="none"/><path d="M0 21.1 L20 21.4 L40 21.7 L60 22.1 L80 22.5 L100 22.9 L120 23.3 L140 23.6 L160 23.9 L180 24.0 L200 24.0 L220 24.0 L240 23.8 L260 23.5 L280 23.2 L300 22.8 L320 22.3 L340 21.9 L360 21.6 L380 21.2 L400 21.0" stroke="#0c0502" stroke-opacity="0.23" stroke-width="1.5" fill="none"/><path d="M0 6.8 L20 6.9 L40 7.1 L60 7.1 L80 7.1 L100 7.1 L120 7.0 L140 6.8 L160 6.6 L180 6.3 L200 6.0 L220 5.7 L240 5.4 L260 5.0 L280 4.7 L300 4.4 L320 4.1 L340 3.9 L360 3.7 L380 3.5 L400 3.5" stroke="#7a4628" stroke-opacity="0.15" stroke-width="0.8" fill="none"/><path d="M0 18.6 L20 19.0 L40 19.9 L60 20.9 L80 21.9 L100 22.7 L120 23.2 L140 23.2 L160 22.7 L180 21.9 L200 20.8 L220 19.8 L240 19.0 L260 18.6 L280 18.6 L300 19.1 L320 20.0 L340 21.0 L360 22.0 L380 22.8 L400 23.2" stroke="#0c0502" stroke-opacity="0.31" stroke-width="1.0" fill="none"/><path d="M0 43.2 L20 42.9 L40 42.5 L60 42.0 L80 41.6 L100 41.4 L120 41.2 L140 41.3 L160 41.6 L180 42.0 L200 42.4 L220 42.9 L240 43.2 L260 43.4 L280 43.3 L300 43.1 L320 42.8 L340 42.3 L360 41.9 L380 41.5 L400 41.3" stroke="#0c0502" stroke-opacity="0.18" stroke-width="1.6" fill="none"/><path d="M0 114.8 L20 115.1 L40 115.7 L60 116.4 L80 117.1 L100 117.7 L120 118.2 L140 118.5 L160 118.6 L180 118.5 L200 118.1 L220 117.5 L240 116.8 L260 116.1 L280 115.5 L300 115.0 L320 114.7 L340 114.6 L360 114.8 L380 115.2 L400 115.8" stroke="#0c0502" stroke-opacity="0.30" stroke-width="1.2" fill="none"/><path d="M0 133.5 L20 133.7 L40 133.9 L60 134.1 L80 134.2 L100 134.3 L120 134.4 L140 134.4 L160 134.4 L180 134.3 L200 134.2 L220 134.0 L240 133.8 L260 133.6 L280 133.4 L300 133.1 L320 132.9 L340 132.7 L360 132.5 L380 132.3 L400 132.2" stroke="#0c0502" stroke-opacity="0.16" stroke-width="1.7" fill="none"/><path d="M0 87.2 L20 86.9 L40 86.6 L60 86.3 L80 86.0 L100 85.7 L120 85.4 L140 85.2 L160 85.0 L180 84.8 L200 84.7 L220 84.7 L240 84.7 L260 84.7 L280 84.8 L300 84.9 L320 85.1 L340 85.3 L360 85.5 L380 85.8 L400 86.1" stroke="#7a4628" stroke-opacity="0.14" stroke-width="1.1" fill="none"/><path d="M0 84.3 L20 84.4 L40 84.4 L60 84.4 L80 84.4 L100 84.3 L120 84.2 L140 84.1 L160 84.0 L180 83.9 L200 83.7 L220 83.6 L240 83.5 L260 83.4 L280 83.3 L300 83.2 L320 83.2 L340 83.2 L360 83.2 L380 83.3 L400 83.4" stroke="#0c0502" stroke-opacity="0.25" stroke-width="1.6" fill="none"/><path d="M0 28.1 L20 28.2 L40 28.3 L60 28.3 L80 28.2 L100 28.0 L120 27.8 L140 27.6 L160 27.3 L180 27.1 L200 26.8 L220 26.7 L240 26.5 L260 26.5 L280 26.5 L300 26.6 L320 26.7 L340 26.9 L360 27.2 L380 27.4 L400 27.7" stroke="#0c0502" stroke-opacity="0.21" stroke-width="1.1" fill="none"/><path d="M0 4.4 L20 5.0 L40 5.8 L60 6.5 L80 7.1 L100 7.6 L120 7.9 L140 8.0 L160 7.9 L180 7.5 L200 7.0 L220 6.3 L240 5.6 L260 4.9 L280 4.3 L300 3.8 L320 3.6 L340 3.5 L360 3.7 L380 4.1 L400 4.7" stroke="#7a4628" stroke-opacity="0.15" stroke-width="1.1" fill="none"/><path d="M0 170.8 L20 170.7 L40 170.5 L60 170.2 L80 169.9 L100 169.7 L120 169.6 L140 169.6 L160 169.7 L180 169.9 L200 170.2 L220 170.5 L240 170.7 L260 170.8 L280 170.8 L300 170.7 L320 170.4 L340 170.1 L360 169.9 L380 169.7 L400 169.5" stroke="#7a4628" stroke-opacity="0.15" stroke-width="0.7" fill="none"/><path d="M0 36.4 L20 36.5 L40 36.6 L60 36.6 L80 36.6 L100 36.6 L120 36.6 L140 36.5 L160 36.4 L180 36.3 L200 36.2 L220 36.1 L240 36.0 L260 35.9 L280 35.8 L300 35.8 L320 35.7 L340 35.7 L360 35.8 L380 35.8 L400 35.9" stroke="#0c0502" stroke-opacity="0.39" stroke-width="1.0" fill="none"/><path d="M0 54.9 L20 54.8 L40 54.8 L60 55.0 L80 55.2 L100 55.5 L120 55.9 L140 56.3 L160 56.6 L180 57.0 L200 57.2 L220 57.4 L240 57.5 L260 57.4 L280 57.3 L300 57.1 L320 56.7 L340 56.4 L360 56.0 L380 55.6 L400 55.3" stroke="#7a4628" stroke-opacity="0.10" stroke-width="0.8" fill="none"/></pattern><linearGradient id="woodgr" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2a1710"/><stop offset=".5" stop-color="#3a2116"/><stop offset="1" stop-color="#24130c"/></linearGradient><linearGradient id="fretgr" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#8d939b"/><stop offset=".45" stop-color="#f4f6f8"/><stop offset="1" stop-color="#9aa1a9"/></linearGradient><radialGradient id="nbT"><stop offset="0" stop-color="#fd6ea0" stop-opacity=".95"/><stop offset=".55" stop-color="#f9abca" stop-opacity=".88"/><stop offset="1" stop-color="#f4faff" stop-opacity=".82"/></radialGradient><radialGradient id="nb3"><stop offset="0" stop-color="#fdbf61" stop-opacity=".95"/><stop offset=".55" stop-color="#f9d9a6" stop-opacity=".88"/><stop offset="1" stop-color="#f4faff" stop-opacity=".82"/></radialGradient><radialGradient id="nb5"><stop offset="0" stop-color="#48daf1" stop-opacity=".95"/><stop offset=".55" stop-color="#93e8f7" stop-opacity=".88"/><stop offset="1" stop-color="#f4faff" stop-opacity=".82"/></radialGradient><radialGradient id="nb7"><stop offset="0" stop-color="#b59ffb" stop-opacity=".95"/><stop offset=".55" stop-color="#d1c7fd" stop-opacity=".88"/><stop offset="1" stop-color="#f4faff" stop-opacity=".82"/></radialGradient><radialGradient id="nbx"><stop offset="0" stop-color="#93e5b2" stop-opacity=".95"/><stop offset=".55" stop-color="#beeed4" stop-opacity=".88"/><stop offset="1" stop-color="#f4faff" stop-opacity=".82"/></radialGradient><radialGradient id="nba"><stop offset="0" stop-color="#fdab61" stop-opacity=".95"/><stop offset=".55" stop-color="#f9cea6" stop-opacity=".88"/><stop offset="1" stop-color="#f4faff" stop-opacity=".82"/></radialGradient><radialGradient id="nbp"><stop offset="0" stop-color="#2ce9ff" stop-opacity=".95"/><stop offset=".55" stop-color="#84f0ff" stop-opacity=".88"/><stop offset="1" stop-color="#f4faff" stop-opacity=".82"/></radialGradient><radialGradient id="nbw"><stop offset="0" stop-color="#eaf6ff" stop-opacity=".95"/><stop offset=".55" stop-color="#f0f8ff" stop-opacity=".88"/><stop offset="1" stop-color="#f4faff" stop-opacity=".82"/></radialGradient></defs></svg>
 <header class="top"><div class="in"><div class="brand"><svg viewBox="0 0 22 22" aria-hidden="true"><rect x="1" y="3" width="20" height="16" rx="3" fill="#3a2219"/><g stroke="#d6d2c8" stroke-width="1"><line x1="1" y1="7" x2="21" y2="7"/><line x1="1" y1="11" x2="21" y2="11"/><line x1="1" y1="15" x2="21" y2="15"/></g><g stroke="#b9bec6" stroke-width="1.4"><line x1="8" y1="3" x2="8" y2="19"/><line x1="15" y1="3" x2="15" y2="19"/></g><circle cx="11.5" cy="11" r="2.8" fill="#e5484d"/></svg>Estudo de guitarra</div>
-<nav><a href="#hoje">Hoje</a><a href="#plano">Plano</a><a href="#revisao">Revisão</a><a href="#progresso">Progresso</a><a href="#tecnicas">Técnicas</a><a href="#acordes">Acordes</a><a href="#musicas">Minhas músicas</a><a href="#afinador">Afinador</a><a href="#fontes">Fontes</a><a href="#ajustes">Ajustes</a></nav><div id="authbox"></div></div></header>
+<nav><a href="#hoje">Hoje</a><a href="#plano">Plano</a><a href="#revisao">Revisão</a><a href="#progresso">Progresso</a><a href="#tecnicas">Técnicas</a><a href="#acordes">Acordes</a><a href="#editor">Editor</a><a href="#musicas">Minhas músicas</a><a href="#afinador">Afinador</a><a href="#fontes">Fontes</a><a href="#ajustes">Ajustes</a></nav><div id="authbox"></div></div></header>
 <main id="main"><section class="band"><h1>Carregando…</h1></section></main>
 <a id="inpill" href="#entrada" aria-label="Entrada de som"></a>
 <div id="metbar" role="region" aria-label="Metrônomo"></div>
@@ -1343,8 +1374,8 @@ function tabBlocks(ev, tuning, width = 64) {
   open();
   ev.forEach((e, c) => {
     if (e.bar) { cur.rows.forEach(r => r.push({ t: '|', c })); cur.pm.push({ t: ' ', c }); len++; return; }
-    const cells = e.chord.map(n => ({ s: n.s, f: String(n.f).replace('m', ''), pm: /m/.test(n.f) }));
-    const w = Math.max(...cells.map(n => n.f.length)) + 1;
+    const cells = e.rest ? [] : e.chord.map(n => ({ s: n.s, f: n.t !== undefined ? String(n.t) : String(n.f).replace('m', ''), pm: /m/.test(n.f) || !!(n.x && n.x.pm) }));
+    const w = Math.max(1, ...cells.map(n => n.f.length)) + 1 + (e.ed ? Math.min(6, Math.round((e.d || 1) / 2)) : 0);
     if (len + w > width) flush();
     for (let s = 0; s < 6; s++) { const n = cells.find(x => x.s === s); cur.rows[s].push({ t: ('-' + (n ? n.f : '')).padEnd(w, '-'), c }); }
     cur.pm.push({ t: (cells.some(x => x.pm) ? 'PM' : '').padEnd(w, ' ').slice(0, w), c });
@@ -1746,6 +1777,7 @@ function buildTimeline(evs, pickMode) {
   };
   evs.forEach((e, c) => {
     if (e.bar) return;
+    if (e.ed) { at = edSteps(e, c, at, steps, pickDir, () => { lastS = null; }); return; }
     if (e.chord.length > 1) {
       steps.push({ kind: 'chord', notes: e.chord.map(n => ({ s: n.s, f: parseInt(n.f, 10) })), slots: 1, col: c, pick: 'down', pm: e.chord.some(n => /m/.test(n.f)), at });
       at += 1; dir = 'up'; lastS = null; return;
@@ -1779,18 +1811,54 @@ function buildTimeline(evs, pickMode) {
   return { steps, total: at };
 }
 
+// Passo do editor de frases: duração própria (e.d, em semicolcheias) e técnicas por nota (n.x)
+function edSteps(e, c, at, steps, pickDir, reset) {
+  const d = e.d || 1;
+  if (e.rest || !e.chord.length) { reset(); return at + d; } // pausa: só o tempo passa
+  const tags = (x) => ({ ed: true, ghost: !!x.ghost, acc: !!x.acc, stac: !!x.stac, ring: !!x.ring, dead: !!x.dead, harm: x.harm || null, hx: x.hx || 0, pm: !!x.pm, vib: !!x.vib });
+  if (e.chord.length > 1) {
+    const x = e.chord.reduce((o, n) => Object.assign(o, n.x || {}), {});
+    steps.push(Object.assign({ kind: 'chord', notes: e.chord.map(n => ({ s: n.s, f: +n.f })), slots: d, col: c, pick: 'down', at }, tags(x), { vib: false, harm: null })); reset(); return at + d;
+  }
+  const n = e.chord[0], x = n.x || {}, f = +n.f, base = Object.assign({ s: n.s, f, col: c, at }, tags(x));
+  let st;
+  if ((x.leg === 'h' || x.leg === 'p') && x.from !== undefined) st = Object.assign(base, { kind: x.leg, from: x.from });
+  else if (x.leg === 'sl' && x.from !== undefined) st = Object.assign(base, { kind: 'slide', from: x.from });
+  else if (x.tap || x.harm === 'tap') st = Object.assign(base, { kind: 'tap' });
+  else st = Object.assign(base, { kind: 'pick', pick: pickDir(n.s) });
+  if (!x.bend) { st.slots = d; steps.push(st); return at + d; }
+  // bend: ataca, sobe até o alvo e (se pedido) solta de volta, tudo dentro da duração do passo
+  const parts = x.rel ? 3 : 2, q = d / parts, tg = f + x.bend;
+  st.slots = q; st.vib = false; steps.push(st);
+  steps.push(Object.assign({}, base, { kind: 'b', f, amt: x.bend, target: tg, slots: q, at: at + q, vib: !x.rel && !!x.vib }));
+  if (x.rel) steps.push(Object.assign({}, base, { kind: 'r', f, amt: x.bend, from: tg, slots: q, at: at + 2 * q, vib: false }));
+  return at + d;
+}
+// casa do harmônico natural -> semitons acima da corda solta
+const HARM_NAT = { 12: 12, 7: 19, 19: 19, 5: 24, 24: 24, 4: 28, 9: 28, 16: 28, 3: 31, 15: 31 };
+function harmMidi(open, x) { return x.harm === 'nat' ? (HARM_NAT[x.f] === undefined ? null : open + HARM_NAT[x.f]) : open + x.f + (x.hx || 12); }
+// timbre de harmônico: quase puro, ataque de sino e cauda longa
+function harmVoice(t, midi, endT, out, vol, semi, base) {
+  const c = A.ctx, e = c.createGain(), g0 = 0.2 * (vol || 1), end = Math.max(endT, t + 0.9);
+  const mk = (type, m, g) => { const o = c.createOscillator(), k = c.createGain(); o.type = type; o.frequency.setValueAtTime(hz(m), t); k.gain.value = g; o.connect(k).connect(e); o.start(t); o.stop(end + 0.1); return o; };
+  const os = [mk('sine', midi, 1), mk('triangle', midi, 0.35)]; if (semi) os.push(mk('sawtooth', base, 0.18));
+  e.gain.setValueAtTime(0.0001, t); e.gain.linearRampToValueAtTime(g0, t + 0.003); e.gain.exponentialRampToValueAtTime(g0 * 0.25, t + 0.6); e.gain.exponentialRampToValueAtTime(0.0001, end + 0.08);
+  e.connect(out); return { o: os, e };
+}
+function deadNote(t, out, vol) { noise(t, 0.05, 0.5 * (vol || 1), 900, out); const c = A.ctx, o = c.createOscillator(), e = c.createGain(); o.type = 'triangle'; o.frequency.value = 110; e.gain.setValueAtTime(0.12 * (vol || 1), t); e.gain.exponentialRampToValueAtTime(0.0001, t + 0.05); o.connect(e).connect(out); o.start(t); o.stop(t + 0.06); }
+
 // Som a partir da linha do tempo (mesmos tempos da animação)
 function makeDrive(dest) {
   const c = A.ctx, ws = c.createWaveShaper(), k = 2.2, n = 1024, cv = new Float32Array(n);
   for (let i = 0; i < n; i++) { const x = i / (n - 1) * 2 - 1; cv[i] = Math.tanh(k * x) / Math.tanh(k); }
   ws.curve = cv; const g = c.createGain(); g.gain.value = 0.55; ws.connect(g).connect(dest); return ws;
 }
-function voice(t, midi, endT, soft, out) {
+function voice(t, midi, endT, soft, out, vol) {
   const c = A.ctx, o1 = c.createOscillator(), o2 = c.createOscillator(), f = c.createBiquadFilter(), e = c.createGain();
   o1.type = 'sawtooth'; o2.type = 'square'; o2.detune.value = 7;
   [o1, o2].forEach(o => o.frequency.setValueAtTime(hz(midi), t));
   f.type = 'lowpass'; f.Q.value = 1.2; f.frequency.setValueAtTime(soft ? 2200 : 3600, t); f.frequency.exponentialRampToValueAtTime(900, t + 0.5);
-  const g0 = soft ? 0.16 : 0.24;
+  const g0 = (soft ? 0.16 : 0.24) * (vol || 1);
   e.gain.setValueAtTime(0.0001, t); e.gain.linearRampToValueAtTime(g0, t + 0.004); e.gain.exponentialRampToValueAtTime(g0 * 0.45, t + 0.35);
   e.gain.setValueAtTime(g0 * 0.45, Math.max(t + 0.36, endT - 0.03)); e.gain.linearRampToValueAtTime(0.0001, endT + 0.06);
   const mix = c.createGain(); mix.gain.value = 0.5;
@@ -1802,8 +1870,23 @@ function scheduleSteps(tl, tuning, t0, slot, out) {
   ac(); const tm = TUNINGS[tuning].midi, st = tl.steps;
   const endOf = (i) => { for (let j = i + 1; j < st.length; j++) if (['pick', 'tap', 'h', 'p', 'chord'].includes(st[j].kind)) return t0 + st[j].at * slot; return t0 + tl.total * slot + slot; };
   let cur = null;
+  // passos do editor têm duração exata: a nota soa até o fim do passo (e dos bends/slides ligados a ela); let ring deixa soar
+  const endEd = (i) => { let j = i; while (st[j + 1] && ['slide', 'b', 'r'].includes(st[j + 1].kind) && st[j + 1].ed) j++; const x = st[i], e = t0 + (st[j].at + st[j].slots) * slot; return x.ring ? Math.max(e, t0 + x.at * slot + 2.5) : x.stac ? t0 + (x.at + x.slots * 0.45) * slot : e; };
+  const vol = (x) => x.ghost ? 0.4 : x.acc ? 1.7 : 1;
   st.forEach((x, i) => {
     const t = t0 + x.at * slot;
+    if (x.ed && x.dead) { deadNote(t, out, vol(x)); cur = null; return; }
+    if (x.ed && x.harm && ['pick', 'tap', 'h', 'p'].includes(x.kind)) {
+      const m = harmMidi(tm[x.s], x); if (m === null) return;
+      cur = harmVoice(t, m, endEd(i), out, vol(x), x.harm === 'semi', tm[x.s] + x.f); cur.m = m; return;
+    }
+    if (x.ed && x.kind === 'chord') { const end = x.pm ? t + slot * 0.6 : endEd(i); x.notes.forEach((n, k) => voice(t + k * 0.014, tm[n.s] + n.f, end, x.ghost, out, vol(x))); cur = null; return; }
+    if (x.ed && ['pick', 'tap', 'h', 'p'].includes(x.kind)) {
+      const end = x.pm ? t + Math.min(slot * 0.7, 0.16) : endEd(i);
+      cur = voice(t, tm[x.s] + x.f, end, x.kind === 'h' || x.kind === 'p' || x.ghost, out, vol(x)); cur.m = tm[x.s] + x.f;
+      if (x.vib) { const l = A.ctx.createOscillator(), lg = A.ctx.createGain(); l.frequency.value = 5.5; lg.gain.value = hz(cur.m) * 0.012; l.connect(lg); cur.o.forEach(o => lg.connect(o.frequency)); l.start(t + slot * 0.8); l.stop(end + 0.05); }
+      return;
+    }
     if (x.kind === 'chord') { const end = endOf(i) + slot * 0.6; x.notes.forEach((n, k) => voice(t + k * 0.014, tm[n.s] + n.f, x.pm ? t + slot * 0.6 : end, false, out)); cur = null; return; }
     if (['pick', 'tap', 'h', 'p'].includes(x.kind)) {
       const end = x.pm ? t + Math.min(slot * 0.7, 0.16) : endOf(i);
@@ -1946,11 +2029,29 @@ function noteLabel(P, s, f) {
 }
 function dotSvg(P, x, y, s, f, cls, scale) {
   const tm = TUNINGS[P.tuning].midi, pc = (tm[s] + f) % 12, root = P.ctx && P.ctx.root && notePc(P.ctx.root) === pc;
-  return `<g class="adot ${cls}${root ? ' root' : ''}" transform="translate(${x.toFixed(1)} ${y.toFixed(1)}) scale(${(scale || 1).toFixed(3)})"><circle r="13"/><text y="4.5">${esc(cls.includes('tapd') ? 'T' : noteLabel(P, s, f))}</text></g>`;
+  const xc = /\bon\b/.test(cls) && P._xc ? P._xc : '';
+  return `<g class="adot ${cls}${root ? ' root' : ''}${xc}" transform="translate(${x.toFixed(1)} ${y.toFixed(1)}) scale(${(scale || 1).toFixed(3)})"><circle r="13"/><text y="4.5">${esc(xc.includes('xdead') ? 'x' : cls.includes('tapd') && !xc.includes('xharm') ? 'T' : noteLabel(P, s, f))}</text></g>`;
 }
 function drawFrame(P, idx, prog, el) { drawFrameSvg(P, idx, prog, el); orbStep(P, idx, el); }
+// técnicas extras dos passos do editor (harmônico, ghost, acento, staccato, let ring, dead note)
+function edTags(st) {
+  if (!st || !st.ed) return [];
+  const t = [];
+  if (st.harm) t.push({ nat: 'harmônico natural', tap: 'harmônico tocado (tapped)', art: 'harmônico artificial', pinch: 'pinch harmonic', semi: 'semi-harmônico' }[st.harm]);
+  if (st.dead) t.push('dead note'); if (st.ghost) t.push('ghost note'); if (st.acc) t.push('acento'); if (st.stac) t.push('staccato'); if (st.ring) t.push('let ring');
+  return t;
+}
+const ED_HOW = {
+  'harmônico natural': 'encoste o dedo de leve exatamente em cima do traste, sem apertar, palhete e tire o dedo.',
+  'harmônico tocado (tapped)': 'aperte a nota com a mão esquerda e bata de leve com a direita em cima do traste 12 casas acima.',
+  'harmônico artificial': 'aperte a nota; encoste o indicador direito de leve 12 casas acima e palhete com o polegar ou outro dedo.',
+  'pinch harmonic': 'palhete com a lateral do polegar raspando a corda logo depois da palheta; mude o ponto perto dos captadores até o agudo aparecer.',
+  'semi-harmônico': 'mesmo gesto do pinch, mais leve: soam a nota e o harmônico juntos.',
+  'dead note': 'encoste os dedos da mão esquerda na corda sem apertar e palhete: sai só o estalo.',
+  'ghost note': 'toque bem fraco, quase escondido.', acento: 'toque mais forte que as outras notas.', staccato: 'toque curto: solte a pressão logo depois de palhetar.', 'let ring': 'deixe soar, sem abafar, enquanto as próximas notas tocam.' };
 function drawFrameSvg(P, idx, prog, el) {
   const g = P.g, st = P.tl.steps[idx], fx = P.fxl, strs = P.strs;
+  const tg = edTags(st); P._xc = st && st.ed ? (st.harm ? ' xharm' : '') + (st.dead ? ' xdead' : '') + (st.ghost ? ' xghost' : '') + (st.acc ? ' xacc' : '') : '';
   strs.forEach((p, s) => p.setAttribute('d', `M${g.xL} ${g.sy(s)} L${g.xR + 24} ${g.sy(s)}`));
   if (!st) { const r = readyHand(P); h3dDraw(P, 0, new Map(), P.tl.steps[0] && P.tl.steps[0].kind); fx.innerHTML = r.front; return; }
   let h = ''; const tips = new Map(), H = () => h3dDraw(P, idx, tips, st.kind);
@@ -1997,12 +2098,17 @@ function drawFrameSvg(P, idx, prog, el) {
     vibrate(st.s, xx + 30, 1.2 * Math.sin(el * 90) * Math.exp(-el * 4) + vy);
     h += dotSvg(P, xx, y + vy, st.s, st.f, 'on', 1);
   }
+  if (tg.length && st.kind !== 'chord') h += `<text x="${x}" y="${y - 24}" class="tlab xtag">${esc(tg.join(' · '))}</text>`;
   fx.innerHTML = h + H() + pmMark;
 }
 function stepInfo(P, st) {
   if (!st) return { t: 'Pronto', s: 'Aperte Play ou use os botões de passo.' , pick: null };
   const tm = TUNINGS[P.tuning].midi;
   const nome = (s, f) => (P.ctx && P.ctx.map && P.ctx.map[(tm[s] + f) % 12] ? P.ctx.map[(tm[s] + f) % 12].nome : SHARP[(tm[s] + f) % 12]);
+  const tg = edTags(st), xt = tg.length ? ' · ' + tg.map(t => `${t}: ${ED_HOW[t]}`).join(' · ') : '';
+  const r0 = stepInfo0(P, st, nome); if (xt) { r0.t += ' · ' + tg.join(', '); r0.s += xt; } return r0;
+}
+function stepInfo0(P, st, nome) {
   const pm = st.pm ? ' · palm mute' : '', vib = st.vib ? ' · segure com vibrato' : '';
   switch (st.kind) {
     case 'pick': return { t: `Palhetada para ${st.pick === 'down' ? 'baixo' : 'cima'}${pm}`, s: `${CORDA(st.s)}, casa ${st.f} (${nome(st.s, st.f)})${vib}`, pick: st.pick };
@@ -2175,7 +2281,12 @@ function plPlay(P, again, tNext) {
       P.raf = requestAnimationFrame(loop); return;
     }
     P.lastCnt = 0; live(Math.floor(tt / bar), Math.min(3, Math.floor((tt % bar) / beat)));
-    const u = tt / slot; let i = P.tl.steps.findIndex(x => u >= x.at && u < x.at + x.slots); if (i < 0) i = P.tl.steps.length - 1;
+    const u = tt / slot; let i = P.tl.steps.findIndex(x => u >= x.at && u < x.at + x.slots);
+    if (i < 0 && P.tl.steps.some(x => x.at > u)) { // pausa entre notas
+      if (P.idx !== -2) { P.idx = -2; P.lastIdx = -2; P.fxl.innerHTML = ''; P.root.querySelector('.ptech').textContent = 'Pausa'; P.root.querySelector('.psub').textContent = 'Silêncio: abafe as cordas e conte o tempo.'; P.root.querySelectorAll('.tabhl .on').forEach(x => x.classList.remove('on')); }
+      P.raf = requestAnimationFrame(loop); return;
+    }
+    if (i < 0) i = P.tl.steps.length - 1;
     const st = P.tl.steps[i], prog = (u - st.at) / st.slots, el = tt - st.at * slot;
     if (P.prog && P.idx !== i && typeof improNote === 'function') improNote(P, i);
     setInfo(P, i); drawFrame(P, i, prog, el); P.idx = i; if (P.sc && SC.P === P) scTick(P);
@@ -3464,6 +3575,25 @@ const N3CAM = {
   wheel(V, L, d0, dy) { V.zoom = Math.max(L * .35 / d0, Math.min(Math.max(L * 1.4 / d0, 1.4), V.zoom * (dy > 0 ? 1.08 : .93))); },
   reset(V) { V.yaw = N3CAM.yaw; V.pitch = N3CAM.pitch; V.zoom = 1; }
 };
+// Tema do braço: 'holo' (holograma, padrão) ou 'madeira' (imita uma guitarra de verdade: escala de jacarandá, trastes de níquel, marcações de madrepérola)
+function n3Tema() { try { return store.settings.tema === 'madeira' ? 'madeira' : 'holo'; } catch (e) { return 'holo'; } }
+function n3TemaBody() { if (document.body) document.body.classList.toggle('tema-madeira', n3Tema() === 'madeira'); }
+n3TemaBody();
+document.addEventListener('change', (e) => { if (e.target && e.target.id === 'temapref') { store.settings.tema = e.target.value; store.settings.v = Date.now(); saveLocal(); persist('settings'); n3TemaBody(); } });
+// veio da madeira desenhado uma vez (canvas), usado como textura da escala
+let N3_WOOD = null;
+function n3WoodCanvas() {
+  if (N3_WOOD) return N3_WOOD; const W = 2048, H = 256, c = document.createElement('canvas'); c.width = W; c.height = H; const x = c.getContext('2d');
+  const g = x.createLinearGradient(0, 0, 0, H); g.addColorStop(0, '#2a1710'); g.addColorStop(.5, '#3a2116'); g.addColorStop(1, '#24130c'); x.fillStyle = g; x.fillRect(0, 0, W, H);
+  let sd = 7; const rnd = () => (sd = (sd * 16807) % 2147483647) / 2147483647;
+  for (let i = 0; i < 260; i++) { // veios longos, levemente ondulados
+    const y0 = rnd() * H, a = .5 + rnd() * 3, ph = rnd() * 6, fr = .002 + rnd() * .004, dark = rnd() < .65;
+    x.strokeStyle = dark ? `rgba(12,5,2,${.12 + rnd() * .25})` : `rgba(120,70,40,${.06 + rnd() * .12})`; x.lineWidth = .6 + rnd() * 1.8; x.beginPath();
+    for (let X = 0; X <= W; X += 16) { const Y = y0 + Math.sin(X * fr + ph) * a + Math.sin(X * fr * 3.1 + ph) * a * .3; X ? x.lineTo(X, Y) : x.moveTo(X, Y); } x.stroke();
+  }
+  for (let i = 0; i < 1400; i++) { x.fillStyle = `rgba(8,3,1,${.15 + rnd() * .3})`; x.fillRect(rnd() * W, rnd() * H, 1 + rnd() * 5, .8); } // poros
+  return (N3_WOOD = c);
+}
 const N3_COL = { raiz: '#ff4f8b', g3: '#ffb23e', g5: '#22d3ee', g7: '#a78bfa', gx: '#7ee0a1' };
 function n3Label(T, txt, col, on) {
   const Z = 256, R = Z / 2, c = document.createElement('canvas'); c.width = c.height = Z; const x = c.getContext('2d');
@@ -3475,10 +3605,11 @@ function n3Label(T, txt, col, on) {
   const t = new T.CanvasTexture(c); t.colorSpace = T.SRGBColorSpace; t.anisotropy = 4; return t;
 }
 // Peças do braço, iguais em Acordes e nos braços do curso. g: tampo x0..x1 / y0..y1, nut, frets[x], inl[[x,y]], str[{y,x0,x1}] (grave primeiro), q = escala da espessura
-function n3Light(T, sc) { sc.add(new T.HemisphereLight(0xbfe9ff, 0x0a0618, 1.1)); const dl = new T.DirectionalLight(0xffffff, 1.6); dl.position.set(-2, -3, 5); sc.add(dl); }
+function n3Light(T, sc) { if (n3Tema() === 'madeira') { sc.add(new T.HemisphereLight(0xfff1dc, 0x1a1020, 1.25)); const k = new T.DirectionalLight(0xfff4e6, 2.2); k.position.set(-3, -4, 6); sc.add(k); const r = new T.DirectionalLight(0x9fc8ff, .8); r.position.set(4, 3, 3); sc.add(r); return; } sc.add(new T.HemisphereLight(0xbfe9ff, 0x0a0618, 1.1)); const dl = new T.DirectionalLight(0xffffff, 1.6); dl.position.set(-2, -3, 5); sc.add(dl); }
 function n3Stars(T, sc, HW) { const N = 500, a = new Float32Array(N * 3); for (let i = 0; i < N; i++) { a[i * 3] = -9 + Math.random() * 18; a[i * 3 + 1] = HW + .6 + Math.random() * 7; a[i * 3 + 2] = -3 + Math.random() * 2.5; } const g = new T.BufferGeometry(); g.setAttribute('position', new T.BufferAttribute(a, 3)); sc.add(new T.Points(g, new T.PointsMaterial({ color: 0xffffff, size: .018, transparent: true, opacity: .75 }))); }
 function n3Neck(T, G, g) {
   const W = g.y1 - g.y0, cy = (g.y0 + g.y1) / 2, q = g.q, add = (geo, mat, x, y, z) => { const m = new T.Mesh(geo, mat); m.position.set(x, y, z); G.add(m); return m; };
+  if (n3Tema() === 'madeira') return n3NeckWood(T, G, g, add, W, cy, q);
   // tampo holográfico: vidro escuro com contorno ciano
   const board = add(new T.BoxGeometry(g.x1 - g.x0, W, .12), new T.MeshStandardMaterial({ color: 0x05101c, emissive: 0x003a48, emissiveIntensity: .35, transparent: true, opacity: .78, roughness: .35 }), (g.x0 + g.x1) / 2, cy, -.06);
   const edge = new T.LineSegments(new T.EdgesGeometry(board.geometry), new T.LineBasicMaterial({ color: 0x00e5ff, transparent: true, opacity: .55 })); edge.position.copy(board.position); G.add(edge);
@@ -3505,7 +3636,35 @@ function n3Neck(T, G, g) {
     }
   };
 }
-function n3Dispose(sc) { sc.traverse(o => { if (o.geometry) o.geometry.dispose(); if (o.material) { if (o.material.map) o.material.map.dispose(); o.material.dispose(); } }); }
+// mesmo braço, com materiais de guitarra de verdade
+function n3NeckWood(T, G, g, add, W, cy, q) {
+  const tex = new T.CanvasTexture(n3WoodCanvas()); tex.colorSpace = T.SRGBColorSpace; tex.anisotropy = 8;
+  const board = add(new T.BoxGeometry(g.x1 - g.x0, W, .12), [0, 1, 2, 3].map(() => new T.MeshStandardMaterial({ color: 0x2a1710, roughness: .8 })).concat([new T.MeshStandardMaterial({ map: tex, roughness: .72, metalness: 0 }), new T.MeshStandardMaterial({ color: 0x1a0d07 })]), (g.x0 + g.x1) / 2, cy, -.06);
+  // filete de acabamento (binding) creme nas duas bordas
+  const bm = new T.MeshStandardMaterial({ color: 0xe8dcc0, roughness: .5 }); [g.y0, g.y1].forEach(y => add(new T.BoxGeometry(g.x1 - g.x0, .018 * q, .125), bm, (g.x0 + g.x1) / 2, y, -.055));
+  const fm = new T.MeshStandardMaterial({ color: 0xdfe3e8, metalness: 1, roughness: .22 }), fg = new T.CylinderGeometry(.017 * q, .017 * q, W, 12); g.frets.forEach(x => add(fg, fm, x, cy, .012));
+  if (g.nut !== null) add(new T.BoxGeometry(.07 * q, W, .1), new T.MeshStandardMaterial({ color: 0xf2ead6, roughness: .4 }), g.nut, cy, .035);
+  const im = new T.MeshStandardMaterial({ color: 0xf4efe4, roughness: .25, metalness: .1, emissive: 0x2a2620, emissiveIntensity: .25 }), ig = new T.CircleGeometry(.055 * q, 32); g.inl.forEach(([x, y]) => add(ig, im, x, y, .002));
+  const SEG = 72, n = g.str.length, strings = g.str.map((o, s) => {
+    const wound = s < 3, rad = (.0055 + (n - 1 - s) * .003) * q, pts = [...Array(SEG + 1)].map((_, i) => new T.Vector3(o.x0 + (o.x1 - o.x0) * i / SEG, o.y, .055));
+    const mat = new T.MeshStandardMaterial({ color: wound ? 0xc9b98f : 0xeef1f4, metalness: 1, roughness: wound ? .42 : .18, emissive: 0xffd28a, emissiveIntensity: 0 });
+    return { m: add(new T.TubeGeometry(new T.CatmullRomCurve3(pts), SEG, rad, 8), mat, 0, 0, 0), pts, rad, mat, amp: 0, t0: 0, y: o.y, dirty: false };
+  });
+  return {
+    board, strings, pluck(s, amp = .03) { const st = strings[s]; if (st) { st.amp = amp; st.t0 = performance.now(); } },
+    shape(s, fn) { const st = strings[s]; if (!st) return; st.pts.forEach(p => { p.y = fn ? fn(p.x) : st.y; }); st.dirty = true; },
+    step(now) {
+      let busy = false;
+      for (const st of strings) {
+        if (st.amp <= 0 && !st.dirty) continue; const dt = Math.max(0, now - st.t0) / 1000, a = st.amp * Math.exp(-dt * 2.4); if (a < .0006) st.amp = 0; st.dirty = false;
+        st.pts.forEach((p, i) => { const u = i / SEG; p.z = .055 + (st.amp ? a : 0) * Math.sin(Math.PI * u) * Math.sin(dt * 60 + u * 3); });
+        st.m.geometry.dispose(); st.m.geometry = new T.TubeGeometry(new T.CatmullRomCurve3(st.pts), SEG, st.rad, 8); st.mat.emissiveIntensity = st.amp ? a * 12 : 0; busy = busy || !!st.amp;
+      }
+      return busy;
+    }
+  };
+}
+function n3Dispose(sc) { sc.traverse(o => { if (o.geometry) o.geometry.dispose(); if (o.material) [].concat(o.material).forEach(m => { if (m.map) m.map.dispose(); m.dispose(); }); }); }
 // d = { tune:[midi], hi, cells:[{s,f,cls,txt,on}], onPick(s,f,rect) }
 async function n3Mount(el, d) {
   n3Unmount();
@@ -3631,7 +3790,7 @@ function orbNeck(box) {
   if (!e || e.svg !== v) {
     const vb = v.viewBox.baseVal, k = N3CAM.L * 1.04 / vb.width, X = (x) => (x - vb.x - vb.width / 2) * k, Y = (y) => -(y - vb.y - vb.height / 2) * k, at = (el, a) => +el.getAttribute(a), qs = (s) => [...v.querySelectorAll(s)];
     const wd = v.querySelector('.wood,.iwood'), nut = v.querySelector('.nut,.inut'), fr = qs('.fret,.ifr').map(l => at(l, 'x1')), st = qs('.str,.istr').map(l => { const d = l.getAttribute('d'), m = d && d.match(/-?[\d.]+/g).map(Number); return m ? [m[0], m[m.length - 2], m[1]] : [at(l, 'x1'), at(l, 'x2'), at(l, 'y1')]; });
-    if (!wd || !st.length) return; const wx = at(wd, 'x'), wy = at(wd, 'y'), ww = at(wd, 'width'), wh = at(wd, 'height'), inl = qs('.inlay,.iinl').map(c => [at(c, 'cx'), at(c, 'cy')]), sig = JSON.stringify([vb.width, vb.height, wx, wy, ww, wh, fr, st.map(a => a[2])]);
+    if (!wd || !st.length) return; const wx = at(wd, 'x'), wy = at(wd, 'y'), ww = at(wd, 'width'), wh = at(wd, 'height'), inl = qs('.inlay,.iinl').map(c => [at(c, 'cx'), at(c, 'cy')]), sig = JSON.stringify([n3Tema(), vb.width, vb.height, wx, wy, ww, wh, fr, st.map(a => a[2])]);
     if (e && e.sig === sig) { e.svg = v; e.neck.strings.forEach((_, s) => e.neck.shape(s, null)); }
     else {
       if (e) { n3Dispose(e.sc); e.cv.remove(); } const sc = new T.Scene(), G = new T.Group(), cv = document.createElement('canvas'); cv.className = 'orb3c'; cv.setAttribute('aria-hidden', 'true'); sc.add(G); n3Light(T, sc); n3Stars(T, sc, wh * k / 2);
@@ -3675,6 +3834,232 @@ document.addEventListener('click', (e) => {
   const h = box.querySelector(':scope>.n3hint'); if (h) { h.textContent = `${(afinOff(U.midi) < 0 ? FLAT_NM : SHARP)[m % 12]}${Math.floor(m / 12) - 1} · ${6 - s}ª corda, ${f ? 'casa ' + f : 'solta'}`; h.classList.add('nt'); clearTimeout(h._t); h._t = setTimeout(() => { h.textContent = N3CAM.hint; h.classList.remove('nt'); }, 2500); }
 });
 window.__orb = { gl: ORB3,  S: ORB, BOX: ORB_BOX, svg: orbSvg, all: orbAll, cam: N3CAM, n3: N3, matrix: orbMatrix, set: (y, p, z) => { Object.assign(ORB.V, { yaw: y, pitch: p, zoom: z || 1 }); orbAll(); } };
+
+// ===== Editor de frases: monta a frase no braço (notas, ritmo e técnicas) e treina com o player do curso =====
+// Ideia de interface inspirada em editores de tab; código, textos e frases de exemplo são nossos.
+const ED_DUR = [[16, 'Semibreve', '𝅝'], [8, 'Mínima', '𝅗𝅥'], [4, 'Semínima', '♩'], [2, 'Colcheia', '♪'], [1, 'Semicolcheia', '𝅘𝅥𝅯']];
+const ED_TEC = [
+  ['ring', 'Let ring', 'Deixa a nota soar por baixo das próximas'], ['pm', 'Palm mute', 'Abafa com a lateral da mão direita'], ['dead', 'Dead note', 'Corda abafada: só o estalo'],
+  ['stac', 'Staccato', 'Nota curta'], ['acc', 'Acento', 'Nota mais forte'], ['ghost', 'Ghost', 'Nota bem fraca'], ['vib', 'Vibrato', 'Balança a corda depois do ataque'],
+  ['h', 'Hammer-on', 'Martela sem palhetar, saindo da nota anterior da mesma corda'], ['p', 'Pull-off', 'Puxa o dedo sem palhetar, saindo da nota anterior da mesma corda'],
+  ['sl', 'Slide', 'Desliza da nota anterior da mesma corda'], ['tap', 'Tapping', 'Mão direita martela a nota']];
+const ED_HARM = [['nat', 'Natural'], ['tap', 'Tapped'], ['art', 'Artificial'], ['pinch', 'Pinch'], ['semi', 'Semi-harmônico']];
+const ED_HX = [[12, 'Oitava'], [19, 'Oitava + quinta'], [24, '2 oitavas'], [28, '2 oitavas + terça']];
+const ED_BEND = [[1, '½ tom'], [2, '1 tom'], [3, '1 tom e ½'], [4, '2 tons']];
+const ED_LS = 'gstudo.ed';
+// frases de exemplo (nossas), para ver cada técnica funcionando
+const ED_EX = [
+  { nome: 'Exemplo: bend, slide e vibrato', bpm: 70, alvo: 100, steps: [
+    { d: 2, notes: [{ s: 3, f: 7 }] }, { d: 2, notes: [{ s: 3, f: 9, x: { leg: 'h' } }] }, { d: 2, notes: [{ s: 2, f: 7 }] }, { d: 2, notes: [{ s: 2, f: 9, x: { leg: 'sl' } }] },
+    { d: 4, notes: [{ s: 2, f: 9, x: { bend: 2, rel: true } }] }, { d: 2, notes: [{ s: 1, f: 8 }] }, { d: 2, notes: [{ s: 1, f: 10, x: { leg: 'h' } }] },
+    { d: 8, notes: [{ s: 1, f: 10, x: { vib: true } }] }, { d: 4, rest: true, notes: [] }, { d: 4, notes: [{ s: 0, f: 7, x: { pm: true } }] }, { d: 4, notes: [{ s: 0, f: 7, x: { pm: true, acc: true } }] }] },
+  { nome: 'Exemplo: harmônicos, ghost e acento', bpm: 70, alvo: 100, steps: [
+    { d: 4, notes: [{ s: 2, f: 12, x: { harm: 'nat' } }, { s: 3, f: 12, x: { harm: 'nat' } }, { s: 4, f: 12, x: { harm: 'nat' } }] }, { d: 4, notes: [{ s: 3, f: 7, x: { harm: 'nat', ring: true } }] },
+    { d: 4, notes: [{ s: 4, f: 5, x: { harm: 'nat' } }] }, { d: 4, rest: true, notes: [] },
+    { d: 2, notes: [{ s: 0, f: 5, x: { acc: true } }] }, { d: 1, notes: [{ s: 0, f: 5, x: { ghost: true } }] }, { d: 1, notes: [{ s: 0, f: 5, x: { ghost: true } }] }, { d: 2, notes: [{ s: 0, f: 7, x: { acc: true, pm: true } }] }, { d: 2, notes: [{ s: 0, f: 0, x: { dead: true } }] },
+    { d: 4, notes: [{ s: 0, f: 5, x: { harm: 'pinch', hx: 24, vib: true } }] }, { d: 4, tie: true, notes: [] }] }];
+const ED = { ph: null, sel: 0, mode: 'edit', durDef: 4, undo: [], redo: [], clip: null, dirty: true, menu: null, msg: '' };
+function edBlank() { return { nome: 'Frase nova', bpm: 80, alvo: 120, steps: [{ d: 4, notes: [] }] }; }
+function edLoad() { if (ED.ph) return; try { ED.ph = JSON.parse(localStorage.getItem(ED_LS) || 'null'); } catch (e) { } if (!ED.ph || !Array.isArray(ED.ph.steps) || !ED.ph.steps.length) ED.ph = edBlank(); ED.sel = Math.min(ED.sel, ED.ph.steps.length - 1); }
+function edSave() { try { localStorage.setItem(ED_LS, JSON.stringify(ED.ph)); } catch (e) { } }
+const edClone = (o) => JSON.parse(JSON.stringify(o));
+function edPush() { ED.undo.push(JSON.stringify({ ph: ED.ph, sel: ED.sel })); if (ED.undo.length > 200) ED.undo.shift(); ED.redo = []; }
+function edLen(st) { return st.d * (st.dot ? 1.5 : 1) * (st.tri ? 2 / 3 : 1); }
+const edCur = () => ED.ph.steps[ED.sel];
+function edPrevNote(i, s) { const p = ED.ph.steps[i - 1]; if (!p) return null; if (p.tie) return edPrevNote(i - 1, s); return !p.rest && p.notes.find(n => n.s === s) || null; }
+// texto da nota na tab (símbolos comuns de tablatura)
+function edTxt(n, x, from) {
+  const f = n.f; let b = x.dead ? 'x' : String(f);
+  if (x.harm === 'nat') b = `<${f}>`; else if (x.harm) b = f + { art: 'AH', pinch: 'PH', semi: 'SH', tap: 'TH' }[x.harm];
+  if (x.ghost) b = `(${b})`;
+  if (x.leg && from !== undefined) b = (x.leg === 'sl' ? (f >= from ? '/' : '\\') : x.leg) + b;
+  if (x.tap && !x.harm) b += 't';
+  if (x.bend) b += 'b' + (f + x.bend) + (x.rel ? 'r' + f : '');
+  if (x.vib) b += '~'; if (x.acc) b = '>' + b; if (x.stac) b += '.';
+  return b;
+}
+// frase -> eventos do player (mesmo formato dos exercícios, com duração e técnicas por nota)
+function edCompile(ph) {
+  const evs = []; let acc = 0, lastEv = null;
+  ph.steps.forEach((st, i) => {
+    const len = edLen(st);
+    if (st.tie && lastEv) { lastEv.d += len; }
+    else if (st.rest || !st.notes.length) { lastEv = { ed: true, rest: true, d: len, chord: [] }; evs.push(lastEv); lastEv = null; }
+    else {
+      lastEv = { ed: true, d: len, chord: st.notes.slice().sort((a, b) => b.s - a.s).map(n => {
+        const x = Object.assign({}, n.x || {});
+        if (x.leg) { const pn = edPrevNote(i, n.s); if (pn && st.notes.length === 1) x.from = pn.x && pn.x.bend && !pn.x.rel ? pn.f + pn.x.bend : pn.f; else delete x.leg; }
+        if (x.harm === 'nat' && HARM_NAT[n.f] === undefined) delete x.harm;
+        return { s: n.s, f: String(n.f), t: edTxt(n, x, x.from), x };
+      }) };
+      evs.push(lastEv);
+    }
+    const a2 = acc + len; if (Math.floor(a2 / 16 + 1e-6) > Math.floor(acc / 16 + 1e-6) && i < ph.steps.length - 1) evs.push({ bar: true }); acc = a2;
+  });
+  return evs;
+}
+// ---------- tela ----------
+function viewEditor() {
+  edLoad(); const ph = ED.ph, fr = (store.settings.frases || []);
+  return `<section class="band"><h1>Editor de frases</h1><p class="sub">Monte uma frase no braço, com ritmo e técnicas, ouça e treine como exercício: o player conta, repete e sobe o BPM sozinho. Enter cria um passo, espaço toca ou pausa, setas trocam de passo, Delete apaga.</p></section>
+  <div class="edgrid">
+   <div class="block edpal" id="ed-pal"></div>
+   <div class="block edinfo"><label class="small muted">Nome</label><input id="ed-nome" value="${esc(ph.nome)}" maxlength="60">
+    <div class="row"><label class="inline small">BPM inicial <input type="number" id="ed-bpm" min="30" max="300" value="${ph.bpm}" class="num"></label><label class="inline small">Alvo <input type="number" id="ed-alvo" min="30" max="300" value="${ph.alvo}" class="num"></label></div>
+    <p class="small muted" id="ed-sum"></p>
+    <div class="row"><button class="primary" data-ed="save">Salvar em Minhas frases</button><button class="ghost" data-ed="new">Frase nova</button></div>
+    <div class="edlist">${fr.length ? fr.map((f, i) => `<span class="edchip"><button class="ghost" data-ed="open" data-i="${i}">${esc(f.nome)}</button><button class="ghost sq" data-ed="del" data-i="${i}" aria-label="Apagar ${esc(f.nome)}">×</button></span>`).join('') : '<span class="small muted">Nenhuma frase salva ainda.</span>'}</div>
+    <div class="edlist"><span class="small muted">Exemplos:</span>${ED_EX.map((f, i) => `<button class="ghost" data-ed="ex" data-i="${i}">${esc(f.nome.replace('Exemplo: ', ''))}</button>`).join('')}</div></div>
+  </div>
+  <div class="block edbar">
+   <div class="segrow"><button class="ghost" data-ed="clear">Limpar</button><button class="ghost sq" data-ed="undo" title="Desfazer (Ctrl+Z)" aria-label="Desfazer">↶</button><button class="ghost sq" data-ed="redo" title="Refazer (Ctrl+Y)" aria-label="Refazer">↷</button><button class="ghost" data-ed="copy" title="Ctrl+C">Copiar</button><button class="ghost" data-ed="paste" title="Ctrl+V">Colar</button></div>
+   <div class="segrow"><button class="ghost" data-ed="delstep" title="Delete">Apagar passo</button><button class="ghost" data-ed="add" title="Enter">+ Passo</button><button class="ghost" data-ed="rest">Pausa</button><button class="ghost" data-ed="tie" title="Liga ao passo anterior: a nota continua soando">Ligadura</button></div>
+   <div class="segrow"><button class="seg${ED.mode === 'edit' ? ' on' : ''}" data-ed="mode" data-m="edit">Editar</button><button class="seg${ED.mode === 'exp' ? ' on' : ''}" data-ed="mode" data-m="exp" title="Clique no braço só para ouvir, sem mudar a frase">Explorar</button></div>
+   <button class="primary" data-ed="play">▶ Tocar</button></div>
+  <p class="small edmsg" id="ed-msg" aria-live="polite"></p>
+  <div class="viz edneck"><div class="fbwrap edboard" id="ed-board">${edBoardSvg()}</div></div>
+  <div class="block edtl"><div class="edsteps" id="ed-steps"></div></div>
+  <div class="block"><h2>Tocar e treinar</h2><div id="ed-player"></div></div>`;
+}
+function edGeom() { return geom([17]); }
+function edBoardSvg() {
+  const g = edGeom(), k = userAfin(), lab = cordaLabels(k);
+  let h = `<svg viewBox="0 -14 ${g.W} ${g.H + 14}" class="fb edfb" data-tn="${k}" style="max-width:${Math.round(g.W * 1.8)}px" role="img" aria-label="Braço do editor: clique numa casa para pôr a nota no passo">`;
+  h += `<rect x="${g.X0}" y="${g.Y0 - 12}" width="${g.lx(g.hi) - g.X0}" height="${g.SH * 5 + 24}" rx="3" class="wood"/>`;
+  for (let f = 1; f <= g.hi; f++) { const cx = (g.lx(f - 1) + g.lx(f)) / 2, my = g.Y0 + g.SH * 2.5; if ([3, 5, 7, 9, 15, 17].includes(f)) h += `<circle cx="${cx}" cy="${my}" r="5" class="inlay"/>`; if (f === 12) h += `<circle cx="${cx}" cy="${g.Y0 + g.SH * 1.5}" r="5" class="inlay"/><circle cx="${cx}" cy="${g.Y0 + g.SH * 3.5}" r="5" class="inlay"/>`; h += `<text x="${cx}" y="${g.H - 8}" class="fnum">${f}</text>`; }
+  for (let f = 0; f <= g.hi; f++) h += `<line x1="${g.lx(f)}" x2="${g.lx(f)}" y1="${g.Y0 - 12}" y2="${g.Y0 + g.SH * 5 + 12}" class="${f === 0 ? 'nut' : 'fret'}"/>`;
+  for (let s = 0; s < 6; s++) { h += `<line x1="${g.xL}" x2="${g.xR + 24}" y1="${g.sy(s)}" y2="${g.sy(s)}" class="str" stroke-width="${(0.8 + (5 - s) * 0.32).toFixed(2)}"/><text x="12" y="${g.sy(s) + 5}" class="sname">${lab[s]}</text>`; }
+  for (let s = 0; s < 6; s++) for (let f = 0; f <= g.hi; f++) { const x0 = f === 0 ? g.xL - 6 : g.lx(f - 1), x1 = f === 0 ? g.X0 : g.lx(f); h += `<rect x="${x0}" y="${g.sy(s) - g.SH / 2}" width="${x1 - x0}" height="${g.SH}" class="edhit" data-ec="${s}:${f}"/>`; }
+  return h + `<g class="edots"></g></svg>`;
+}
+function edHas3d() { const b = $('#ed-board'); return !!(b && b._b3 && b._m); }
+function edNoteName(s, f) { const m = TUNINGS[userAfin()].midi[s] + f; return (afinOff(TUNINGS[userAfin()].midi) < 0 ? FLAT_NM : SHARP)[m % 12]; }
+function edDots() {
+  const el = $('#ed-board .edots'); if (!el) return; const g = edGeom(), st = edCur(), i = ED.sel; let h = '';
+  // passo anterior apagadinho, para ver o caminho da mão
+  let pi = i - 1; while (pi >= 0 && (ED.ph.steps[pi].tie || ED.ph.steps[pi].rest)) pi--;
+  const prev = pi >= 0 ? ED.ph.steps[pi] : null;
+  const cur = st.tie ? (prev ? prev.notes : []) : st.rest ? [] : st.notes;
+  if (prev && prev !== st) prev.notes.forEach(n => { if (!cur.some(c => c.s === n.s && c.f === n.f)) h += `<g class="dot edprev"><circle cx="${g.fx(n.f)}" cy="${g.sy(n.s)}" r="10"/><text x="${g.fx(n.f)}" y="${g.sy(n.s) + 4}">${esc(edNoteName(n.s, n.f))}</text></g>`; });
+  cur.forEach(n => { const x = n.x || {}; h += `<g class="dot edon${x.harm ? ' xharm' : ''}${x.dead ? ' xdead' : ''}${x.ghost ? ' xghost' : ''}"><circle cx="${g.fx(n.f)}" cy="${g.sy(n.s)}" r="13"/><text x="${g.fx(n.f)}" y="${g.sy(n.s) + 4.5}">${esc(x.dead ? 'x' : edNoteName(n.s, n.f))}</text></g>`; });
+  el.innerHTML = h;
+}
+function edStepsHtml() {
+  const S = ED.ph.steps; let acc = 0, h = '';
+  S.forEach((st, i) => {
+    const len = edLen(st), w = Math.round(30 + Math.sqrt(len) * 16), du = ED_DUR.find(d => d[0] === st.d);
+    const rows = [5, 4, 3, 2, 1, 0].map(s => {
+      let t = ''; if (st.tie) { const pn = edPrevNote(i, s); t = pn ? '⌒' : ''; } else if (!st.rest) { const n = st.notes.find(q => q.s === s); if (n) { const pn = edPrevNote(i, s); t = edTxt(n, n.x || {}, n.x && n.x.leg && pn ? pn.f : undefined); } }
+      return `<span class="edcell">${esc(t)}</span>`;
+    }).join('');
+    const pm = !st.rest && st.notes.some(n => n.x && n.x.pm) ? 'PM' : st.notes.some(n => n.x && n.x.ring) ? 'LR' : '';
+    h += `<div role="button" tabindex="-1" class="edcol${i === ED.sel ? ' on' : ''}${st.rest ? ' rest' : ''}${st.tie ? ' tie' : ''}" data-ed="sel" data-i="${i}" style="width:${w}px" aria-label="Passo ${i + 1}"><span class="eddur">${du ? du[2] : ''}${st.dot ? '.' : ''}${st.tri ? '³' : ''}${st.rest ? ' pausa' : ''}</span><span class="edpm">${pm}</span>${rows}</div>`;
+    const a2 = acc + len; if (Math.floor(a2 / 16 + 1e-6) > Math.floor(acc / 16 + 1e-6)) h += '<span class="edbarline" aria-hidden="true"></span>'; acc = a2;
+  });
+  return `<div class="edcol edlab" aria-hidden="true"><span class="eddur"></span><span class="edpm"></span>${cordaLabels(userAfin()).slice().reverse().map(n => `<span class="edcell">${esc(n)}</span>`).join('')}</div>` + h;
+}
+function edPalHtml() {
+  const st = edCur(), ns = st.rest || st.tie ? [] : st.notes, has = (k) => ns.length && ns.every(n => n.x && (k === 'h' || k === 'p' || k === 'sl' ? n.x.leg === k : n.x[k]));
+  const bend = ns.length && ns[0].x && ns[0].x.bend, harm = ns.length && ns[0].x && ns[0].x.harm;
+  return `<div class="edrow"><span class="small muted">Duração</span><div class="segrow">${ED_DUR.map(([d, n, sy]) => `<button class="seg${st.d === d ? ' on' : ''}" data-ed="dur" data-d="${d}" title="${n}">${sy} ${n}</button>`).join('')}<button class="seg${st.dot ? ' on' : ''}" data-ed="dot" title="Ponto: soma metade da duração">Ponto</button><button class="seg${st.tri ? ' on' : ''}" data-ed="tri" title="Tercina: 3 no tempo de 2">Tercina</button></div></div>
+  <div class="edrow"><span class="small muted">Técnica${ns.length > 1 ? ' (todas as notas do passo)' : ''}</span><div class="segrow">${ED_TEC.map(([k, n, t]) => `<button class="seg${has(k) ? ' on' : ''}" data-ed="tec" data-k="${k}" title="${esc(t)}"${ns.length ? '' : ' disabled'}>${n}</button>`).join('')}
+   <span class="edsel"><select data-ed="bend" aria-label="Bend"${ns.length === 1 ? '' : ' disabled'}><option value="0">Bend</option>${ED_BEND.map(([v, n]) => `<option value="${v}"${bend === v && !ns[0].x.rel ? ' selected' : ''}>Bend ${n}</option><option value="${v}r"${bend === v && ns[0].x.rel ? ' selected' : ''}>Bend ${n} e solta</option>`).join('')}</select></span>
+   <span class="edsel"><select data-ed="harm" aria-label="Harmônico"${ns.length ? '' : ' disabled'}><option value="">Harmônico</option>${ED_HARM.map(([v, n]) => `<option value="${v}"${harm === v ? ' selected' : ''}>Harm. ${n}</option>`).join('')}</select>${harm && harm !== 'nat' ? `<select data-ed="hx" aria-label="Soa mais alto">${ED_HX.map(([v, n]) => `<option value="${v}"${(ns[0].x.hx || 12) === v ? ' selected' : ''}>Soa ${n} acima</option>`).join('')}</select>` : ''}</span></div></div>`;
+}
+function edSum() { const tot = ED.ph.steps.reduce((a, s) => a + edLen(s), 0), bars = tot / 16; return `${ED.ph.steps.length} passos · ${Number.isInteger(bars) ? bars : bars.toFixed(2).replace('.', ',')} compasso${bars > 1 ? 's' : ''} de 4/4 · afinação ${TUNINGS[userAfin()].nome}`; }
+function edMsg(t) { ED.msg = t || ''; const m = $('#ed-msg'); if (m) m.textContent = ED.msg; }
+function edRender(full) {
+  const p = $('#ed-pal'); if (!p) return;
+  p.innerHTML = edPalHtml(); $('#ed-steps').innerHTML = edStepsHtml(); $('#ed-sum').textContent = edSum(); edDots();
+  const on = $('#ed-steps .edcol.on'); if (on) { const box = $('#ed-steps'), r = on.offsetLeft - box.scrollLeft; if (r < 0 || r > box.clientWidth - on.offsetWidth) box.scrollLeft = on.offsetLeft - box.clientWidth / 3; }
+  document.querySelectorAll('[data-ed="mode"]').forEach(b => b.classList.toggle('on', b.dataset.m === ED.mode));
+  clearTimeout(ED.pt); if (full) edPlayer(); else ED.pt = setTimeout(edPlayer, 400);
+}
+// player do curso com a frase compilada (conta, repete, sobe BPM, placar com a guitarra ligada)
+function edPlayer() {
+  const box = $('#ed-player'); if (!box) return; const P = PL.ed; if (P && P.playing) { ED.dirty = true; return; }
+  const evs = edCompile(ED.ph); ED.dirty = false;
+  if (!evs.some(e => e.chord && e.chord.length)) { box.innerHTML = '<p class="muted small">Ponha pelo menos uma nota no braço para tocar.</p>'; delete PL.ed; return; }
+  const bpm = Math.max(30, Math.min(300, +ED.ph.bpm || 80)), alvo = Math.max(bpm, Math.min(300, +ED.ph.alvo || bpm));
+  box.innerHTML = playerHtml('ed', evs, userAfin(), { bpm, alvo, sub: 'semicolcheias', ex: 'frase:' + ED.ph.nome.slice(0, 40) });
+}
+function edChange(fn, keepPlayer) { edPush(); fn(); edSave(); ED.dirty = true; edRender(); void keepPlayer; }
+function edInit() { edLoad(); edRender(true); }
+// ---------- ações ----------
+function edAddStep(after, st) { const i = after === undefined ? ED.sel : after; ED.ph.steps.splice(i + 1, 0, st || { d: edCur().d || ED.durDef, notes: [] }); ED.sel = i + 1; }
+function edBoardClick(s, f) {
+  if (ED.mode === 'exp') { if (!edHas3d()) { ac(); pluck(A.ctx.currentTime + 0.01, TUNINGS[userAfin()].midi[s] + f, 0.9); } edMsg(`${edNoteName(s, f)} · ${6 - s}ª corda, ${f ? 'casa ' + f : 'solta'} (Explorar: a frase não muda)`); return; }
+  edChange(() => {
+    const st = edCur(); if (st.rest || st.tie) { st.rest = false; st.tie = false; st.notes = []; }
+    const k = st.notes.findIndex(n => n.s === s);
+    if (k >= 0 && st.notes[k].f === f) st.notes.splice(k, 1); // clicar de novo tira a nota
+    else if (k >= 0) st.notes[k] = { s, f, x: st.notes[k].x };
+    else st.notes.push({ s, f });
+    if (!edHas3d()) { ac(); pluck(A.ctx.currentTime + 0.01, TUNINGS[userAfin()].midi[s] + f, 0.7); }
+  });
+  edMsg(`${edNoteName(s, f)} na ${6 - s}ª corda, ${f ? 'casa ' + f : 'solta'} · passo ${ED.sel + 1}`);
+}
+function edTec(k) {
+  const st = edCur(); if (st.rest || st.tie || !st.notes.length) return;
+  if ((k === 'h' || k === 'p' || k === 'sl') && (st.notes.length > 1 || !edPrevNote(ED.sel, st.notes[0].s))) { edMsg('Hammer-on, pull-off e slide saem da nota anterior: ponha antes, na mesma corda, a nota de onde a mão sai.'); return; }
+  const leg = k === 'h' || k === 'p' || k === 'sl', on = st.notes.every(n => n.x && (leg ? n.x.leg === k : n.x[k]));
+  edChange(() => st.notes.forEach(n => { n.x = n.x || {}; if (leg) { if (on) delete n.x.leg; else { n.x.leg = k; delete n.x.tap; } } else if (on) delete n.x[k]; else { n.x[k] = true; if (k === 'tap') delete n.x.leg; if (k === 'dead') { delete n.x.harm; delete n.x.bend; } } }));
+  if (!on && k === 'h') { const pn = edPrevNote(ED.sel, st.notes[0].s); if (pn && pn.f > st.notes[0].f) edMsg('Hammer-on costuma ir para uma casa mais alta; para descer, o comum é pull-off.'); }
+}
+function edAct(a, el) {
+  const S = ED.ph.steps;
+  if (a === 'sel') { ED.sel = +el.dataset.i; edRender(); return; }
+  if (a === 'dur') { const d = +el.dataset.d; ED.durDef = d; edChange(() => { edCur().d = d; }); return; }
+  if (a === 'dot') { edChange(() => { const s = edCur(); s.dot = !s.dot; if (s.dot) s.tri = false; }); return; }
+  if (a === 'tri') { edChange(() => { const s = edCur(); s.tri = !s.tri; if (s.tri) s.dot = false; }); return; }
+  if (a === 'tec') { edTec(el.dataset.k); return; }
+  if (a === 'add') { edChange(() => edAddStep()); edMsg('Passo novo: clique no braço para pôr a nota.'); return; }
+  if (a === 'rest') { edChange(() => { const s = edCur(); if (s.notes.length || s.tie) edAddStep(); const c = edCur(); c.rest = true; c.tie = false; c.notes = []; }); return; }
+  if (a === 'tie') { if (!ED.sel) { edMsg('A ligadura junta este passo ao anterior; o primeiro passo não tem anterior.'); return; } edChange(() => { const s = edCur(); s.tie = !s.tie; if (s.tie) { s.rest = false; s.notes = []; } }); return; }
+  if (a === 'delstep') { edChange(() => { if (S.length > 1) { S.splice(ED.sel, 1); ED.sel = Math.max(0, ED.sel - 1); } else S[0] = { d: S[0].d, notes: [] }; }); return; }
+  if (a === 'clear') { edChange(() => { ED.ph.steps = [{ d: ED.durDef, notes: [] }]; ED.sel = 0; }); return; }
+  if (a === 'undo' || a === 'redo') { const from = a === 'undo' ? ED.undo : ED.redo, to = a === 'undo' ? ED.redo : ED.undo; if (!from.length) return; to.push(JSON.stringify({ ph: ED.ph, sel: ED.sel })); const o = JSON.parse(from.pop()); ED.ph = o.ph; ED.sel = Math.min(o.sel, ED.ph.steps.length - 1); edSave(); edRender(); return; }
+  if (a === 'copy') { ED.clip = edClone(edCur()); edMsg(`Passo ${ED.sel + 1} copiado.`); return; }
+  if (a === 'paste') { if (!ED.clip) { edMsg('Nada copiado ainda.'); return; } edChange(() => edAddStep(ED.sel, edClone(ED.clip))); return; }
+  if (a === 'mode') { ED.mode = el.dataset.m; edRender(); edMsg(ED.mode === 'exp' ? 'Explorar: clique no braço para ouvir as notas; a frase não muda.' : ''); return; }
+  if (a === 'play') { if (ED.dirty && !(PL.ed && PL.ed.playing)) edPlayer(); const P = PL.ed; if (!P) { edMsg('Ponha pelo menos uma nota no braço para tocar.'); return; } plToggle(P); return; }
+  if (a === 'new') { edChange(() => { ED.ph = edBlank(); ED.sel = 0; }); edRefreshInfo(); return; }
+  if (a === 'ex' || a === 'open') { const src = a === 'ex' ? ED_EX[+el.dataset.i] : (store.settings.frases || [])[+el.dataset.i]; if (!src) return; edChange(() => { ED.ph = edClone(src); ED.sel = 0; }); edRefreshInfo(); edMsg(`Aberta: ${src.nome}. Aperte ▶ Tocar.`); return; }
+  if (a === 'save') {
+    const L = store.settings.frases = store.settings.frases || [], k = L.findIndex(f => f.nome === ED.ph.nome), o = edClone(ED.ph);
+    if (k >= 0) L[k] = o; else L.push(o); store.settings.v = Date.now(); saveLocal(); persist('settings'); edRefreshList(); edMsg(`Salva em Minhas frases: ${ED.ph.nome}.`); return;
+  }
+  if (a === 'del') { const L = store.settings.frases || [], f = L[+el.dataset.i]; if (!f) return; L.splice(+el.dataset.i, 1); store.settings.v = Date.now(); saveLocal(); persist('settings'); edRefreshList(); edMsg(`Apagada: ${f.nome}.`); return; }
+}
+function edRefreshInfo() { const n = $('#ed-nome'); if (n) { n.value = ED.ph.nome; $('#ed-bpm').value = ED.ph.bpm; $('#ed-alvo').value = ED.ph.alvo; } }
+function edRefreshList() { const v = document.createElement('div'); v.innerHTML = viewEditor(); const a = v.querySelector('.edinfo .edlist'), b = $('.edinfo .edlist'); if (a && b) b.replaceWith(a); }
+document.addEventListener('click', (e) => {
+  if (!$('#ed-pal')) return;
+  const hit = e.target.closest && e.target.closest('[data-ec]'); if (hit) { const [s, f] = hit.dataset.ec.split(':').map(Number); edBoardClick(s, f); return; }
+  const b = e.target.closest && e.target.closest('button[data-ed],.edcol[data-ed]'); if (b) { e.preventDefault(); edAct(b.dataset.ed, b); }
+});
+document.addEventListener('change', (e) => {
+  const t = e.target; if (!$('#ed-pal') || !t) return;
+  if (t.dataset && t.dataset.ed === 'bend') { const v = t.value, st = edCur(); if (!st.notes.length) return; edChange(() => { const x = st.notes[0].x = st.notes[0].x || {}; if (v === '0') { delete x.bend; delete x.rel; } else { x.bend = parseInt(v, 10); x.rel = /r/.test(v); delete x.dead; } }); return; }
+  if (t.dataset && t.dataset.ed === 'harm') {
+    const v = t.value, st = edCur();
+    if (v === 'nat' && st.notes.some(n => HARM_NAT[n.f] === undefined)) { edMsg('Harmônico natural só soa forte em cima dos trastes 12, 7, 5, 4, 9, 19 e 24 (e um pouco no 3). Mude a casa ou use outro tipo.'); t.value = ''; return; }
+    edChange(() => st.notes.forEach(n => { n.x = n.x || {}; if (v) { n.x.harm = v; delete n.x.dead; if (v === 'tap' && !n.x.hx) n.x.hx = 12; if ((v === 'pinch' || v === 'semi') && !n.x.hx) n.x.hx = 24; } else { delete n.x.harm; delete n.x.hx; } })); return;
+  }
+  if (t.dataset && t.dataset.ed === 'hx') { const v = +t.value; edChange(() => edCur().notes.forEach(n => { n.x = n.x || {}; n.x.hx = v; })); return; }
+  if (t.id === 'ed-bpm' || t.id === 'ed-alvo') { edChange(() => { ED.ph.bpm = Math.max(30, Math.min(300, +$('#ed-bpm').value || 80)); ED.ph.alvo = Math.max(ED.ph.bpm, Math.min(300, +$('#ed-alvo').value || ED.ph.bpm)); }); edRefreshInfo(); return; }
+});
+document.addEventListener('input', (e) => { if (e.target && e.target.id === 'ed-nome') { ED.ph.nome = e.target.value.trim() || 'Frase sem nome'; edSave(); } });
+document.addEventListener('keydown', (e) => {
+  if (!$('#ed-pal')) return; const tg = e.target; if (tg && (/INPUT|SELECT|TEXTAREA/.test(tg.tagName) || tg.isContentEditable)) return;
+  const k = e.key, mod = e.ctrlKey || e.metaKey; let a = null;
+  if (mod && (k === 'z' || k === 'Z')) a = e.shiftKey ? 'redo' : 'undo'; else if (mod && (k === 'y' || k === 'Y')) a = 'redo'; else if (mod && (k === 'c' || k === 'C')) a = 'copy'; else if (mod && (k === 'v' || k === 'V')) a = 'paste';
+  else if (mod || e.altKey) return;
+  else if (k === 'Enter') a = 'add'; else if (k === ' ') a = 'play'; else if (k === 'Delete' || k === 'Backspace') a = 'delstep';
+  else if (k === 'ArrowRight' || k === 'ArrowLeft') { e.preventDefault(); e.stopImmediatePropagation(); ED.sel = Math.max(0, Math.min(ED.ph.steps.length - 1, ED.sel + (k === 'ArrowRight' ? 1 : -1))); edRender(); return; }
+  if (!a) return; e.preventDefault(); e.stopImmediatePropagation(); edAct(a, {});
+}, true);
+window.__ed = { ED, PL, get store() { return store; } };
 
 // ===== Placar de notas e medidor de bend (com a guitarra ligada) =====
 const SC = { P: null, fO: null, fP: null };
@@ -4993,6 +5378,7 @@ function viewSettings() {
    <label>Afinação da sua guitarra <select name="afin">${afinOpts(U, '')}</select></label>
    <label>Exercícios de Drop e Open <select name="afmodo"><option value="fixa"${afinFixa() ? ' selected' : ''}>Tocar tudo na afinação da guitarra</option><option value="auto"${afinFixa() ? '' : ' selected'}>Seguir a afinação de cada exercício</option></select></label>
    <label>Sons de resultado e troca de BPM <select name="sfx">${[['0', 'Desligados'], ['0.4', 'Baixo'], ['0.7', 'Médio'], ['1', 'Alto']].map(([v, n]) => `<option value="${v}"${+v === sfxVol() ? ' selected' : ''}>${n}</option>`).join('')}</select></label>
+   <label>Tema do braço <select id="temapref"><option value="holo"${n3Tema() === 'holo' ? ' selected' : ''}>Holograma</option><option value="madeira"${n3Tema() === 'madeira' ? ' selected' : ''}>Guitarra de verdade (madeira)</option></select></label>
    <label>Braço da guitarra <select id="n3pref"><option value="1"${n3Want() ? ' selected' : ''}>3D (com profundidade)</option><option value="0"${n3Want() ? '' : ' selected'}>2D (plano)</option></select></label>
    <label>Rótulo das notas <select name="rot">${[['nota', 'Nome da nota'], ['grau', 'Grau'], ['dedo', 'Dedo sugerido']].map(([k, n]) => `<option value="${k}" ${k === s.rot ? 'selected' : ''}>${n}</option>`).join('')}</select></label>
   </form>
@@ -5012,7 +5398,7 @@ function viewSettings() {
 function inPill() { const el = $('#inpill'); if (!el) return; const on = typeof IN !== 'undefined' && IN.on; el.classList.toggle('on', on); el.classList.toggle('cur', location.hash === '#entrada'); el.innerHTML = `<span class="d"></span>🎸 Entrada<span class="t"> · ${on ? 'ligada' : 'desligada'}</span>`; }
 function route() {
   const hsh = location.hash.slice(1) || 'hoje';
-  const main = $('#main'); syncAfin();
+  const main = $('#main'); syncAfin(); if (typeof n3TemaBody === 'function') n3TemaBody();
   document.querySelectorAll('nav a').forEach(a => a.classList.toggle('on', a.getAttribute('href') === '#' + hsh || (hsh.startsWith('tec-') && a.getAttribute('href') === '#tecnicas') || (hsh.startsWith('s') && /^s\d+d\d$/.test(hsh) && a.getAttribute('href') === '#hoje')));
   const wasSes = SES.on; if (wasSes) { sesSave(true); SES.on = false; stopTimer(); renderSesBar(); }
   if (typeof pratFlush === 'function') pratFlush();
@@ -5026,6 +5412,7 @@ function route() {
   else if (hsh === 'tecnicas' || hsh.startsWith('tec-')) { main.innerHTML = viewTecnicas(); if (hsh.startsWith('tec-')) { const el = document.getElementById(hsh); if (el) setTimeout(() => el.scrollIntoView({ block: 'start' }), 30); } }
   else if (hsh === 'musicas' || hsh.startsWith('musica-')) { main.innerHTML = viewMusicas(); musInit(); }
   else if (hsh === 'acordes' || hsh.startsWith('acordes-')) { acdFromHash(hsh); main.innerHTML = viewAcordes(); acdInit(); }
+  else if (hsh === 'editor') { main.innerHTML = viewEditor(); edInit(); }
   else if (hsh === 'ajustes') { main.innerHTML = viewSettings(); setCloud(cloud.status); }
   else if (hsh === 'entrada') { main.innerHTML = viewEntrada(); inUiLoop(); }
   else if (hsh === 'progresso') { main.innerHTML = viewProgresso(); renderRecList(); }

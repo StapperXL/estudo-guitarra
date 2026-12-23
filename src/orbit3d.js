@@ -60,7 +60,7 @@ function orbNeck(box) {
   if (!e || e.svg !== v) {
     const vb = v.viewBox.baseVal, k = N3CAM.L * 1.04 / vb.width, X = (x) => (x - vb.x - vb.width / 2) * k, Y = (y) => -(y - vb.y - vb.height / 2) * k, at = (el, a) => +el.getAttribute(a), qs = (s) => [...v.querySelectorAll(s)];
     const wd = v.querySelector('.wood,.iwood'), nut = v.querySelector('.nut,.inut'), fr = qs('.fret,.ifr').map(l => at(l, 'x1')), st = qs('.str,.istr').map(l => { const d = l.getAttribute('d'), m = d && d.match(/-?[\d.]+/g).map(Number); return m ? [m[0], m[m.length - 2], m[1]] : [at(l, 'x1'), at(l, 'x2'), at(l, 'y1')]; });
-    if (!wd || !st.length) return; const wx = at(wd, 'x'), wy = at(wd, 'y'), ww = at(wd, 'width'), wh = at(wd, 'height'), inl = qs('.inlay,.iinl').map(c => [at(c, 'cx'), at(c, 'cy')]), sig = JSON.stringify([vb.width, vb.height, wx, wy, ww, wh, fr, st.map(a => a[2])]);
+    if (!wd || !st.length) return; const wx = at(wd, 'x'), wy = at(wd, 'y'), ww = at(wd, 'width'), wh = at(wd, 'height'), inl = qs('.inlay,.iinl').map(c => [at(c, 'cx'), at(c, 'cy')]), sig = JSON.stringify([n3Tema(), vb.width, vb.height, wx, wy, ww, wh, fr, st.map(a => a[2])]);
     if (e && e.sig === sig) { e.svg = v; e.neck.strings.forEach((_, s) => e.neck.shape(s, null)); }
     else {
       if (e) { n3Dispose(e.sc); e.cv.remove(); } const sc = new T.Scene(), G = new T.Group(), cv = document.createElement('canvas'); cv.className = 'orb3c'; cv.setAttribute('aria-hidden', 'true'); sc.add(G); n3Light(T, sc); n3Stars(T, sc, wh * k / 2);
