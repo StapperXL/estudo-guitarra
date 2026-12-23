@@ -643,7 +643,7 @@ function mainBody(d, afin, t) {
     const cards = list.map(({ nome: n, frets: fr }) => {
       const ns = voicingNotes(fr, t.tuning), c = parseChord(n);
       const id = 'f' + Math.random().toString(36).slice(2, 8); FBS[id] = { notes: ns, opts: { tuning: t.tuning, map: degreeMap(c.root, c.degs), rootName: c.root, voicing: fr, fingers: fingering(ns, 'pos') } };
-      return `<div class="chord"><h3>${esc(n)}</h3><p class="muted">${esc(CHORDS[c.q].nome)} · ${fr.map(x => x).join(' ')}</p><div class="fbwrap" data-fb="${id}">${fretboard(ns, Object.assign({ label: store.settings.rot }, FBS[id].opts))}</div></div>`;
+      return `<div class="chord"><h3>${esc(n)}</h3><p class="muted">${esc(CHORDS[c.q].nome)} · ${fr.map(x => x).join(' ')} · <a href="#acordes-${encodeURIComponent(c.root + c.q)}">todos os voicings</a></p><div class="fbwrap" data-fb="${id}">${fretboard(ns, Object.assign({ label: store.settings.rot }, FBS[id].opts))}</div></div>`;
     }).join('');
     return `${tomBar(t, d.id)}<p class="muted">Afinação: ${esc(TUNINGS[t.tuning].nome)}. Casas da 6ª para a 1ª corda; x = corda abafada.</p><div class="chords">${cards}</div><div class="lblrow">${['nota', 'grau', 'dedo'].map(x => `<button class="seg ${store.settings.rot === x ? 'on' : ''}" data-rot="${x}">${x === 'nota' ? 'Notas' : x === 'grau' ? 'Graus' : 'Dedos'}</button>`).join('')}</div><h3>Exercício</h3><p>Troque entre os acordes: 1 acorde por compasso (4 palhetadas para baixo); quando ficar fácil, 2 por compasso. A mão da palhetada nunca para.</p>${tabBlock(chordEvs(t), t.tuning, chordEx(d).bpm[0], 'semínimas', chordEx(d).bpm[1], { pick: 'down', ex: chordEx(d).id, day: d.id, blk: 'main' })}${bpmRow(chordEx(d), d.id)}<p class="src">Fontes: ${srcLinks(['power', 'sus', 'add', mm.afin === 'dropD' ? 'dropD' : mm.afin === 'openD5' ? 'mrTunings' : 'palm'])}</p>`;
   }
@@ -764,6 +764,7 @@ function route() {
   else if (hsh === 'fontes') main.innerHTML = viewSources();
   else if (hsh === 'tecnicas' || hsh.startsWith('tec-')) { main.innerHTML = viewTecnicas(); if (hsh.startsWith('tec-')) { const el = document.getElementById(hsh); if (el) setTimeout(() => el.scrollIntoView({ block: 'start' }), 30); } }
   else if (hsh === 'musicas' || hsh.startsWith('musica-')) { main.innerHTML = viewMusicas(); musInit(); }
+  else if (hsh === 'acordes' || hsh.startsWith('acordes-')) { acdFromHash(hsh); main.innerHTML = viewAcordes(); acdInit(); }
   else if (hsh === 'ajustes') { main.innerHTML = viewSettings(); setCloud(cloud.status); }
   else if (hsh === 'entrada') { main.innerHTML = viewEntrada(); inUiLoop(); }
   else if (hsh === 'progresso') { main.innerHTML = viewProgresso(); renderRecList(); }
