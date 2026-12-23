@@ -20,8 +20,8 @@ const N3CAM = {
   wheel(V, L, d0, dy) { V.zoom = Math.max(L * .35 / d0, Math.min(Math.max(L * 1.4 / d0, 1.4), V.zoom * (dy > 0 ? 1.08 : .93))); },
   reset(V) { V.yaw = N3CAM.yaw; V.pitch = N3CAM.pitch; V.zoom = 1; }
 };
-// Tema do braço: 'holo' (holograma, padrão) ou 'madeira' (imita uma guitarra de verdade: escala de jacarandá, trastes de níquel, marcações de madrepérola)
-function n3Tema() { try { return store.settings.tema === 'madeira' ? 'madeira' : 'holo'; } catch (e) { return 'holo'; } }
+// Tema do braço: 'madeira' (padrão desde 2026-12-23, escolha do usuário) ou 'holo' (holograma). Madeira imita uma guitarra de verdade: escala de jacarandá, trastes de níquel, marcações de madrepérola)
+function n3Tema() { try { return store.settings.tema === 'holo' ? 'holo' : 'madeira'; } catch (e) { return 'madeira'; } }
 function n3TemaBody() { if (document.body) document.body.classList.toggle('tema-madeira', n3Tema() === 'madeira'); }
 n3TemaBody();
 document.addEventListener('change', (e) => { if (e.target && e.target.id === 'temapref') { store.settings.tema = e.target.value; store.settings.v = Date.now(); saveLocal(); persist('settings'); n3TemaBody(); } });
