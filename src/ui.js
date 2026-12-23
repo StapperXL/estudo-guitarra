@@ -755,7 +755,7 @@ function viewSettings() {
 // Entrada sempre à vista no canto superior direito, com o estado (ligada/desligada)
 function inPill() { const el = $('#inpill'); if (!el) return; const on = typeof IN !== 'undefined' && IN.on; el.classList.toggle('on', on); el.classList.toggle('cur', location.hash === '#entrada'); el.innerHTML = `<span class="d"></span>🎸 Entrada<span class="t"> · ${on ? 'ligada' : 'desligada'}</span>`; }
 function route() {
-  const hsh = location.hash.slice(1) || 'hoje';
+  const hsh = location.hash.slice(1) || 'inicio';
   const main = $('#main'); syncAfin(); if (typeof n3TemaBody === 'function') n3TemaBody();
   document.querySelectorAll('nav a').forEach(a => a.classList.toggle('on', a.getAttribute('href') === '#' + hsh || (hsh.startsWith('tec-') && a.getAttribute('href') === '#tecnicas') || (hsh.startsWith('s') && /^s\d+d\d$/.test(hsh) && a.getAttribute('href') === '#hoje')));
   const wasSes = SES.on; if (wasSes) { sesSave(true); SES.on = false; stopTimer(); renderSesBar(); }
@@ -770,6 +770,7 @@ function route() {
   else if (hsh === 'tecnicas' || hsh.startsWith('tec-')) { main.innerHTML = viewTecnicas(); if (hsh.startsWith('tec-')) { const el = document.getElementById(hsh); if (el) setTimeout(() => el.scrollIntoView({ block: 'start' }), 30); } }
   else if (hsh === 'musicas' || hsh.startsWith('musica-')) { main.innerHTML = viewMusicas(); musInit(); }
   else if (hsh === 'acordes' || hsh.startsWith('acordes-')) { acdFromHash(hsh); main.innerHTML = viewAcordes(); acdInit(); }
+  else if (hsh === 'inicio') { main.innerHTML = viewInicio(); hubInit(); }
   else if (hsh === 'editor') { main.innerHTML = viewEditor(); edInit(); }
   else if (hsh === 'ajustes') { main.innerHTML = viewSettings(); setCloud(cloud.status); }
   else if (hsh === 'entrada') { main.innerHTML = viewEntrada(); inUiLoop(); }
