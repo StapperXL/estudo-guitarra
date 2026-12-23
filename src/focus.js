@@ -1,6 +1,6 @@
 // Destaque ao apertar Play: a seção que está tocando vem para a frente e o resto da página recua. Ao pausar, volta ao lugar.
 // Vale para todo player (exercícios, Técnicas, revisão, exemplos), para o acompanhamento do Improviso e para Minhas músicas.
-const FOC = { el: null, raf: 0, bg: null, keep: null, style: '3' };
+const FOC = { el: null, raf: 0, bg: null, keep: null };
 // quem está tocando agora (o próprio botão diz: "Pausar" nos players; texto diferente do inicial no acompanhamento)
 function focTarget() {
   const seen = (x) => x && x.getBoundingClientRect().width > 0;
@@ -10,9 +10,9 @@ function focTarget() {
 }
 const focY = (x) => { let y = 0; for (; x; x = x.offsetParent) y += x.offsetTop; return y; }; // posição sem o efeito da animação
 function focPlace(el) {
-  const top = document.querySelector('header.top'), chips = document.querySelector('.bchips'), met = document.getElementById('metbar'), ses = document.getElementById('sesbar');
-  const hid = FOC.style === '2', t = hid ? 0 : Math.max(top ? top.getBoundingClientRect().bottom : 0, 0), h = (x) => x ? x.getBoundingClientRect().height : 0;
-  const free = innerHeight - t - (hid ? 0 : h(met)) - h(ses), w = el.offsetWidth, kp = FOC.keep ? focY(el) - focY(FOC.keep) : 0, H = el.offsetHeight + kp, s = Math.max(1, Math.min(1.05, (document.documentElement.clientWidth - 20) / w));
+  const top = document.querySelector('header.top'), met = document.getElementById('metbar'), ses = document.getElementById('sesbar');
+  const t = Math.max(top ? top.getBoundingClientRect().bottom : 0, 0), h = (x) => x ? x.getBoundingClientRect().height : 0;
+  const free = innerHeight - t - h(met) - h(ses), w = el.offsetWidth, kp = FOC.keep ? focY(el) - focY(FOC.keep) : 0, H = el.offsetHeight + kp, s = Math.max(1, Math.min(1.05, (document.documentElement.clientWidth - 20) / w));
   el.style.setProperty('--fs', s.toFixed(3));
   if (el.id === 'mus-view') return; // Minhas músicas já rola sozinha até a tab
   const y = focY(el) - kp;
@@ -24,7 +24,7 @@ function focSync() {
   FOC.raf = 0; const t = store.settings.foco === false ? null : focTarget(); if (t === FOC.el) return;
   const old = FOC.el; FOC.el = t; focOff(old); if (FOC.keep) { FOC.keep.classList.remove('fockeep'); FOC.keep = null; }
   if (!FOC.bg) { FOC.bg = document.createElement('div'); FOC.bg.id = 'focbg'; FOC.bg.setAttribute('aria-hidden', 'true'); document.body.appendChild(FOC.bg); }
-  document.body.dataset.foc = FOC.style; document.body.classList.toggle('focon', !!t); if (!t) return;
+  document.body.classList.toggle('focon', !!t); if (!t) return;
   const b = t.closest('.block'); if (b) b.classList.add('focpath');
   if (t.classList.contains('imap')) { FOC.keep = t.closest('.body').querySelector('.irow'); if (FOC.keep) FOC.keep.classList.add('fockeep'); }
   t.classList.remove('focout'); t.classList.add('foc'); focPlace(t);
