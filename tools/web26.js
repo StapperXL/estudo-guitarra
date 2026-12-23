@@ -2,7 +2,7 @@
 const { chromium } = require(process.env.PW || 'playwright');
 if (process.argv[2] !== 'menu') (async () => {
   const b = await chromium.launch({ executablePath: process.env.CHROME, args: ['--no-sandbox', '--autoplay-policy=no-user-gesture-required'] });
-  const ctx = await b.newContext({ viewport: { width: 1440, height: 900 } }); const p = await ctx.newPage(); const errs = [], out = [];
+  const ctx = await b.newContext({ viewport: { width: 1440, height: 900 } }); const p = await ctx.newPage(); await p.addInitScript(() => localStorage.setItem('gstudo.n3', '0')); const errs = [], out = [];
   p.on('pageerror', e => errs.push(e.message));
   const U = 'http://127.0.0.1:8765/';
   const info = () => p.evaluate(() => { const cards = [...document.querySelectorAll('.accard')]; return `${document.querySelector('main h2:not(#ac-title)') ? [...document.querySelectorAll('main h2')].map(h => h.textContent).filter(t => /voicing/.test(t))[0] : ''} | 1º: ${cards[0] ? cards[0].querySelectorAll('.acf')[0].textContent + ' [' + cards[0].querySelectorAll('.acf')[1].textContent + ']' : '-'} | título "${document.querySelector('#ac-title').textContent}" | notas no braço ${document.querySelectorAll('#ac-neck .acn.in').length}, destacadas ${document.querySelectorAll('#ac-neck .acn.on').length}`; });
@@ -27,7 +27,7 @@ if (process.argv[2] !== 'menu') (async () => {
 // menu da nota (rodado à parte: node tools/web26.js menu)
 if (process.argv[2] === 'menu') (async () => {
   const { chromium } = require(process.env.PW || 'playwright');
-  const b = await chromium.launch({ executablePath: process.env.CHROME, args: ['--no-sandbox'] }); const p = await b.newPage({ viewport: { width: 1440, height: 900 } }); const errs = []; p.on('pageerror', e => errs.push(e.message));
+  const b = await chromium.launch({ executablePath: process.env.CHROME, args: ['--no-sandbox'] }); const p = await b.newPage({ viewport: { width: 1440, height: 900 } }); await p.addInitScript(() => localStorage.setItem('gstudo.n3', '0')); const errs = []; p.on('pageerror', e => errs.push(e.message));
   await p.goto('http://127.0.0.1:8765/#acordes-Em7'); await p.waitForTimeout(500);
   await p.click('#ac-neck [data-acs="4"][data-acf="3"]'); await p.waitForTimeout(300);
   console.log('menu: ' + await p.evaluate(() => [...document.querySelectorAll('#acpop .aph, #acpop .apt, #acpop button')].map(x => x.textContent.trim()).join(' | ')));

@@ -1,0 +1,94 @@
+// Braço 3D (three.js, carregado só quando precisa). Usado na página Acordes; clique numa casa chama o mesmo menu do braço 2D.
+// Notas: disco chapado sempre virado para a câmera (legível em qualquer ângulo); a nota do voicing mostra o número do dedo, grande.
+const N3 = { T: null, failed: false, view: null };
+function n3Want() { try { return localStorage.getItem('gstudo.n3') !== '0'; } catch (e) { return true; } }
+function n3SetWant(on) { try { localStorage.setItem('gstudo.n3', on ? '1' : '0'); } catch (e) { } }
+function n3Ok() { if (N3.failed) return false; try { const c = document.createElement('canvas'); return !!(c.getContext('webgl2') || c.getContext('webgl')); } catch (e) { return false; } }
+async function n3Load() { if (N3.T) return N3.T; N3.T = await import('./lib/three.module.min.js'); return N3.T; }
+const N3_COL = { raiz: '#ff4f8b', g3: '#ffb23e', g5: '#22d3ee', g7: '#a78bfa', gx: '#7ee0a1' };
+function n3Label(T, txt, col, on) {
+  const Z = 256, R = Z / 2, c = document.createElement('canvas'); c.width = c.height = Z; const x = c.getContext('2d');
+  if (on) { const g = x.createRadialGradient(R, R, R * .56, R, R, R); g.addColorStop(0, col + '88'); g.addColorStop(1, col + '00'); x.fillStyle = g; x.fillRect(0, 0, Z, Z); }
+  x.beginPath(); x.arc(R, R, on ? R * .62 : R * .5, 0, 7); x.fillStyle = on ? col : '#0a1220'; x.fill(); x.lineWidth = on ? 14 : 12; x.strokeStyle = on ? '#ffffff' : col; x.stroke();
+  x.fillStyle = on ? '#041014' : col; x.font = `900 ${on ? (txt.length > 1 ? 96 : 124) : (txt.length > 1 ? 62 : 76)}px Inter,Arial,sans-serif`; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText(txt, R, R + 6);
+  const t = new T.CanvasTexture(c); t.colorSpace = T.SRGBColorSpace; t.anisotropy = 4; return t;
+}
+// d = { tune:[midi], hi, cells:[{s,f,cls,txt,on}], onPick(s,f,rect) }
+async function n3Mount(el, d) {
+  n3Unmount();
+  let T; try { T = await n3Load(); } catch (e) { N3.failed = true; return false; }
+  if (!el.isConnected) return false;
+  el.innerHTML = '<div class="n3wrap"><canvas class="n3c" aria-label="Braço da guitarra em 3D. Arraste para girar, role para aproximar, clique numa casa."></canvas><div class="n3hint small">Arraste para girar · role para aproximar · clique numa casa</div></div>';
+  const cv = el.querySelector('canvas'); let r;
+  try { r = new T.WebGLRenderer({ canvas: cv, antialias: true, alpha: true, preserveDrawingBuffer: true }); } catch (e) { N3.failed = true; el.innerHTML = ''; return false; }
+  r.setPixelRatio(Math.min(devicePixelRatio || 1, 2)); r.toneMapping = T.ACESFilmicToneMapping;
+  const n = d.tune.length, F = d.hi, L = 7.2 * Math.min(1.25, Math.max(.8, F / 15)), SP = .3, HW = SP * (n - 1) / 2 + .2;
+  const fx = (f) => -L / 2 + L * (1 - 2 ** (-f / 17.817)) / (1 - 2 ** (-F / 17.817)), mid = (f) => f === 0 ? -L / 2 - .16 : (fx(f - 1) + fx(f)) / 2, sy = (s) => -SP * (n - 1) / 2 + s * SP;
+  const sc = new T.Scene(), cam = new T.PerspectiveCamera(32, 2, .1, 100), G = new T.Group(); sc.add(G);
+  sc.add(new T.HemisphereLight(0xbfe9ff, 0x0a0618, 1.1)); const dl = new T.DirectionalLight(0xffffff, 1.6); dl.position.set(-2, -3, 5); sc.add(dl);
+  // tampo holográfico: vidro escuro com contorno ciano
+  const board = new T.Mesh(new T.BoxGeometry(L + .3, HW * 2, .12), new T.MeshStandardMaterial({ color: 0x05101c, emissive: 0x003a48, emissiveIntensity: .35, transparent: true, opacity: .78, roughness: .35 }));
+  board.position.set(.05, 0, -.06); G.add(board);
+  const edge = new T.LineSegments(new T.EdgesGeometry(board.geometry), new T.LineBasicMaterial({ color: 0x00e5ff, transparent: true, opacity: .55 })); edge.position.copy(board.position); G.add(edge);
+  const fm = new T.MeshStandardMaterial({ color: 0x2fd8e8, emissive: 0x2fd8e8, emissiveIntensity: .7, metalness: .3, roughness: .3 });
+  for (let f = 1; f <= F; f++) { const m = new T.Mesh(new T.CylinderGeometry(.014, .014, HW * 2, 8), fm); m.position.set(fx(f), 0, .01); G.add(m); }
+  const nut = new T.Mesh(new T.BoxGeometry(.06, HW * 2, .08), new T.MeshStandardMaterial({ color: 0xdffbff, emissive: 0x6fdff0, emissiveIntensity: .4 })); nut.position.set(-L / 2, 0, .03); G.add(nut);
+  const im = new T.MeshBasicMaterial({ color: 0x22d3ee, transparent: true, opacity: .28 });
+  const inl = (px, py) => { const m = new T.Mesh(new T.CircleGeometry(.05, 24), im); m.position.set(px, py, .005); G.add(m); };
+  for (let f = 1; f <= F; f++) { if ([3, 5, 7, 9, 15, 17, 19, 21].includes(f)) inl(mid(f), 0); if (f === 12 || f === 24) { inl(mid(f), -SP); inl(mid(f), SP); } }
+  // números das casas
+  const numTex = (k) => { const c = document.createElement('canvas'); c.width = 128; c.height = 64; const x = c.getContext('2d'); x.fillStyle = '#7fa6b8'; x.font = '700 40px Inter,Arial'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText(k, 64, 34); const t = new T.CanvasTexture(c); t.colorSpace = T.SRGBColorSpace; return t; };
+  for (let f = 1; f <= F; f++) if ([1, 3, 5, 7, 9, 12, 15, 17, 19, 21, 24].includes(f)) { const sp = new T.Sprite(new T.SpriteMaterial({ map: numTex(String(f)), transparent: true, depthTest: false })); sp.scale.set(.24, .12, 1); sp.position.set(mid(f), -HW - .14, 0); G.add(sp); }
+  // cordas (tubos que vibram quando a casa é clicada)
+  const SEG = 72, strings = [];
+  for (let s = 0; s < n; s++) {
+    const rad = .005 + (n - 1 - s) * .0028, pts = [...Array(SEG + 1)].map((_, i) => new T.Vector3(-L / 2 - .3 + (L + .5) * i / SEG, sy(s), .05));
+    const mat = new T.MeshStandardMaterial({ color: s < n / 2 ? 0xd8c7a0 : 0xe6f6ff, metalness: .9, roughness: .3, emissive: 0x00e5ff, emissiveIntensity: 0 });
+    const m = new T.Mesh(new T.TubeGeometry(new T.CatmullRomCurve3(pts), SEG, rad, 6), mat); G.add(m); strings.push({ m, pts, rad, mat, amp: 0, t0: 0 });
+  }
+  // notas
+  const sprites = [], selPts = [];
+  for (const c of d.cells) {
+    const col = N3_COL[c.cls] || '#bfefff', sp = new T.Sprite(new T.SpriteMaterial({ map: n3Label(T, c.txt, col, c.on), transparent: true, depthTest: false }));
+    const z = c.on ? .34 : .23; sp.scale.set(z, z, 1); sp.position.set(mid(c.f), sy(c.s), c.on ? .17 : .1); sp.renderOrder = c.on ? 3 : 2; sp.userData = { s: c.s, f: c.f, z, pulse: 0 }; G.add(sp); sprites.push(sp);
+    if (c.on) selPts.push([c.s, sp.position.clone()]);
+  }
+  // constelação: linha dourada fina ligando as notas do voicing (da grave para a aguda)
+  if (selPts.length > 1) { const pts = selPts.sort((a, b) => a[0] - b[0]).map(p => new T.Vector3(p[1].x, p[1].y, .16)); const ln = new T.Line(new T.BufferGeometry().setFromPoints(pts), new T.LineDashedMaterial({ color: 0xffe08a, dashSize: .05, gapSize: .035, transparent: true, opacity: .85, depthTest: false })); ln.computeLineDistances(); ln.renderOrder = 1; G.add(ln); }
+  // estrelas ao fundo
+  { const N = 500, a = new Float32Array(N * 3); for (let i = 0; i < N; i++) { a[i * 3] = -9 + Math.random() * 18; a[i * 3 + 1] = HW + .6 + Math.random() * 7; a[i * 3 + 2] = -3 + Math.random() * 2.5; } const g = new T.BufferGeometry(); g.setAttribute('position', new T.BufferAttribute(a, 3)); sc.add(new T.Points(g, new T.PointsMaterial({ color: 0xffffff, size: .018, transparent: true, opacity: .75 }))); }
+  // câmera: olhando o braço inclinado; arrastar gira, roda aproxima
+  const V = { yaw: 0, pitch: 1.05, dist: L * .78, tx: 0 }, place = () => { const y = -Math.cos(V.pitch) * V.dist, z = Math.sin(V.pitch) * V.dist; cam.position.set(V.tx + Math.sin(V.yaw) * V.dist * .5, y, z); cam.up.set(0, 0, 1); cam.lookAt(V.tx, 0, 0); };
+  const size = () => { const w = cv.clientWidth, h = cv.clientHeight; if (!w || !h) return; r.setSize(w, h, false); cam.aspect = w / h; cam.fov = w < 600 ? 44 : 32; cam.updateProjectionMatrix(); };
+  let raf = 0, live = false; const kick = () => { if (!raf) raf = requestAnimationFrame(frame); };
+  function frame(now) {
+    raf = 0; let busy = false;
+    for (const st of strings) { if (st.amp <= 0) continue; const dt = (now - st.t0) / 1000, a = st.amp * Math.exp(-dt * 2.4); if (a < .0006) { st.amp = 0; } st.pts.forEach((p, i) => { const u = i / SEG; p.z = .05 + (st.amp ? a : 0) * Math.sin(Math.PI * u) * Math.sin(dt * 60 + u * 3); }); st.m.geometry.dispose(); st.m.geometry = new T.TubeGeometry(new T.CatmullRomCurve3(st.pts), SEG, st.rad, 6); st.mat.emissiveIntensity = st.amp ? a * 30 : 0; busy = busy || !!st.amp; }
+    for (const sp of sprites) { const u = sp.userData; if (u.pulse > 0) { u.pulse = Math.max(0, u.pulse - .03); const k = u.z * (1 + u.pulse * .6); sp.scale.set(k, k, 1); busy = true; } }
+    place(); r.render(sc, cam); if (busy || live) kick();
+  }
+  // clique: acha a casa pelo ponto do tampo; arrastar só gira
+  const ray = new T.Raycaster(), mp = new T.Vector2(); let down = null, drag = false;
+  const toNdc = (e) => { const b = cv.getBoundingClientRect(); mp.set((e.clientX - b.left) / b.width * 2 - 1, -(e.clientY - b.top) / b.height * 2 + 1); return b; };
+  cv.addEventListener('pointerdown', (e) => { down = { x: e.clientX, y: e.clientY, yaw: V.yaw, pitch: V.pitch }; drag = false; cv.setPointerCapture(e.pointerId); });
+  cv.addEventListener('pointermove', (e) => {
+    if (down) { const dx = e.clientX - down.x, dy = e.clientY - down.y; if (Math.hypot(dx, dy) > 5) drag = true; if (drag) { V.yaw = Math.max(-1.2, Math.min(1.2, down.yaw + dx * .005)); V.pitch = Math.max(.25, Math.min(1.45, down.pitch + dy * .005)); live = true; kick(); } return; }
+    toNdc(e); ray.setFromCamera(mp, cam); cv.style.cursor = ray.intersectObject(board).length ? 'pointer' : 'grab';
+  });
+  cv.addEventListener('pointerup', (e) => {
+    const was = down; down = null; live = false; if (!was || drag) return;
+    const b = toNdc(e); ray.setFromCamera(mp, cam);
+    const hs = ray.intersectObjects(sprites)[0]; let s, f;
+    if (hs) { s = hs.object.userData.s; f = hs.object.userData.f; }
+    else { const hb = ray.intersectObject(board)[0]; if (!hb) return; const p = G.worldToLocal(hb.point.clone()); s = Math.max(0, Math.min(n - 1, Math.round((p.y + SP * (n - 1) / 2) / SP))); f = 0; if (p.x > -L / 2) { f = F; for (let k = 1; k <= F; k++) if (p.x < fx(k)) { f = k; break; } } }
+    const st = strings[s]; st.amp = .03; st.t0 = performance.now(); const sp = sprites.find(x => x.userData.s === s && x.userData.f === f); if (sp) sp.userData.pulse = 1; kick();
+    const wp = new T.Vector3(mid(f), sy(s), .12).applyMatrix4(G.matrixWorld).project(cam), px = b.left + (wp.x + 1) / 2 * b.width, py = b.top + (1 - wp.y) / 2 * b.height;
+    d.onPick(s, f, { left: px - 14, right: px + 14, top: py - 14, bottom: py + 14, width: 28, height: 28 });
+  });
+  cv.addEventListener('wheel', (e) => { e.preventDefault(); V.dist = Math.max(L * .35, Math.min(L * 1.4, V.dist * (e.deltaY > 0 ? 1.08 : .93))); kick(); }, { passive: false });
+  cv.addEventListener('dblclick', () => { V.yaw = 0; V.pitch = 1.05; V.dist = L * .78; kick(); });
+  const ro = new ResizeObserver(() => { size(); kick(); }); ro.observe(cv);
+  N3.view = { r, ro, sc, el, stop() { cancelAnimationFrame(raf); ro.disconnect(); sc.traverse(o => { if (o.geometry) o.geometry.dispose(); if (o.material) { if (o.material.map) o.material.map.dispose(); o.material.dispose(); } }); r.dispose(); } };
+  size(); place(); r.render(sc, cam); window.__n3ok = true; return true;
+}
+function n3Unmount() { if (N3.view) { try { N3.view.stop(); } catch (e) { } N3.view = null; } }

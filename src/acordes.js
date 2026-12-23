@@ -75,8 +75,9 @@ function viewAcordes() {
    <label class="inline small"><input type="checkbox" id="ac-inv"${ACD.inv ? ' checked' : ''}> Inversões (outra nota no baixo)</label>
    <span class="muted small">Afinação: <a href="#ajustes">${esc(TUNINGS[k].nome)}</a></span></div>
   <div class="acleg-row">${legend}</div>
-  <div class="viz acneck"><div class="vizh"><h2 id="ac-title"></h2><div class="segrow"><button class="primary" data-acplay="strum">▶ Junto</button><button class="ghost" data-acplay="arp">▶ Arpejado</button><button class="seg${ACD.mode === 'nota' ? ' on' : ''}" data-acmode="nota">Clique toca a nota</button><button class="seg${ACD.mode === 'iv' ? ' on' : ''}" data-acmode="iv">Medir intervalo</button></div></div>
+  <div class="viz acneck"><div class="vizh"><h2 id="ac-title"></h2><div class="segrow"><button class="primary" data-acplay="strum">▶ Junto</button><button class="ghost" data-acplay="arp">▶ Arpejado</button><button class="seg${ACD.mode === 'nota' ? ' on' : ''}" data-acmode="nota">Clique toca a nota</button><button class="seg${ACD.mode === 'iv' ? ' on' : ''}" data-acmode="iv">Medir intervalo</button><button class="ghost" data-acview id="ac-view">${n3Want() && n3Ok() ? 'Ver em 2D' : 'Ver em 3D'}</button></div></div>
    <div class="fbwrap" id="ac-neck"></div><p class="small" id="ac-info" role="status"></p></div>
+  <div class="viz acconst" id="ac-const"></div>
   <h2>${ACD.list.length} voicing${ACD.list.length === 1 ? '' : 's'} de ${esc(NM[notePc(ACD.root)] + ACD.q)}${ACD.pin ? ` com a ${TUNINGS[k].midi.length - ACD.pin.s}ª corda na casa ${ACD.pin.f} <button class="ghost small" data-acunpin>mostrar todos</button>` : ''}</h2>
   ${ACD.list.length ? `<div class="acgrid">${ACD.list.map((v, i) => acdCard(v, i, k, fn, NM)).join('')}</div>` : '<p class="muted">Nenhum voicing com até 4 dedos nesta afinação e região. Tente "Até a casa" maior ou ligue as inversões.</p>'}
   <p class="src">Funções: T = tônica, 3 = terça, 5 = quinta, 7 = sétima, 9/11/13 = extensões. Dedos: 1 indicador, 2 médio, 3 anelar, 4 mínimo; 0 = corda solta.</p></section>`;
@@ -101,7 +102,9 @@ function acdCard(v, i, k, fn, NM) {
 }
 // braço inteiro: todas as notas do acorde (cor pela função), o voicing escolhido em destaque com dedo
 function acdNeck() {
-  const el = $('#ac-neck'); if (!el) return; const k = userAfin(), t = TUNINGS[k].midi, NM = acdNames(k), fn = acdFnMap(ACD.root, ACD.q), v = ACD.list[ACD.sel];
+  const el = $('#ac-neck'); if (!el) return; acdConst();
+  if (n3Want() && n3Ok()) { acdNeck3d(el); return; }
+  n3Unmount(); el.classList.remove('n3'); const k = userAfin(), t = TUNINGS[k].midi, NM = acdNames(k), fn = acdFnMap(ACD.root, ACD.q), v = ACD.list[ACD.sel];
   const n = t.length, hi = ACD.max, FW = 52, SH = 30, X0 = 58, Y0 = 22, W = X0 + hi * FW + 16, H = Y0 + SH * (n - 1) + 46, lx = (f) => X0 + f * FW, sy = (s) => Y0 + (n - 1 - s) * SH, fx = (f) => f === 0 ? X0 - 22 : (lx(f - 1) + lx(f)) / 2;
   const lab = cordaLabels(k);
   let g = `<svg viewBox="0 0 ${W} ${H}" class="fb acbig" role="img" aria-label="Braço com as notas do acorde">`;
@@ -115,6 +118,34 @@ function acdNeck() {
   }
   el.innerHTML = g + '</svg>';
   const tt = $('#ac-title'); if (tt && v) tt.textContent = `${NM[notePc(ACD.root)]}${ACD.q} · ${v.pos ? 'casa ' + v.pos : 'posição aberta'} · ${v.fr.join(' ')}`;
+}
+// braço 3D: mesmas notas e cores; clique abre o mesmo menu
+function acdNeck3d(el) {
+  const k = userAfin(), t = TUNINGS[k].midi, NM = acdNames(k), fn = acdFnMap(ACD.root, ACD.q), v = ACD.list[ACD.sel], cells = [];
+  for (let s = 0; s < t.length; s++) for (let f = 0; f <= ACD.max; f++) { const fnc = fn[mod12(t[s] + f)], on = !!(v && v.fr[s] === f); if (fnc || on) cells.push({ s, f, cls: acdCls(fnc || 'T'), txt: on ? (f === 0 ? 'o' : String(v.fg[s])) : fnc, on }); }
+  el.classList.add('n3'); const tok = acdNeck3d.tok = (acdNeck3d.tok || 0) + 1;
+  const tt = $('#ac-title'); if (tt && v) tt.textContent = `${NM[notePc(ACD.root)]}${ACD.q} · ${v.pos ? 'casa ' + v.pos : 'posição aberta'} · ${v.fr.join(' ')}`;
+  n3Mount(el, { tune: t, hi: ACD.max, cells, onPick: (s, f, rect) => { acdNote(s, f); if (ACD.mode === 'nota') acdMenu({ getBoundingClientRect: () => rect }, s, f); } }).then(ok => { if (!ok && tok === acdNeck3d.tok) { el.classList.remove('n3'); const b = $('#ac-view'); if (b) b.textContent = 'Ver em 3D'; N3.failed = true; acdNeck(); } });
+}
+// constelação: cada acorde é uma constelação; acende uma estrela por região do braço estudada (aberto/baixo, meio, alto)
+const ACD_REG = [['Até a casa 4', (p) => p <= 4], ['Casas 5 a 9', (p) => p >= 5 && p <= 9], ['Casa 10 em diante', (p) => p >= 10]];
+function acdConstData() { const st = store.settings || {}; return st.acdConst || {}; }
+function acdConstMark(v) {
+  if (!v) return; const nm = ACD.root + ACD.q, r = ACD_REG.findIndex(([, ok]) => ok(v.pos || 0)); if (r < 0) return;
+  const all = Object.assign({}, acdConstData()), cur = all[nm] || []; if (cur.includes(r)) return;
+  all[nm] = cur.concat(r).sort(); store.settings.acdConst = all; store.settings.v = Date.now(); saveLocal(); persist('settings'); acdConst();
+}
+function acdConst() {
+  const el = $('#ac-const'); if (!el) return; const NM = acdNames(userAfin()), nm = ACD.root + ACD.q, got = acdConstData()[nm] || [], full = got.length === ACD_REG.length;
+  const done = Object.values(acdConstData()).filter(a => a.length >= ACD_REG.length).length, tot = 12 * Object.keys(CHORDS).length;
+  const gs = CHORDS[ACD.q].g.map(g => ACD_FN[g] || g), N = gs.length, P = gs.map((g, i) => { const a = -Math.PI / 2 + i * 2 * Math.PI / N + (i % 2 ? .25 : -.1); return [80 + Math.cos(a) * 52, 64 + Math.sin(a) * 44]; });
+  let sv = `<svg viewBox="0 -4 160 140" class="acstar" aria-hidden="true">`;
+  P.forEach((p, i) => { const q = P[(i + 1) % N]; if (N > 1) sv += `<line x1="${p[0]}" y1="${p[1]}" x2="${q[0]}" y2="${q[1]}" class="cl${full ? ' on' : ''}"/>`; });
+  P.forEach((p, i) => { sv += `<g class="cs ${acdCls(gs[i])}"><circle cx="${p[0]}" cy="${p[1]}" r="13" class="halo"/><circle cx="${p[0]}" cy="${p[1]}" r="6"/><text x="${p[0]}" y="${p[1] + (p[1] < 64 ? -12 : 22)}">${esc(gs[i])}</text></g>`; });
+  sv += '</svg>';
+  el.innerHTML = `${sv}<div class="acctx"><h2>Constelação de ${esc(NM[notePc(ACD.root)] + ACD.q)}</h2><p class="small">Cada acorde é uma constelação. Ela fica completa quando você estuda um voicing em cada região do braço: escolha um voicing (clique no card) e ele conta.</p>
+   <div class="acreg">${ACD_REG.map(([t], i) => `<span class="${got.includes(i) ? 'on' : ''}">${got.includes(i) ? '★' : '☆'} ${t}</span>`).join('')}</div>
+   <p class="acmap">★ Mapa de habilidades: <b>${done}</b> de ${tot} constelações completas</p></div>`;
 }
 function acdPlay(how, fr) {
   const k = userAfin(), t = TUNINGS[k].midi, v = fr || (ACD.list[ACD.sel] && ACD.list[ACD.sel].fr); if (!v) return;
@@ -143,8 +174,9 @@ document.addEventListener('change', (e) => {
   ACD.sel = 0; ACD.ivA = null; ACD.pin = null; history.replaceState(null, '', '#acordes-' + encodeURIComponent(ACD.root + ACD.q)); acdRender();
 });
 document.addEventListener('click', (e) => {
-  const c = e.target.closest && e.target.closest('[data-acsel],[data-acplay],[data-acmode],#ac-neck .acn'); if (!c) return;
-  if (c.dataset.acsel) { ACD.sel = +c.dataset.acsel; document.querySelectorAll('.accard').forEach((x, i) => x.classList.toggle('on', i === ACD.sel)); acdNeck(); acdPlay('strum'); return; }
+  const c = e.target.closest && e.target.closest('[data-acsel],[data-acplay],[data-acmode],[data-acview],#ac-neck .acn'); if (!c) return;
+  if (c.dataset.acsel) { ACD.sel = +c.dataset.acsel; document.querySelectorAll('.accard').forEach((x, i) => x.classList.toggle('on', i === ACD.sel)); acdConstMark(ACD.list[ACD.sel]); acdNeck(); acdPlay('strum'); return; }
+  if (c.hasAttribute('data-acview')) { const on = !(n3Want() && n3Ok()); n3SetWant(on); if (on) N3.failed = false; c.textContent = on && n3Ok() ? 'Ver em 2D' : 'Ver em 3D'; acdMenuClose(); acdNeck(); return; }
   if (c.dataset.acplay) { acdPlay(c.dataset.acplay); return; }
   if (c.dataset.acmode) { ACD.mode = c.dataset.acmode; ACD.ivA = null; document.querySelectorAll('[data-acmode]').forEach(x => x.classList.toggle('on', x === c)); acdMark(); const i = $('#ac-info'); if (i) i.textContent = ACD.mode === 'iv' ? 'Clique na primeira nota e depois na segunda.' : ''; return; }
   if (c.dataset.acs !== undefined) { acdNote(+c.dataset.acs, +c.dataset.acf); if (ACD.mode === 'nota') acdMenu(c, +c.dataset.acs, +c.dataset.acf); }
@@ -165,7 +197,7 @@ function acdMenu(el, s, f) {
 function acdMenuClose() { const p = $('#acpop'); if (p) p.remove(); }
 document.addEventListener('click', (e) => {
   const b = e.target.closest && e.target.closest('#acpop [data-apm],[data-acunpin]');
-  if (!b) { if (!(e.target.closest && e.target.closest('#acpop,#ac-neck .acn'))) acdMenuClose(); return; }
+  if (!b) { if (!(e.target.closest && e.target.closest('#acpop,#ac-neck .acn,#ac-neck canvas'))) acdMenuClose(); return; }
   if (b.hasAttribute('data-acunpin')) { ACD.pin = null; ACD.sel = 0; acdRender(); return; }
   const a = b.dataset.apm; acdMenuClose();
   if (a === 'ouvir') { ac(); pluck(A.ctx.currentTime + 0.02, TUNINGS[userAfin()].midi[+b.dataset.s] + +b.dataset.f, 1.1); }

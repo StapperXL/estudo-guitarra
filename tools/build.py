@@ -3,7 +3,7 @@ import hashlib, json, os, re, sys
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 SRC = os.path.join(ROOT, 'src') + '/'
 WEB_URL = os.environ.get('WEB_URL', 'https://stapperxl.github.io/estudo-guitarra/')
-COMMON = ['core.js', 'sfxdata.js', 'content.js', 'resumos.js', 'aplic.js', 'plan.js', 'logic.js', 'transp.js', 'afin.js', 'anim.js', 'input.js', 'musicas.js', 'impro.js', 'acordes.js']
+COMMON = ['core.js', 'sfxdata.js', 'content.js', 'resumos.js', 'aplic.js', 'plan.js', 'logic.js', 'transp.js', 'afin.js', 'anim.js', 'input.js', 'musicas.js', 'impro.js', 'acordes.js', 'neck3d.js']
 EXTRA = [f for f in ['score.js', 'rec.js', 'extras.js'] if os.path.exists(SRC + f)]
 rd = lambda f: open(SRC + f, encoding='utf-8').read()
 shell = rd('shell.html')
@@ -12,6 +12,12 @@ def build(files, head=''):
     code = head + '\n'.join(rd(f) for f in files)
     assert '</script' not in code
     return code
+
+# three.js (MIT) para o braço 3D: vai como arquivo ao lado da página (site e app do Claude)
+import shutil
+THREE = os.path.join(ROOT, 'vendor', 'three.module.min.js')
+for d in ('build', 'docs'):
+    os.makedirs(os.path.join(ROOT, d, 'lib'), exist_ok=True); shutil.copy(THREE, os.path.join(ROOT, d, 'lib', 'three.module.min.js'))
 
 # 1) app do Claude
 os.makedirs(os.path.join(ROOT, 'build'), exist_ok=True)
@@ -26,7 +32,7 @@ web = shell
 web = re.sub(r'<link rel="preconnect"[^>]*>\s*<link rel="preconnect"[^>]*>\s*<link href="https://fonts\.googleapis\.com[^>]*>', '', web)
 assert 'fonts.googleapis' not in web
 web = web.replace('<style>', '<style>' + fonts, 1)
-headx = ('<link rel="manifest" href="manifest.webmanifest"><meta name="theme-color" content="#121316">'
+headx = ('<link rel="manifest" href="manifest.webmanifest"><meta name="theme-color" content="#02030a">'
          '<link rel="icon" href="icons/icon-192.png"><link rel="apple-touch-icon" href="icons/apple-180.png">'
          '<meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes">'
          '<script src="config.js"></script><script src="fb.js" defer onload="window.__fbl&&window.__fbl()"></script>')
@@ -39,12 +45,12 @@ open(out + 'index.html', 'w', encoding='utf-8').write(web)
 if not os.path.exists(out + 'config.js'):
     open(out + 'config.js', 'w').write('// Configuração pública do Firebase (não é senha). Preenchida na publicação.\nwindow.FIREBASE_CONFIG = null;\n')
 manifest = {"name": "Estudo de guitarra", "short_name": "Guitarra", "start_url": "./", "scope": "./", "display": "standalone",
-            "background_color": "#121316", "theme_color": "#121316", "lang": "pt-BR",
+            "background_color": "#02030a", "theme_color": "#02030a", "lang": "pt-BR",
             "icons": [{"src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png"},
                       {"src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png"},
                       {"src": "icons/maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable"}]}
 open(out + 'manifest.webmanifest', 'w').write(json.dumps(manifest, ensure_ascii=False, indent=1))
-files = ['./', 'index.html', 'fb.js', 'config.js', 'manifest.webmanifest', 'icons/icon-192.png', 'icons/icon-512.png', 'icons/apple-180.png'] + ['fonts/' + f for f in sorted(os.listdir(out + 'fonts'))]
+files = ['./', 'index.html', 'fb.js', 'config.js', 'manifest.webmanifest', 'icons/icon-192.png', 'icons/icon-512.png', 'icons/apple-180.png', 'lib/three.module.min.js'] + ['fonts/' + f for f in sorted(os.listdir(out + 'fonts'))]
 ver = hashlib.sha1(web.encode() + open(out + 'fb.js', 'rb').read()).hexdigest()[:10]
 swjs = f"""// Guarda o app no aparelho para abrir sem internet. Página: rede primeiro; demais arquivos: cache primeiro.
 const V = 'gstudo-{ver}';
