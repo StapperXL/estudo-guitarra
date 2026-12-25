@@ -42,6 +42,7 @@ function viewInicio() {
   <div class="hub" id="hub">
    <canvas class="hubring" aria-hidden="true"></canvas>
    <svg class="hublines" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"></svg>
+   <div class="hubgrip" aria-hidden="true"></div>
    <div class="hubbezel" role="slider" tabindex="0" aria-label="Aro giratório: gire para escolher a seção; Enter abre" aria-valuemin="1" aria-valuemax="10" aria-valuenow="${HUB.sel + 1}" aria-valuetext="${HUB_SEC[HUB.sel][1]}">${hubBezelSvg()}</div>
    <div class="hubptr" aria-hidden="true"></div>
    <a class="hubcore" href="#${d.id}" aria-label="Continuar o estudo de hoje: semana ${d.sem}, dia ${d.dia}">
@@ -51,18 +52,21 @@ function viewInicio() {
    ${nodes}
   </div>
   <p class="hubtip small muted" id="hubtip">${IN.on ? 'Toque na guitarra: o anel acompanha o seu som.' : 'Ligue a entrada (canto de cima) e toque: o anel acompanha o seu som. Com o metrônomo ligado, ele pulsa no tempo.'}</p>
-  <p class="hubtip small muted">Gire o aro do centro como num relógio (arraste em círculo, roda do mouse ou setas): a seção que para no topo acende, e Enter ou um toque nela abre.</p>
+  <p class="hubtip small muted">Gire o anel do centro como a luneta de um relógio: arraste em círculo com o dedo ou o mouse (dá para dar um peteleco e deixar girar), ou use a roda do mouse e as setas. A seção que para embaixo da seta acende; toque nela ou aperte Enter para abrir.</p>
  </section>`;
 }
-// aro do centro, como a luneta de um relógio de pulso: serrilhado, um ponto da cor de cada seção e o indicador fixo no topo
+// aro do centro, como a luneta de um relógio de pulso: borda serrilhada de metal, trilho gravado com um marcador da cor de cada seção, seta fixa no topo.
+// O brilho do metal (fundo em CSS) fica parado e o serrilhado gira por cima, como num relógio de verdade.
 function hubBezelSvg() {
-  let t = ''; for (let k = 0; k < 90; k++) { const a = k / 90 * Math.PI * 2, r0 = k % 9 === 0 ? 42.5 : 45, c = Math.cos(a), s = Math.sin(a); t += `<line x1="${(50 + c * r0).toFixed(2)}" y1="${(50 + s * r0).toFixed(2)}" x2="${(50 + c * 49).toFixed(2)}" y2="${(50 + s * 49).toFixed(2)}"/>`; }
-  const dots = HUB_SEC.map(([, , col], i) => { const a = -Math.PI / 2 + i * HUB_STEP; return `<circle cx="${(50 + Math.cos(a) * 40).toFixed(2)}" cy="${(50 + Math.sin(a) * 40).toFixed(2)}" r="1.8" fill="${col}"/>`; }).join('');
-  return `<svg viewBox="0 0 100 100" aria-hidden="true"><defs><radialGradient id="bzg"><stop offset=".74" stop-color="#05070f"/><stop offset=".8" stop-color="#2a3550"/><stop offset=".9" stop-color="#151c2e"/><stop offset="1" stop-color="#3a4766"/></radialGradient></defs><g class="bzrot" style="transform:rotate(${HUB.rot}rad)"><circle cx="50" cy="50" r="49.5" fill="url(#bzg)"/><g class="bzk">${t}</g>${dots}</g></svg>`;
+  let fl = ''; const NF = 120;
+  for (let k = 0; k < NF; k++) { const a0 = k / NF * Math.PI * 2, a1 = (k + .5) / NF * Math.PI * 2, P = (r, a) => `${(50 + Math.cos(a) * r).toFixed(2)} ${(50 + Math.sin(a) * r).toFixed(2)}`; fl += `<path d="M${P(43.6, a0)} L${P(49.6, a0)} L${P(49.6, a1)} L${P(43.6, a1)}Z"/>`; }
+  let tk = ''; for (let k = 0; k < 60; k++) { const a = k / 60 * Math.PI * 2, r0 = k % 6 === 0 ? 37.2 : 39.6; tk += `<line x1="${(50 + Math.cos(a) * r0).toFixed(2)}" y1="${(50 + Math.sin(a) * r0).toFixed(2)}" x2="${(50 + Math.cos(a) * 42).toFixed(2)}" y2="${(50 + Math.sin(a) * 42).toFixed(2)}"/>`; }
+  const dots = HUB_SEC.map(([, , col], i) => { const a = -Math.PI / 2 + i * HUB_STEP; return `<circle cx="${(50 + Math.cos(a) * 39.6).toFixed(2)}" cy="${(50 + Math.sin(a) * 39.6).toFixed(2)}" r="2.1" fill="${col}"/>`; }).join('');
+  return `<svg viewBox="0 0 100 100" aria-hidden="true"><g class="bzrot" style="transform:rotate(${HUB.rot}rad)"><circle cx="50" cy="50" r="42.6" class="bztrack"/><g class="bzfl">${fl}</g><g class="bzk">${tk}</g>${dots}</g><circle cx="50" cy="50" r="49.6" class="bzrim"/><circle cx="50" cy="50" r="36" class="bzin"/></svg>`;
 }
 function hubPlace() {
   const hub = $('#hub'); if (!hub) return; const n = HUB_SEC.length;
-  hub.querySelectorAll('.hubnode').forEach(el => { const i = +el.dataset.i, a = -Math.PI / 2 + i * HUB_STEP + HUB.rot; el.style.left = (50 + Math.cos(a) * 41).toFixed(2) + '%'; el.style.top = (50 + Math.sin(a) * 41).toFixed(2) + '%'; el.dataset.a = a.toFixed(4); });
+  const RN = hub.clientWidth < 620 ? 42 : 41; hub.querySelectorAll('.hubnode').forEach(el => { const i = +el.dataset.i, a = -Math.PI / 2 + i * HUB_STEP + HUB.rot; el.style.left = (50 + Math.cos(a) * RN).toFixed(2) + '%'; el.style.top = (50 + Math.sin(a) * RN).toFixed(2) + '%'; el.dataset.a = a.toFixed(4); });
   const g = hub.querySelector('.bzrot'); if (g) g.style.transform = `rotate(${HUB.rot}rad)`;
   const sel = ((Math.round(-HUB.rot / HUB_STEP) % n) + n) % n;
   if (sel !== HUB.sel) { HUB.sel = sel; hubTick(); }
@@ -83,15 +87,37 @@ function hubSnap(to) {
   HUB.anim = requestAnimationFrame(run);
 }
 function hubStepBy(d) { HUB.used = true; hubSnap(Math.round(HUB.rot / HUB_STEP) * HUB_STEP - d * HUB_STEP); }
+// girar com o dedo ou o mouse em qualquer ponto do anel (aro + espectro), com detentes (puxa de leve para o encaixe), inércia e encaixe final
 function hubBezel(hub) {
-  const bz = hub.querySelector('.hubbezel'), ang = (e) => { const r = hub.getBoundingClientRect(); return Math.atan2(e.clientY - r.top - r.height / 2, e.clientX - r.left - r.width / 2); };
-  bz.addEventListener('pointerdown', (e) => { if (e.button) return; cancelAnimationFrame(HUB.anim); HUB.drag = { a0: ang(e), r0: HUB.rot, last: ang(e), acc: 0, id: e.pointerId }; bz.setPointerCapture(e.pointerId); bz.classList.add('drag'); HUB.used = true; e.preventDefault(); });
-  bz.addEventListener('pointermove', (e) => { const d = HUB.drag; if (!d || e.pointerId !== d.id) return; const a = ang(e); let da = a - d.last; if (da > Math.PI) da -= Math.PI * 2; if (da < -Math.PI) da += Math.PI * 2; d.acc += da; d.last = a; HUB.rot = d.r0 + d.acc; hubPlace(); });
-  const end = (e) => { const d = HUB.drag; if (!d || e.pointerId !== d.id) return; HUB.drag = null; bz.classList.remove('drag'); hubSnap(); };
-  bz.addEventListener('pointerup', end); bz.addEventListener('pointercancel', end);
-  // roda do mouse em cima do aro ou do centro: uma seção por vez
-  hub.addEventListener('wheel', (e) => { if (!e.target.closest('.hubbezel,.hubcore')) return; e.preventDefault(); const now = performance.now(); if (now - (HUB.wt || 0) < 90) return; HUB.wt = now; hubStepBy(e.deltaY > 0 ? 1 : -1); }, { passive: false });
+  const bz = hub.querySelector('.hubbezel'), grip = hub.querySelector('.hubgrip'), ang = (e) => { const r = hub.getBoundingClientRect(); return Math.atan2(e.clientY - r.top - r.height / 2, e.clientX - r.left - r.width / 2); };
+  const detent = (raw) => { const n = Math.round(raw / HUB_STEP) * HUB_STEP, d = raw - n; return n + d * (0.55 + 0.45 * Math.min(1, Math.abs(d) / (HUB_STEP * .5))); };
+  const down = (e) => {
+    if (e.button) return; cancelAnimationFrame(HUB.anim); const a = ang(e);
+    HUB.drag = { r0: HUB.rot, last: a, acc: 0, id: e.pointerId, el: e.currentTarget, hist: [[performance.now(), 0]] };
+    try { e.currentTarget.setPointerCapture(e.pointerId); } catch (x) { } hub.classList.add('turning'); HUB.used = true; e.preventDefault();
+  };
+  const move = (e) => {
+    const d = HUB.drag; if (!d || e.pointerId !== d.id) return; e.preventDefault(); const a = ang(e); let da = a - d.last; if (da > Math.PI) da -= Math.PI * 2; if (da < -Math.PI) da += Math.PI * 2;
+    d.acc += da; d.last = a; const now = performance.now(); d.hist.push([now, d.acc]); while (d.hist.length > 2 && now - d.hist[0][0] > 90) d.hist.shift();
+    HUB.rot = detent(d.r0 + d.acc); hubPlace();
+  };
+  const end = (e) => {
+    const d = HUB.drag; if (!d || e.pointerId !== d.id) return; HUB.drag = null; hub.classList.remove('turning');
+    const h0 = d.hist[0], h1 = d.hist[d.hist.length - 1], dt = h1[0] - h0[0], v = dt > 8 && performance.now() - h1[0] < 60 ? (h1[1] - h0[1]) / dt : 0; // rad/ms
+    HUB.rot = d.r0 + d.acc; hubSpin(v);
+  };
+  [bz, grip].forEach(el => { el.addEventListener('pointerdown', down); el.addEventListener('pointermove', move); el.addEventListener('pointerup', end); el.addEventListener('pointercancel', end); });
+  // roda do mouse em cima do anel ou do centro: uma seção por vez
+  hub.addEventListener('wheel', (e) => { if (!e.target.closest('.hubbezel,.hubgrip,.hubcore')) return; e.preventDefault(); const now = performance.now(); if (now - (HUB.wt || 0) < 90) return; HUB.wt = now; hubStepBy(e.deltaY > 0 ? 1 : -1); }, { passive: false });
   bz.addEventListener('keydown', (e) => { const k = e.key; if (k === 'ArrowRight' || k === 'ArrowDown') { e.preventDefault(); e.stopPropagation(); hubStepBy(1); } else if (k === 'ArrowLeft' || k === 'ArrowUp') { e.preventDefault(); e.stopPropagation(); hubStepBy(-1); } else if (k === 'Enter' || k === ' ') { e.preventDefault(); e.stopPropagation(); location.hash = '#' + HUB_SEC[HUB.sel][0]; } });
+}
+// inércia: depois de soltar, o aro continua girando e perde velocidade (cada seção que passa faz o clique); no fim encaixa na mais perto
+function hubSpin(v) {
+  cancelAnimationFrame(HUB.anim); v = Math.max(-0.03, Math.min(0.03, v || 0));
+  if (Math.abs(v) < 0.0006) { hubSnap(); return; }
+  let last = performance.now();
+  const run = (now) => { const dt = Math.min(40, now - last); last = now; HUB.rot += v * dt; v *= Math.exp(-dt / 420); hubPlace(); if (Math.abs(v) > 0.0005) HUB.anim = requestAnimationFrame(run); else hubSnap(); };
+  HUB.anim = requestAnimationFrame(run);
 }
 function hubInit() {
   const hub = $('#hub'); if (!hub) return; cancelAnimationFrame(HUB.raf); HUB.hot = null; HUB.t0 = performance.now();
@@ -107,7 +133,7 @@ function hubFrame(now) {
   const hub = $('#hub'); if (!hub) { HUB.raf = 0; return; }
   const cv = hub.querySelector('.hubring'), W = hub.clientWidth, H = hub.clientHeight, dpr = Math.min(2, devicePixelRatio || 1);
   if (cv.width !== Math.round(W * dpr) || cv.height !== Math.round(H * dpr)) { cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr); }
-  const bzEl = hub.querySelector('.hubbezel'), x = cv.getContext('2d'), N = 132, cx = W / 2, cy = H / 2, core = (bzEl ? bzEl.offsetWidth / 2 - 2 : Math.min(W, H) * .24), len = Math.min(W, H) * .085, t = (now - HUB.t0) / 1000;
+  const bzEl = hub.querySelector('.hubbezel'), x = cv.getContext('2d'), N = 132, cx = W / 2, cy = H / 2, core = (bzEl ? bzEl.offsetWidth / 2 - 2 : Math.min(W, H) * .24), len = Math.min(W, H) * (W < 620 ? .05 : .085), t = (now - HUB.t0) / 1000;
   x.setTransform(dpr, 0, 0, dpr, 0, 0); x.clearRect(0, 0, W, H);
   // nível de cada barra: guitarra (frequências), metrônomo (pulso no tempo) ou respiração lenta
   let lv = HUB.bars && HUB.bars.length === N ? HUB.bars : (HUB.bars = new Float32Array(N));

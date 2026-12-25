@@ -405,13 +405,17 @@ body.n3t .muspaper{height:min(28vh,340px);min-height:190px}.musboard.orbstage{he
 .hubnode b{font-size:clamp(11px,1.8cqw,16px)}.hubnode small{font-size:clamp(9px,1.3cqw,12px);color:#8fa5b8;line-height:1.25}
 .hubnode:hover,.hubnode:focus-visible{transform:translate(-50%,-50%) scale(1.12);outline:none;z-index:2}.hubnode:hover .hubic,.hubnode:focus-visible .hubic{background:radial-gradient(circle at 50% 35%,color-mix(in srgb,var(--c) 45%,transparent),#0b1224 75%);box-shadow:0 0 34px var(--c)}
 .hubtip{text-align:center;max-width:640px;margin:4px 12px 0}
-@media(max-width:620px){.hub{width:96vw}.hubcore{width:42%;height:42%;padding:6%}.hubbezel{width:57%;height:57%}.hc4,.hc5{display:none}.hc2{font-size:30px}.hubnode small{display:none}.hubnode{width:23%}}
-.hubbezel{position:absolute;left:50%;top:50%;width:48%;height:48%;transform:translate(-50%,-50%);border-radius:50%;z-index:2;cursor:grab;touch-action:none;filter:drop-shadow(0 6px 18px #000a)}
-.hubbezel.drag{cursor:grabbing}.hubbezel svg circle{stroke:none!important;filter:none!important}.hubbezel svg{width:100%;height:100%;display:block}.hubbezel .bzrot{transform-origin:50px 50px;transform-box:view-box}.hubbezel .bzk line{stroke:#9fb3d6;stroke-opacity:.55;stroke-width:.6}
-.hubbezel:focus-visible{outline:none;box-shadow:0 0 0 3px #00e5ff}
-.hubptr{position:absolute;left:50%;top:calc(26% - 1.6%);width:0;height:0;transform:translateX(-50%);border-left:9px solid transparent;border-right:9px solid transparent;border-top:14px solid #ffb23e;filter:drop-shadow(0 0 6px #ffb23e);z-index:4;pointer-events:none}
+@media(max-width:620px){.hub{width:96vw}.hubcore{width:42%;height:42%;padding:6%}.hc4,.hc5{display:none}.hc2{font-size:30px}.hubnode small{display:none}.hubnode{width:23%}}
+.hubgrip{position:absolute;left:50%;top:50%;width:70%;height:70%;transform:translate(-50%,-50%);border-radius:50%;z-index:1;touch-action:none;cursor:grab;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+.hubbezel{position:absolute;left:50%;top:50%;width:50%;height:50%;transform:translate(-50%,-50%);border-radius:50%;z-index:2;cursor:grab;touch-action:none;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent;
+ background:conic-gradient(from 200deg,#5d6b86,#dfe7f5 8%,#7d8aa6 18%,#2c3549 30%,#aeb9cf 44%,#eef3fb 50%,#6c7892 60%,#283043 74%,#9eabc4 88%,#5d6b86);box-shadow:0 8px 22px #000b,inset 0 0 0 1px #ffffff40}
+.hub.turning,.hub.turning .hubbezel,.hub.turning .hubgrip{cursor:grabbing}.hubbezel svg{width:100%;height:100%;display:block}.hubbezel .bzrot{transform-origin:50px 50px;transform-box:view-box}
+.hubbezel svg circle,.hubbezel svg path{stroke:none!important;filter:none!important}.hubbezel .bzfl path{fill:#0a0f1c;fill-opacity:.42}.hubbezel .bztrack{fill:#0b1222;fill-opacity:.88}.hubbezel .bzk line{stroke:#c9d4ea;stroke-opacity:.7;stroke-width:.55}
+.hubbezel .bzrim{fill:none;stroke:#ffffff55!important;stroke-width:.6}.hubbezel .bzin{fill:none;stroke:#000!important;stroke-width:1.2}
+.hubbezel:focus-visible{outline:none;box-shadow:0 0 0 3px #00e5ff,0 8px 22px #000b}
+.hubptr{position:absolute;left:50%;top:calc(25% - 1.8%);width:0;height:0;transform:translateX(-50%);border-left:9px solid transparent;border-right:9px solid transparent;border-top:14px solid #ffb23e;filter:drop-shadow(0 0 6px #ffb23e);z-index:4;pointer-events:none}
 .hubnode.sel .hubic{background:radial-gradient(circle at 50% 35%,color-mix(in srgb,var(--c) 45%,transparent),#0b1224 75%);box-shadow:0 0 30px var(--c)}.hubnode.sel b{color:#fff;text-shadow:0 0 10px var(--c)}
-@media(max-width:620px){.hubptr{top:calc(21.5% - 2%)}}
+@media(max-width:620px){.hubbezel{width:60%;height:60%}.hubgrip{width:80%;height:80%}.hubptr{top:calc(20% - 2.4%)}}
 @keyframes popin{from{opacity:0;transform:translateY(-6px) scale(.98)}to{opacity:1;transform:none}}
 .block .body,.viz{animation:fadein .25s ease-out}@keyframes fadein{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:none}}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
