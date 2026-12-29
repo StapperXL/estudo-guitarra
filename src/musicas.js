@@ -94,6 +94,7 @@ function musLoaded(api, rec, score) {
     musTrack(tr[ti]);
 }
 // Faixas separadas por instrumento: Guitarra, Baixo, Bateria, Voz e Outros
+const musCatL = (l) => (typeof i18nLang === 'function' && i18nLang() === 'en') ? ({ Guitarra: 'Guitar', Baixo: 'Bass', Bateria: 'Drums', Voz: 'Vocals', Outros: 'Other' }[l] || l) : l;
 const MUS_CAT = [['gtr', 'Guitarra'], ['bass', 'Baixo'], ['drum', 'Bateria'], ['voz', 'Voz'], ['out', 'Outros']];
 function musCat(t) {
   const st = t.staves[0] || {}, nm = (t.name || '') + ' ' + (t.shortName || ''), pi = t.playbackInfo || {}, pg = pi.program, n = (st.tuning || []).length;
@@ -105,7 +106,7 @@ function musCat(t) {
 }
 function musCats(tr, ti) {
   const c = musCat(tr[ti]), cnt = {}; tr.forEach(t => { const k = musCat(t); cnt[k] = (cnt[k] || 0) + 1; });
-  $('#mus-cats').innerHTML = MUS_CAT.filter(([k]) => cnt[k]).map(([k, l]) => `<button class="seg${k === c ? ' on' : ''}" data-muscat="${k}">${l} <small>${cnt[k]}</small></button>`).join('');
+  $('#mus-cats').innerHTML = MUS_CAT.filter(([k]) => cnt[k]).map(([k, l]) => `<button class="seg${k === c ? ' on' : ''}" data-muscat="${k}"><span data-noi18n>${musCatL(l)}</span> <small>${cnt[k]}</small></button>`).join('');
   $('#mus-track').innerHTML = tr.map((t, i) => [t, i]).filter(([t]) => musCat(t) === c).map(([t, i]) => `<option value="${i}"${i === ti ? ' selected' : ''}>${esc(t.name || 'Faixa ' + (i + 1))}</option>`).join('');
 }
 function musPick(i) { const tr = MUS.api.score.tracks, t = tr[i]; musCats(tr, i); musProfile(t, (MUS.rec && MUS.rec.stave) || 'Tab'); MUS.api.renderTracks([t]); musTrack(t); musSave({ track: i }); }

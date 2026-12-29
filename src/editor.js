@@ -67,7 +67,7 @@ function viewEditor() {
   return `<section class="band"><h1>Editor de frases</h1><p class="sub">Monte uma frase no braço, com ritmo e técnicas, ouça e treine como exercício: o player conta, repete e sobe o BPM sozinho. Enter cria um passo, espaço toca ou pausa, setas trocam de passo, Delete apaga.</p></section>
   <div class="edgrid">
    <div class="block edpal" id="ed-pal"></div>
-   <div class="block edinfo"><label class="small muted">Nome</label><input id="ed-nome" value="${esc(ph.nome)}" maxlength="60">
+   <div class="block edinfo"><label class="small muted">Nome</label><input id="ed-nome" value="${esc(tt(ph.nome))}" maxlength="60">
     <div class="row"><label class="inline small">BPM inicial <input type="number" id="ed-bpm" min="30" max="300" value="${ph.bpm}" class="num"></label><label class="inline small">Alvo <input type="number" id="ed-alvo" min="30" max="300" value="${ph.alvo}" class="num"></label></div>
     <p class="small muted" id="ed-sum"></p>
     <div class="row"><button class="primary" data-ed="save">Salvar em Minhas frases</button><button class="ghost" data-ed="new">Frase nova</button></div>
@@ -129,7 +129,7 @@ function edPalHtml() {
    <span class="edsel"><select data-ed="bend" aria-label="Bend"${ns.length === 1 ? '' : ' disabled'}><option value="0">Bend</option>${ED_BEND.map(([v, n]) => `<option value="${v}"${bend === v && !ns[0].x.rel ? ' selected' : ''}>Bend ${n}</option><option value="${v}r"${bend === v && ns[0].x.rel ? ' selected' : ''}>Bend ${n} e solta</option>`).join('')}</select></span>
    <span class="edsel"><select data-ed="harm" aria-label="Harmônico"${ns.length ? '' : ' disabled'}><option value="">Harmônico</option>${ED_HARM.map(([v, n]) => `<option value="${v}"${harm === v ? ' selected' : ''}>Harm. ${n}</option>`).join('')}</select>${harm && harm !== 'nat' ? `<select data-ed="hx" aria-label="Soa mais alto">${ED_HX.map(([v, n]) => `<option value="${v}"${(ns[0].x.hx || 12) === v ? ' selected' : ''}>Soa ${n} acima</option>`).join('')}</select>` : ''}</span></div></div>`;
 }
-function edSum() { const tot = ED.ph.steps.reduce((a, s) => a + edLen(s), 0), bars = tot / 16; return `${ED.ph.steps.length} passos · ${Number.isInteger(bars) ? bars : bars.toFixed(2).replace('.', ',')} compasso${bars > 1 ? 's' : ''} de 4/4 · afinação ${TUNINGS[userAfin()].nome}`; }
+function edSum() { const tot = ED.ph.steps.reduce((a, s) => a + edLen(s), 0), bars = tot / 16; return `${ED.ph.steps.length} passo${ED.ph.steps.length === 1 ? "" : "s"} · ${Number.isInteger(bars) ? bars : bars.toFixed(2).replace('.', ',')} compasso${bars > 1 ? 's' : ''} de 4/4 · afinação ${TUNINGS[userAfin()].nome}`; }
 function edMsg(t) { ED.msg = t || ''; const m = $('#ed-msg'); if (m) m.textContent = ED.msg; }
 function edRender(full) {
   const p = $('#ed-pal'); if (!p) return;
@@ -194,7 +194,7 @@ function edAct(a, el) {
   }
   if (a === 'del') { const L = store.settings.frases || [], f = L[+el.dataset.i]; if (!f) return; L.splice(+el.dataset.i, 1); store.settings.v = Date.now(); saveLocal(); persist('settings'); edRefreshList(); edMsg(`Apagada: ${f.nome}.`); return; }
 }
-function edRefreshInfo() { const n = $('#ed-nome'); if (n) { n.value = ED.ph.nome; $('#ed-bpm').value = ED.ph.bpm; $('#ed-alvo').value = ED.ph.alvo; } }
+function edRefreshInfo() { const n = $('#ed-nome'); if (n) { n.value = tt(ED.ph.nome); $('#ed-bpm').value = ED.ph.bpm; $('#ed-alvo').value = ED.ph.alvo; } }
 function edRefreshList() { const v = document.createElement('div'); v.innerHTML = viewEditor(); const a = v.querySelector('.edinfo .edlist'), b = $('.edinfo .edlist'); if (a && b) b.replaceWith(a); }
 document.addEventListener('click', (e) => {
   if (!$('#ed-pal')) return;

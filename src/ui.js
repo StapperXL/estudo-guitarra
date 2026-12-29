@@ -732,6 +732,7 @@ function viewSettings() {
   const s = store.settings, U = userAfin();
   return `<section class="band"><h1>Ajustes</h1>
   <form id="setf" class="settings">
+   <label data-noi18n>Idioma / Language <select id="langpref" class="langsel">${LANGS.map(([k, , nm]) => `<option value="${k}"${k === i18nLang() ? ' selected' : ''}>${nm}</option>`).join('')}</select></label>
    <label>Minutos por sessão <select name="min">${[30, 35, 40, 45, 60].map(v => `<option ${v === s.min ? 'selected' : ''}>${v}</option>`).join('')}</select></label>
    <label>Afinação da sua guitarra <select name="afin">${afinOpts(U, '')}</select></label>
    <label>Exercícios de Drop e Open <select name="afmodo"><option value="fixa"${afinFixa() ? ' selected' : ''}>Tocar tudo na afinação da guitarra</option><option value="auto"${afinFixa() ? '' : ' selected'}>Seguir a afinação de cada exercício</option></select></label>
@@ -898,7 +899,7 @@ function sesPlan(bl) {
 }
 function sesSay(txt) {
   if (store.settings.sesVoz === false || !window.speechSynthesis) return;
-  try { speechSynthesis.cancel(); const u = new SpeechSynthesisUtterance(txt); u.lang = 'pt-BR'; u.rate = 1.05; const v = speechSynthesis.getVoices().find(x => /^pt/i.test(x.lang)); if (v) u.voice = v; speechSynthesis.speak(u); } catch (e) { }
+  try { speechSynthesis.cancel(); const lg = i18nVoice(), u = new SpeechSynthesisUtterance(tt(txt)); u.lang = lg; u.rate = 1.05; const v = speechSynthesis.getVoices().find(x => x.lang.toLowerCase().startsWith(lg.slice(0, 2))); if (v) u.voice = v; speechSynthesis.speak(u); } catch (e) { }
 }
 function sesAnnounce(head, body, secs) {
   let a = $('#sesann'); if (!a) { document.body.insertAdjacentHTML('beforeend', '<div id="sesann" role="status" aria-live="polite"><div class="sah"></div><div class="sab"></div><div class="sac"></div></div>'); a = $('#sesann'); }
@@ -914,9 +915,9 @@ function sesAuto() {
   SES.k = k; const st = SES.plan[k], bs = document.querySelectorAll('.blocks .block').length;
   stopAll();
   const head = n > 1 ? `Bloco ${SES.i + 1} de ${bs} · Exercício ${k + 1} de ${n}` : `Bloco ${SES.i + 1} de ${bs}`;
-  const what = st.kind === 'read' ? `${st.title}` : `Iniciaremos: ${st.title}`;
-  sesAnnounce(head, `${what}. ${st.tip}`, st.kind === 'read' ? 6 : 5);
-  sesSay(`${n > 1 ? 'Exercício ' + (k + 1) + '. ' : ''}${what}. ${st.tip}`);
+  const what = st.kind === 'read' ? `${st.title}` : `${tt('Iniciaremos:')} ${st.title}`, tip = tt(st.tip);
+  sesAnnounce(head, `${what}. ${tip}`, st.kind === 'read' ? 6 : 5);
+  sesSay(`${n > 1 ? tt('Exercício ' + (k + 1) + '.') + ' ' : ''}${what}. ${tip}`);
   if (st.el) st.el.scrollIntoView({ behavior: 'smooth', block: 'center' });
   if (st.kind === 'read') return;
   SES.wait = true; clearTimeout(SES.startT);
@@ -1023,6 +1024,7 @@ document.addEventListener('submit', (e) => {
 });
 document.addEventListener('change', (e) => {
   const t = e.target;
+  if (t.classList && t.classList.contains('langsel')) return;
   if (t.dataset && t.dataset.tomaf) { setAfinModo(t.value === 'auto' ? 'auto' : 'fixa', t.value); return; }
   if (t.dataset && t.dataset.afc) { const m = (store.settings.afinCustom || TUNINGS[userAfin()].midi).slice(); m[+t.dataset.afc] = +t.value; store.settings.afinCustom = m; store.settings.v = Date.now(); syncAfin(); persist('settings'); const y = scrollY; route(); scrollTo(0, y); return; }
   if (t.dataset && t.dataset.tom) { const pc = +t.value, b = t.dataset.tom; tomPatch(t.dataset.day, b, { pc: pc === +t.dataset.opc ? null : pc, lo: null }); const c = tomCyc(t.dataset.day, b); if (c) tomCycSet(t.dataset.day, b, { start: pc }); refreshDay([b]); return; }
