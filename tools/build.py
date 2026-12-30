@@ -19,6 +19,9 @@ THREE = os.path.join(ROOT, 'vendor', 'three.module.min.js')
 for d in ('build', 'docs'):
     os.makedirs(os.path.join(ROOT, d, 'lib'), exist_ok=True); shutil.copy(THREE, os.path.join(ROOT, d, 'lib', 'three.module.min.js'))
 
+# Miniatura da biblioteca de artefatos do Claude (vai como arquivo ao lado da página)
+shutil.copy(os.path.join(ROOT, 'vendor', 'thumb.jpg'), os.path.join(ROOT, 'build', 'thumb.jpg'))
+
 # 1) app do Claude
 os.makedirs(os.path.join(ROOT, 'build'), exist_ok=True)
 code = build(COMMON + EXTRA + ['i18n_dict.js', 'i18n.js', 'prat.js', 'ui.js', 'focus.js'], f"const NO_MIC = true; const WEB_APP_URL = {json.dumps(WEB_URL)};\n")
@@ -44,7 +47,7 @@ out = os.path.join(ROOT, 'docs') + '/'
 open(out + 'index.html', 'w', encoding='utf-8').write(web)
 if not os.path.exists(out + 'config.js'):
     open(out + 'config.js', 'w').write('// Configuração pública do Firebase (não é senha). Preenchida na publicação.\nwindow.FIREBASE_CONFIG = null;\n')
-manifest = {"name": "Estudo de guitarra", "short_name": "Guitarra", "start_url": "./", "scope": "./", "display": "standalone",
+manifest = {"name": "Guitar Hero App", "short_name": "Guitar Hero", "start_url": "./", "scope": "./", "display": "standalone",
             "background_color": "#02030a", "theme_color": "#02030a", "lang": "pt-BR",
             "icons": [{"src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png"},
                       {"src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png"},

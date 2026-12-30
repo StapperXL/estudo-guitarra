@@ -1,6 +1,6 @@
 {
- "name": "Estudo de guitarra",
- "short_name": "Guitarra",
+ "name": "Guitar Hero App",
+ "short_name": "Guitar Hero",
  "start_url": "./",
  "scope": "./",
  "display": "standalone",
